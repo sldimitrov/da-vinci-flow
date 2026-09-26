@@ -68,7 +68,7 @@
 | **Ниво**            | **Какво валидира**                                                                | **Среда**                            | **Скорост**     |
 |---------------------|-----------------------------------------------------------------------------------|--------------------------------------|-----------------|
 | Unit                | Pure domain rules, parsers, state transitions, calculation functions, validators. | No network/DB unless explicit.       | ms–seconds      |
-| Integration         | SQLAlchemy repositories, constraints, transactions, API with real DB, files.      | Ephemeral PostgreSQL + temp storage. | seconds         |
+| Integration         | Django ORM (services/selectors), constraints, transactions, API with real DB, files.      | Ephemeral PostgreSQL + temp storage. | seconds         |
 | Contract            | OpenAPI, DTO schema, error codes, migration compatibility, template contracts.    | Generated artifacts + DB.            | seconds–minutes |
 | E2E                 | Critical user journeys през UI/API от login до persisted outcome.                 | Staging-like stack.                  | minutes         |
 | Security/Resilience | Authorization, PII masking, retry/idempotency, crash/recovery, restore.           | Isolated test/staging.               | minutes+        |
@@ -153,7 +153,7 @@ Calculation Engine се тества като pure deterministic component: вх
 
 ## **5.1 Real PostgreSQL**
 
-- Всеки CI integration suite стартира чист PostgreSQL instance/schema и прилага всички Alembic migrations от zero.
+- Всеки CI integration suite стартира чист PostgreSQL instance/schema и прилага всички Django migrations от zero.
 
 - FK, UNIQUE, CHECK и partial-index behavior се тества чрез реални INSERT/UPDATE опити.
 
@@ -175,11 +175,11 @@ Calculation Engine се тества като pure deterministic component: вх
 
 # **6. Migration test plan**
 
-07 изисква Alembic и expand/contract discipline. Migration testing е mandatory release gate, защото schema corruption е по-скъп дефект от application bug.
+07 изисква Django migrations и expand/contract discipline. Migration testing е mandatory release gate, защото schema corruption е по-скъп дефект от application bug.
 
 | **Gate**                  | **Как се изпълнява**                                                                           |
 |---------------------------|------------------------------------------------------------------------------------------------|
-| Fresh install             | Empty PostgreSQL → alembic upgrade head → schema smoke tests.                                  |
+| Fresh install             | Empty PostgreSQL → `manage.py migrate` → schema smoke tests.                                  |
 | Upgrade path              | Snapshot/schema от предишната release → upgrade head → data invariants.                        |
 | Downgrade where supported | Upgrade then downgrade selected reversible migrations in CI/dev only.                          |
 | Expand/contract           | Old code + expanded schema compatibility where migration plan го изисква.                      |
@@ -517,14 +517,14 @@ Coverage е сигнал, не доказателство за качество.
 </colgroup>
 <thead>
 <tr class="header">
-<th>apps/api/tests/<br />
+<th>backend/tests/ (cross-app; app-specific tests live in &lt;app&gt;/tests/)<br />
 unit/<br />
 domain/<br />
 calculations/<br />
 parsers/<br />
 integration/<br />
 api/<br />
-repositories/<br />
+services/<br />
 migrations/<br />
 concurrency/<br />
 jobs/<br />
@@ -536,7 +536,7 @@ legal_rules/<br />
 bank_files/<br />
 templates/<br />
 <br />
-apps/web/<br />
+frontend/<br />
 src/**/*.test.tsx<br />
 e2e/<br />
 process_a/<br />
@@ -625,11 +625,11 @@ performance/</th>
 
 # **27. Implementation order за test infrastructure**
 
-1\. Създай pytest/Vitest/Playwright foundations и deterministic fixture factories.
+1\. Създай pytest + pytest-django/Vitest/Playwright foundations и deterministic fixture factories.
 
 2\. CI: lint/typecheck/secret scan + unit test jobs.
 
-3\. PostgreSQL test container/service + Alembic fresh-install fixture.
+3\. PostgreSQL test container/service + Django migrations fresh-install fixture.
 
 4\. Backend integration test harness със session rollback/schema isolation strategy.
 
@@ -664,7 +664,7 @@ performance/</th>
 <thead>
 <tr class="header">
 <th><strong>Milestone Q1<br />
-</strong>Преди да се имплементира сложна бизнес логика, repository трябва да има green CI за: Dockerized PostgreSQL → alembic upgrade head → FastAPI health + Course CRUD integration test → OpenAPI generation → Next.js typecheck/build → един Playwright login/Course-create smoke. Това валидира целия delivery path от DB до UI.</th>
+</strong>Преди да се имплементира сложна бизнес логика, repository трябва да има green CI за: Dockerized PostgreSQL → manage.py migrate → Django health + Course CRUD integration test → OpenAPI generation → Next.js typecheck/build → един Playwright login/Course-create smoke. Това валидира целия delivery path от DB до UI.</th>
 </tr>
 </thead>
 <tbody>

@@ -427,14 +427,14 @@ Observability is primarily external infrastructure, but the application exposes 
 
 ## 17.1 Recommended code modules
 
-> apps/api/app/observability/  
+> backend/shared/observability/  
 > logging.py  
 > metrics.py  
 > middleware.py  
 > health.py  
 > correlation.py  
 >   
-> apps/worker/app/observability/  
+> backend/shared/observability/ (worker/scheduler additions)  
 > jobs.py  
 > correlation.py  
 >   

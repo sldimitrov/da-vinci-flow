@@ -242,7 +242,7 @@ Retention is configured by policy, not by ad-hoc cleanup. Pruning runs only afte
 | **Verification**        | **Pass condition**                                                                           |
 |-------------------------|----------------------------------------------------------------------------------------------|
 | PostgreSQL health       | Database starts cleanly; expected extensions/schema present; no recovery errors              |
-| Migration state         | Alembic current revision matches intended recovered release                                  |
+| Migration state         | Django migration state matches intended recovered release                                  |
 | Core counts             | Companies/users/courses/trainers/enrollments counts plausible vs pre-incident evidence       |
 | Financial invariants    | Allocation sums, payout states and reporting totals pass invariant checks                    |
 | Documents               | Critical document metadata points to existing files; checksums match                         |
@@ -324,7 +324,7 @@ Restore testing is an executable control. At least once per quarter, the team pe
 
 - Before a production migration classified as high risk, trigger and verify a fresh database backup/recovery point.
 
-- Migration release notes record current and target Alembic revisions.
+- Migration release notes record current and target Django migration states.
 
 - If restore returns the database to an earlier schema, deploy the matching application release first. Do not immediately run newer migrations unless the recovery plan explicitly calls for it.
 

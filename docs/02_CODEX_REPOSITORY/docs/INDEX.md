@@ -91,6 +91,16 @@ The initial execution plan is expected to be:
 
 ---
 
+## Architecture decision records
+
+Decisions that change a specification baseline are recorded under `docs/adr/`. Where an ADR and a v0.1 specification disagree, the ADR wins until the specification is revised.
+
+| ID | Document | Purpose |
+|---|---|---|
+| ADR-0001 | `docs/adr/0001-django-backend-stack.md` | Django + DRF replaces FastAPI + SQLAlchemy + Alembic; `backend/` and `frontend/` replace `apps/api` and `apps/web` |
+
+---
+
 ## Which documents to read for common tasks
 
 ### Repository / infrastructure bootstrap
