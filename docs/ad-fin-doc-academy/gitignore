@@ -1,0 +1,308 @@
+# =============================================================================
+# Course Administration System
+# Repository-wide .gitignore
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Secrets and environment files
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+*.secret
+*.secrets
+secrets/
+**/secrets/
+
+# Private keys / certificates / VPN material
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.csr
+*.ovpn
+*.conf.private
+wg*.conf
+wireguard/
+**/wireguard/private/
+**/*privatekey*
+**/*private-key*
+
+# Keep explicitly public/example certificates or configuration only if added
+# intentionally with a more specific negation rule.
+
+# -----------------------------------------------------------------------------
+# Production / sensitive data
+# -----------------------------------------------------------------------------
+*.sql
+*.sql.gz
+*.dump
+*.dump.gz
+*.backup
+*.bak
+*.pgdump
+*.sqlite
+*.sqlite3
+*.db
+
+backups/
+backup/
+restore/
+dumps/
+database-dumps/
+**/production-data/
+**/prod-data/
+
+# -----------------------------------------------------------------------------
+# Python / FastAPI
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.so
+
+.python-version.local
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging / build output
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+wheels/
+
+# Python tooling caches
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+pytestdebug.log
+
+# Local profiling/debugging
+.prof/
+*.prof
+*.pstats
+
+# -----------------------------------------------------------------------------
+# Node.js / Next.js / TypeScript
+# -----------------------------------------------------------------------------
+node_modules/
+**/node_modules/
+
+.next/
+**/.next/
+out/
+**/out/
+
+.nuxt/
+.svelte-kit/
+
+# Package-manager caches
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Keep lockfiles committed:
+# package-lock.json
+# pnpm-lock.yaml
+# yarn.lock
+
+# TypeScript / test output
+*.tsbuildinfo
+coverage/
+**/coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+.vitest/
+**/.vitest/
+
+# -----------------------------------------------------------------------------
+# Docker / Compose local state
+# -----------------------------------------------------------------------------
+.docker/
+docker-data/
+compose-data/
+volumes/
+**/.docker-state/
+
+# Local bind-mounted runtime data
+data/
+runtime/
+var/
+tmp/
+temp/
+
+# Keep repository-owned infrastructure definitions committed:
+# compose.yaml
+# compose.*.yaml
+# infra/
+
+# -----------------------------------------------------------------------------
+# Application-generated files
+# -----------------------------------------------------------------------------
+generated/
+generated-documents/
+generated_exports/
+exports/
+imports/
+uploads/
+storage/
+media/
+
+# Keep source templates and repository assets committed:
+!templates/
+!docs/specs/assets/
+
+# -----------------------------------------------------------------------------
+# Logs and observability output
+# -----------------------------------------------------------------------------
+*.log
+logs/
+log/
+*.log.*
+prometheus-data/
+grafana-data/
+loki-data/
+alloy-data/
+
+# -----------------------------------------------------------------------------
+# Caddy / TLS local runtime
+# -----------------------------------------------------------------------------
+.caddy/
+caddy-data/
+caddy-config/
+certificates/
+certs/
+
+# -----------------------------------------------------------------------------
+# Backup / restore test artifacts
+# -----------------------------------------------------------------------------
+restore-test/
+restore-tests/
+dr-test/
+dr-tests/
+backup-test/
+backup-tests/
+
+# -----------------------------------------------------------------------------
+# Test fixtures containing generated runtime data
+# -----------------------------------------------------------------------------
+tests/.tmp/
+tests/tmp/
+tests/output/
+tests/artifacts/
+**/.test-data-runtime/
+
+# Do NOT ignore committed synthetic fixtures under tests/fixtures/.
+
+# -----------------------------------------------------------------------------
+# Documentation / generated conversion artifacts
+# -----------------------------------------------------------------------------
+*.tmp.docx
+*.tmp.pdf
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# Rendered QA output used only during document generation
+docx_render/
+rendered/
+render/
+contact_sheets/
+
+# -----------------------------------------------------------------------------
+# IDE / editor files
+# -----------------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+.idea/
+*.iml
+
+*.swp
+*.swo
+*.swn
+*~
+.#*
+\#*\#
+
+# -----------------------------------------------------------------------------
+# OS metadata
+# -----------------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+ehthumbs.db
+ehthumbs_vista.db
+
+# -----------------------------------------------------------------------------
+# Miscellaneous archives and local transfer artifacts
+# -----------------------------------------------------------------------------
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# If a release archive must be versioned, add an explicit exception.
+
+# -----------------------------------------------------------------------------
+# Local task-runner / tool state
+# -----------------------------------------------------------------------------
+.cache/
+.task/
+.task-cache/
+.local/
+.local-state/
+
+# -----------------------------------------------------------------------------
+# Codex / AI local scratch files
+# -----------------------------------------------------------------------------
+.codex/
+.ai/
+scratch/
+scratchpad/
+.local-notes/
+
+# -----------------------------------------------------------------------------
+# Safety reminder
+# -----------------------------------------------------------------------------
+# Never commit:
+# - production .env files
+# - passwords, tokens or API keys
+# - real EGN/LNCH or other personal data exports
+# - real IBAN/account statements
+# - database dumps
+# - WireGuard private keys
+# - production certificates/private keys
