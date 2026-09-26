@@ -7,14 +7,14 @@
 | **Параметър**        | **Стойност**                                                                                                                                 |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | Версия               | 0.1                                                                                                                                          |
-| Статус               | Implementation baseline за FastAPI/OpenAPI                                                                                                   |
+| Статус               | Implementation baseline за Django REST Framework / OpenAPI (drf-spectacular)                                                                                                   |
 | Дата                 | 23.09.2026                                                                                                                                   |
 | Родителски документи | 01 Architecture; 02 Domain Model; 03 Process B; 04 Process A; 05 Process C; 06 Shared Application Contracts; 07 Database Schema & Migrations |
 | Base path            | /api/v1                                                                                                                                      |
 | Transport            | HTTPS през private/VPN access; JSON REST; OpenAPI 3.x                                                                                        |
-| Backend              | FastAPI / Python; Pydantic DTOs; application/domain services; SQLAlchemy/PostgreSQL                                                          |
+| Backend              | Django / DRF (Python); DRF serializers като DTOs; application/domain services; Django ORM/PostgreSQL                                                          |
 | Принцип              | Domain model ≠ API DTO. State transitions са commands, не PATCH на status.                                                                   |
-| Цел                  | След приемане на 08 могат да се имплементират routers, DTO schemas, service interfaces и generated TypeScript client.                        |
+| Цел                  | След приемане на 08 могат да се имплементират DRF views/viewsets, serializers (DTOs), service interfaces и generated TypeScript client.                        |
 
 <table>
 <colgroup>
@@ -32,7 +32,7 @@
 
 # 1. Цел, обхват и приоритет
 
-Този документ определя публичния вътрешен REST API на административното приложение. Той е договорът между Next.js клиента и FastAPI backend-а и е вход към автоматично генериран OpenAPI документ и TypeScript client.
+Този документ определя публичния вътрешен REST API на административното приложение. Той е договорът между Next.js клиента и Django/DRF backend-а и е вход към автоматично генериран OpenAPI документ и TypeScript client.
 
 | **Приоритет** | **Източник**                                                |
 |---------------|-------------------------------------------------------------|
@@ -46,7 +46,7 @@
 
 - Backend е единствен source of truth за authorization, status transitions, money calculations, control totals и document/export orchestration.
 
-- SQLAlchemy entities никога не се сериализират директно към клиента.
+- Django model instances никога не се сериализират директно към клиента.
 
 - Няма endpoint, който позволява произволен PATCH на financial/compliance status.
 
@@ -57,9 +57,9 @@
 | **Стъпка**              | **Задължение**                                                                    |
 |-------------------------|-----------------------------------------------------------------------------------|
 | 1\. Network             | Заявката достига приложението само през разрешения VPN/private path и HTTPS.      |
-| 2\. Session             | FastAPI валидира session cookie и user status.                                    |
+| 2\. Session             | Django/DRF (SessionAuthentication) валидира session cookie и user status.                                    |
 | 3\. Authorization       | Permission + company scope се проверяват преди business load/mutation.            |
-| 4\. DTO validation      | Pydantic валидира syntax/shape; money/date/enums следват 06.                      |
+| 4\. DTO validation      | DRF serializers валидират syntax/shape; money/date/enums следват 06.                      |
 | 5\. Application service | Command/query handler зарежда aggregate/read model.                               |
 | 6\. Domain              | Проверяват се invariants и разрешен state transition.                             |
 | 7\. Persistence         | Mutation + child records + AuditEvent + outbox/job intent се commit-ват атомарно. |
@@ -561,13 +561,13 @@ Detail endpoints могат да връщат application read models, а не 1
 | domain command                 | activateTrainerAssignment, approveFeeCalculation, reconcileTrainerPayout       |
 | async command                  | generateTrainerContractDocument, importBankStatement, generateAccountingExport |
 
-- OpenAPI се генерира от FastAPI и се валидира в CI.
+- OpenAPI се генерира от drf-spectacular и се валидира в CI.
 
 - TypeScript client се генерира от OpenAPI; frontend не пише ръчно duplicate DTO types за server contracts.
 
 - Всеки enum client-side има unknown fallback, защото добавяне на enum value може да е forward-compatible server change.
 
-- Pydantic input/output models са отделни от SQLAlchemy models.
+- Input/output serializers са отделни от Django models.
 
 # 18. Representative API examples
 
@@ -691,7 +691,7 @@ Idempotency-Key: 0f16...<br />
 | Audit before/after     | Allowlist only; encrypted/high-sensitive fields excluded.                                                                                                        |
 | Exports/files          | Authorization on every download; no storage paths returned.                                                                                                      |
 
-# 20. FastAPI implementation structure
+# 20. Django/DRF implementation structure
 
 <table>
 <colgroup>
@@ -699,30 +699,16 @@ Idempotency-Key: 0f16...<br />
 </colgroup>
 <thead>
 <tr class="header">
-<th>apps/api/app/<br />
-api/v1/<br />
-auth.py<br />
-users.py<br />
-courses.py<br />
-trainers.py<br />
-trainer_assignments.py<br />
-contracts.py<br />
-calculations.py<br />
-payouts.py<br />
-compliance.py<br />
-participants.py<br />
-enrollments.py<br />
-banking.py<br />
-reporting.py<br />
-exports.py<br />
-files.py<br />
-jobs.py<br />
-audit.py<br />
-schemas/ # Pydantic API DTOs<br />
-application/ # commands / queries / transaction boundary<br />
-domain/ # invariants / calculations / state machines<br />
-persistence/ # SQLAlchemy repositories<br />
-shared/ # auth, errors, idempotency, audit, jobs</th>
+<th>backend/<br />
+davinciflow/ # project package: settings, urls.py (mounts /api/v1), wsgi/asgi<br />
+&lt;app&gt;/ # one Django app per domain module (core, courses, trainers, ...; see ADR-0001)<br />
+models/ # Django models, constraints<br />
+api/ # DRF views/viewsets (thin), serializers (DTOs), urls<br />
+services/ # commands / transaction boundary (transaction.atomic)<br />
+selectors/ # read queries / read models<br />
+domain/ # invariants / calculations / state machines (pure Python)<br />
+tests/<br />
+shared/ # auth, permissions, error handler, idempotency, audit hooks, jobs, observability</th>
 </tr>
 </thead>
 <tbody>
@@ -731,12 +717,12 @@ shared/ # auth, errors, idempotency, audit, jobs</th>
 
 | **Rule**          | **Implementation requirement**                                                       |
 |-------------------|--------------------------------------------------------------------------------------|
-| Thin routers      | Route parses auth/DTO and delegates; no domain calculation in router.                |
-| Command handler   | authorization → load → validate → mutate → audit/outbox → commit.                    |
+| Thin views        | View/viewset handles auth, permissions, serializer validation and delegates; no domain calculation in the view. |
+| Command service   | authorization → load (`select_for_update`) → validate → mutate → audit/outbox → commit (`transaction.atomic`). |
 | Query handler     | Read model DTO; no hidden mutations.                                                 |
-| Repository        | Persistence abstraction where useful; no business state transitions.                 |
-| Exception mapping | Domain/application exceptions → stable error.code via one shared mapper.             |
-| OpenAPI           | Explicit response models, status codes and tags; undocumented responses fail review. |
+| Selectors / ORM   | Django ORM used directly in selectors/services; no generic repository layer; no business state transitions in managers/querysets. |
+| Exception mapping | Domain/application exceptions → stable error.code via one shared DRF exception handler.             |
+| OpenAPI           | `@extend_schema` declares explicit response serializers, status codes and tags; undocumented responses fail review. |
 
 # 21. API test contract
 
@@ -790,14 +776,14 @@ shared/ # auth, errors, idempotency, audit, jobs</th>
 |------------|-----------------------------------------------------------------------------------------------------------------------|
 | API-DOD-01 | Всички public internal routes са под /api/v1 и имат stable operationId.                                               |
 | API-DOD-02 | Process A/B/C endpoint catalogs са канонични и без alias duplication.                                                 |
-| API-DOD-03 | Input/output DTOs не са SQLAlchemy models и не разкриват encrypted/high-sensitive persistence fields.                 |
+| API-DOD-03 | Input/output serializers не са директно Django models (`fields = '__all__'` е забранено) и не разкриват encrypted/high-sensitive persistence fields.                 |
 | API-DOD-04 | Всеки mutating command има permission, idempotency policy, concurrency policy, transaction boundary и audit behavior. |
 | API-DOD-05 | Error envelope/error codes са централизирани и contract-tested.                                                       |
 | API-DOD-06 | Lists следват еднакъв pagination/filter/sort contract.                                                                |
 | API-DOD-07 | Async operations използват persistent BackgroundJob contract и 202 semantics.                                         |
 | API-DOD-08 | OpenAPI schema генерира compile-able TypeScript client.                                                               |
 | API-DOD-09 | Security tests доказват scope/RBAC/privacy rules.                                                                     |
-| API-DOD-10 | Документът е достатъчен за имплементация на FastAPI routers/schemas без нов transport design decisions.               |
+| API-DOD-10 | Документът е достатъчен за имплементация на DRF views/serializers без нов transport design decisions.               |
 
 # 25. Следващ технически документ
 

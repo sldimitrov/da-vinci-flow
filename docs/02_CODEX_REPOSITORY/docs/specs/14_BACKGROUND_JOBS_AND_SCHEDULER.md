@@ -71,7 +71,7 @@ API никога не изпълнява тежък render/import/export вът�
 | **Service** | **Брой в v0.1**                    | **Отговорност**                                                    |
 |-------------|------------------------------------|--------------------------------------------------------------------|
 | web         | 1                                  | Next.js UI; polling на jobs; никога не изпълнява background logic. |
-| api         | 1+                                 | FastAPI; commands/queries; създава job/outbox intent.              |
+| api         | 1+                                 | Django/DRF; commands/queries; създава job/outbox intent.              |
 | worker      | 1 initially; horizontally scalable | Claim/execute jobs; heartbeat; files/import/export.                |
 | scheduler   | 1 active leader                    | Enqueue recurring/one-time due jobs; не изпълнява handler logic.   |
 | postgres    | 1 managed/self-hosted primary      | Queue, schedules, outbox, audit и domain data.                     |

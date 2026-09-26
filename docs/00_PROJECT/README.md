@@ -63,11 +63,11 @@ Unless a later approved specification changes the scope, the application does no
 ## Target architecture
 
 - **Frontend:** Next.js + TypeScript
-- **Backend:** Python + FastAPI
+- **Backend:** Python + Django + Django REST Framework
 - **Database:** PostgreSQL
-- **ORM:** SQLAlchemy
-- **Migrations:** Alembic
-- **API:** REST + OpenAPI
+- **ORM:** Django ORM
+- **Migrations:** Django migrations
+- **API:** REST + OpenAPI (drf-spectacular)
 - **Containers:** Docker + Docker Compose
 - **Reverse proxy / TLS:** Caddy
 - **Private access:** WireGuard VPN
@@ -93,11 +93,9 @@ course-admin/
 │       ├── active/
 │       └── completed/
 │
-├── apps/
-│   ├── web/          # Next.js
-│   └── api/          # FastAPI
+├── backend/          # Django + DRF (API, domain, worker, scheduler)
+├── frontend/         # Next.js (generated API client in lib/api-client/)
 │
-├── packages/
 ├── infra/
 ├── templates/
 └── tests/
@@ -162,8 +160,8 @@ Preferred order:
 
 1. repository/bootstrap;
 2. Docker development environment;
-3. FastAPI + Next.js skeleton;
-4. PostgreSQL + Alembic;
+3. Django + Next.js skeleton;
+4. PostgreSQL + Django migrations;
 5. authentication / authorization;
 6. audit foundation;
 7. Course vertical slice;
@@ -186,7 +184,7 @@ After M0, this section must be updated with the repository's real commands for:
 - frontend tests;
 - linting;
 - type checking;
-- Alembic migrations;
+- Django migrations;
 - integration tests;
 - shutdown/reset of the local environment.
 
@@ -223,7 +221,7 @@ See `docs/specs/09_SECURITY_AND_PRIVACY.md` for the complete security contract.
 
 ## Database and migrations
 
-All schema changes use Alembic migrations.
+All schema changes use Django migrations.
 
 Rules include:
 - never edit a migration already applied to a shared environment;

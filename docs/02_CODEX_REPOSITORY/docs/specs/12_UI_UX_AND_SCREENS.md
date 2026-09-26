@@ -564,7 +564,7 @@ Workspace screens calculate presentation from allowed_actions + blockers. The UI
 </colgroup>
 <thead>
 <tr class="header">
-<th>apps/web/<br />
+<th>frontend/<br />
 app/<br />
 (auth)/login<br />
 (app)/courses<br />

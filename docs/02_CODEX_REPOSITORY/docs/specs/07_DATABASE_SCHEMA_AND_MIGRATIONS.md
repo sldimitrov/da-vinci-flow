@@ -1,17 +1,17 @@
 **07 — DATABASE SCHEMA & MIGRATIONS**
 
-**PostgreSQL relational schema, constraints, indexes and Alembic migration policy**
+**PostgreSQL relational schema, constraints, indexes and Django migration policy**
 
 Техническа спецификация • v0.1
 
 | **Параметър**        | **Стойност**                                                                                                |
 |----------------------|-------------------------------------------------------------------------------------------------------------|
 | Версия               | 0.1                                                                                                         |
-| Статус               | Implementation baseline за PostgreSQL и Alembic                                                             |
+| Статус               | Implementation baseline за PostgreSQL и Django migrations                                                             |
 | Дата                 | 23.09.2026                                                                                                  |
 | Родителски документи | 01 Architecture; 02 Domain Model; 03 Process B; 04 Process A; 05 Process C; 06 Shared Application Contracts |
 | СУБД                 | PostgreSQL; един application schema: app                                                                    |
-| ORM / migrations     | SQLAlchemy 2.x + Alembic                                                                                    |
+| ORM / migrations     | Django ORM + Django migrations                                                                                    |
 | Принцип              | DB пази integrity и история; бизнес state transitions остават в domain services                             |
 | Цел                  | След приемане на 07 може да започне създаване на ORM models + първата migration chain                       |
 
@@ -48,7 +48,7 @@
 <thead>
 <tr class="header">
 <th><strong>Няма скрита бизнес логика в DB<br />
-</strong>PostgreSQL enforce-ва structural invariants: FK, UNIQUE, CHECK, NOT NULL, transaction/locking. Изчислителни правила, state transitions, due-date logic и legal decisions се изпълняват в FastAPI/domain services и се тестват там.</th>
+</strong>PostgreSQL enforce-ва structural invariants: FK, UNIQUE, CHECK, NOT NULL, transaction/locking. Изчислителни правила, state transitions, due-date logic и legal decisions се изпълняват в Django domain services (services layer) и се тестват там.</th>
 </tr>
 </thead>
 <tbody>
@@ -122,13 +122,13 @@ personal_id_last4 CHAR(4) NULL<br />
 
 ## **2.5 Status representation**
 
-Status values са application constants + DB CHECK constraint. Това дава DB защита срещу невалидна стойност, но избягва трудните ALTER TYPE операции на native PostgreSQL ENUM. Добавяне на нов status = код + Alembic migration, която обновява CHECK constraint.
+Status values са application constants (Django `TextChoices`) + DB CHECK constraint (`CheckConstraint`). Това дава DB защита срещу невалидна стойност, но избягва трудните ALTER TYPE операции на native PostgreSQL ENUM. Добавяне на нов status = код + Django migration, която обновява CHECK constraint.
 
 # **3. Table catalog и модулно ownership**
 
 | **Модул**         | **Таблици**                                                                                                                                                                  |
 |-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Core / Auth       | companies, users, user_credentials, roles, permissions, user_roles, role_permissions, user_sessions, business_counters                                                       |
+| Core / Auth       | companies, users, roles, permissions, user_roles, role_permissions, business_counters (+ Django-managed django_session)                                                       |
 | Courses / Banking | courses, bank_accounts, bank_import_batches, bank_transactions                                                                                                               |
 | Process B         | trainers, trainer_assignments, trainer_contracts, insurance_declarations, insurance_month_statuses, trainer_tax_instructions, acceptances, fee_calculations, trainer_payouts |
 | Process A         | participants, payers, enrollments, payment_plans, installments, payment_allocations, enrollment_cancellations, refunds, sales_documents                                      |
@@ -165,7 +165,7 @@ Status values са application constants + DB CHECK constraint. Това дав�
 
 ## **4.2 app.users**
 
-Вътрешни служебни потребители. В v1 всеки User принадлежи на точно една Company.
+Вътрешни служебни потребители. В v1 всеки User принадлежи на точно една Company. Реализира се като custom Django user model (`AbstractBaseUser`, без `PermissionsMixin`); RBAC е custom по §4.4, не Django Group/Permission.
 
 | **Колона**   | **SQL тип**  | **NULL?** | **Правило / значение**        |
 |--------------|--------------|-----------|-------------------------------|
@@ -174,6 +174,12 @@ Status values са application constants + DB CHECK constraint. Това дав�
 | email        | varchar(254) | Не        | Login identifier              |
 | full_name    | varchar(255) | Не        | Audit/UI                      |
 | auth_subject | varchar(255) | Да        | OIDC subject, ако се използва |
+| password            | varchar(128) | Не        | Django password hash (Argon2id първи в PASSWORD_HASHERS); unusable password при OIDC-only |
+| last_login          | timestamptz  | Да        | Django built-in                                                                          |
+| password_changed_at | timestamptz  | Да        | UTC                                                                                      |
+| failed_attempts     | integer      | Не        | default 0; local auth throttling                                                         |
+| locked_until        | timestamptz  | Да        | Local auth throttling                                                                    |
+| session_valid_after | timestamptz  | Да        | Sessions с login_at преди тази стойност са невалидни (revoke)                            |
 | status       | varchar(32)  | Не        | ACTIVE / LOCKED / DISABLED    |
 | created_at   | timestamptz  | Не        | UTC                           |
 | updated_at   | timestamptz  | Да        | UTC                           |
@@ -185,43 +191,24 @@ Status values са application constants + DB CHECK constraint. Това дав�
 
 - CHECK(status IN (ACTIVE, LOCKED, DISABLED)).
 
+- CHECK(failed_attempts \>= 0).
+
 - Case-insensitive uniqueness чрез UNIQUE INDEX on (company_id, lower(email)).
 
 ### **Indexes**
 
 - ix_users\_\_company_status(company_id,status).
 
-## **4.3 app.user_credentials**
+## **4.3 Authentication (Django built-in)**
 
-Optional local-auth adapter. При OIDC може да няма ред за конкретен user.
+Authentication използва Django built-in auth: custom user model върху `app.users` (§4.2) и `django.contrib.sessions`. Няма отделни таблици `user_credentials` и `user_sessions` (вж. ADR-0001).
 
-| **Колона**          | **SQL тип** | **NULL?** | **Правило / значение**                 |
-|---------------------|-------------|-----------|----------------------------------------|
-| user_id             | uuid        | Не        | PK + FK users                          |
-| password_hash       | text        | Не        | Argon2id/bcrypt hash; никога plaintext |
-| password_changed_at | timestamptz | Не        | UTC                                    |
-| failed_attempts     | integer     | Не        | default 0                              |
-| locked_until        | timestamptz | Да        | Local auth throttling metadata         |
-
-### **Constraints**
-
-- FK user_id → users ON DELETE CASCADE.
-
-- CHECK(failed_attempts \>= 0).
-
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th><strong>Implementation note<br />
-</strong>Authentication остава adapter boundary. Ако production избере OIDC-only, таблицата може да остане празна, без промяна на business modules.</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+| **Аспект**       | **Решение**                                                                                              |
+|------------------|----------------------------------------------------------------------------------------------------------|
+| Password hashing | Argon2id като първи в `PASSWORD_HASHERS` (изисква `argon2-cffi`); никога plaintext.                      |
+| Login throttling | `failed_attempts` / `locked_until` в `app.users`; логиката е в auth service, не във view.                |
+| Password change  | Смяната на парола инвалидира съществуващите sessions (Django session auth hash).                         |
+| OIDC-only        | Ако production избере OIDC-only, `password` е unusable password, без промяна на business modules.        |
 
 ## **4.4 app.roles / permissions / user_roles / role_permissions**
 
@@ -246,33 +233,29 @@ RBAC: role е пакет; permission е реалната authorization един�
 
 - Join tables ON DELETE CASCADE from parent role/user.
 
-## **4.5 app.user_sessions**
+## **4.5 Sessions (django.contrib.sessions)**
 
-Server-managed browser sessions.
+Server-managed browser sessions се съхраняват от Django в `django_session` (DB-backed, в schema `app`).
 
-| **Колона**      | **SQL тип** | **NULL?** | **Правило / значение**      |
-|-----------------|-------------|-----------|-----------------------------|
-| id              | uuid        | Не        | PK                          |
-| user_id         | uuid        | Не        | FK users                    |
-| token_hash      | char(64)    | Не        | Hash на opaque cookie token |
-| issued_at       | timestamptz | Не        | UTC                         |
-| expires_at      | timestamptz | Не        | UTC                         |
-| last_seen_at    | timestamptz | Да        | Optional                    |
-| revoked_at      | timestamptz | Да        | Logout/admin revoke         |
-| created_ip      | inet        | Да        | Administrative metadata     |
-| user_agent_hash | char(64)    | Да        | Без raw UA при нужда        |
+| **Колона**   | **SQL тип**  | **Правило / значение**                                                  |
+|--------------|--------------|-------------------------------------------------------------------------|
+| session_key  | varchar(40)  | PK; стойността на cookie                                                |
+| session_data | text         | Подписан payload: `_auth_user_id`, `login_at`                           |
+| expire_date  | timestamptz  | Absolute expiry; индексиран от Django                                   |
 
-### **Constraints**
+### **Правила**
 
-- UNIQUE(token_hash).
+- Idle и absolute expiration: `SESSION_COOKIE_AGE`, `SESSION_SAVE_EVERY_REQUEST` и проверка на `login_at` в auth слоя.
 
-- CHECK(expires_at \> issued_at).
+- Logout = `session.flush()`.
 
-### **Indexes**
+- Disabled/LOCKED user: auth backend отказва достъп на всяка заявка (проверка на `users.status`).
 
-- ix_user_sessions\_\_user_expires(user_id,expires_at).
+- Revoke на всички sessions на user: `users.session_valid_after = now()`; auth слоят отхвърля session с `login_at` преди тази стойност.
 
-- Partial index on active sessions WHERE revoked_at IS NULL.
+- Session cookie: Secure, HttpOnly, SameSite=Lax/Strict (`SESSION_COOKIE_*`); CSRF middleware е активен за state-changing requests.
+
+- Cookie съдържа session key, а не hash на token (delta спрямо предишния дизайн, ADR-0001); риск се ограничава чрез DB grants и кратък session lifetime.
 
 ## **4.6 app.business_counters**
 
@@ -1159,7 +1142,7 @@ Type-specific rows with traceability to trainer/assignment/calculation.
 
 ### **Constraints**
 
-- Schema-specific requirements се enforce-ват в Pydantic/domain validation before READY.
+- Schema-specific requirements се enforce-ват в serializer/domain validation before READY.
 
 ### **Indexes**
 
@@ -1463,7 +1446,7 @@ Hard delete е изключение. Legal/financial records се пазят и 
 | Business root → legal/financial child | RESTRICT / NO ACTION               | Trainer → Assignment; Assignment → Contract/Calculation; Enrollment → Allocation/Refund.                                                           |
 | Master user referenced by history     | RESTRICT                           | accepted_by, approved_by, generated_by. User се DISABLED, не се delete-ва.                                                                         |
 | Pure join tables                      | CASCADE                            | user_roles, role_permissions.                                                                                                                      |
-| Session/credential adapter            | CASCADE from User                  | user_sessions, user_credentials; allowed only ако user hard-delete се използва преди реални business facts; production policy practically DISABLE. |
+| Sessions (django_session)            | No FK (payload holds user id)                  | django_session; User се DISABLED, не се delete-ва. |
 | Derived export lines                  | CASCADE from DRAFT export run only | DB FK може CASCADE; application забранява delete след GENERATED.                                                                                   |
 | Self-version links                    | RESTRICT                           | supersedes\_\* links.                                                                                                                              |
 
@@ -1505,7 +1488,7 @@ Derived стойности не се записват като ръчни пол
 | Dates                   | booking_date, due_date, issue_date, reporting period boundaries.                                              |
 | JSONB                   | Без GIN по подразбиране. Добавя се само при реален query use case; snapshots не са general search store.      |
 | Text search             | Без pg_trgm/FTS в v1. Малките списъци използват allowlisted ILIKE/search; extension се добавя само при нужда. |
-| Partial indexes         | Current/active versions, pending outbox, active sessions, non-null bank references.                           |
+| Partial indexes         | Current/active versions, pending outbox, non-null bank references.                           |
 | Large-table maintenance | След production growth: EXPLAIN ANALYZE, pg_stat_statements и measured index changes; не index-everything.    |
 
 # **15. Transactions, locking и consistency**
@@ -1521,13 +1504,13 @@ Derived стойности не се записват като ръчни пол
 | Isolation level       | READ COMMITTED baseline. Serializable не е global default; explicit locks/invariants handle hot paths.                                                                   |
 | External I/O          | Никога inside long DB transaction. Transaction records job/outbox intent; worker performs file/API work after commit.                                                    |
 
-# **16. Alembic migration policy**
+# **16. Django migration policy**
 
 <img src="assets/07/media/image2.png" style="width:6.7in;height:0.48147in" />
 
 ## **16.1 Един migration graph**
 
-Repository има една Alembic migration chain за modular monolith. Multiple heads не се приемат в main branch. Merge migration се допуска само като контролирана временна операция и преди release chain отново е single-head.
+Всеки Django app има собствен линеен migration graph, а cross-app зависимостите са explicit (`dependencies`). Multiple leaf nodes в един app не се приемат в main branch (CI проверява). `makemigrations --merge` се допуска само като контролирана временна операция и преди release графът отново е single-leaf per app.
 
 <table>
 <colgroup>
@@ -1535,17 +1518,16 @@ Repository има една Alembic migration chain за modular monolith. Multip
 </colgroup>
 <thead>
 <tr class="header">
-<th>apps/api/alembic/<br />
-env.py<br />
-versions/<br />
-0001_core_auth.py<br />
-0002_courses_banking.py<br />
-0003_process_b.py<br />
-0004_process_a.py<br />
-0005_documents_rules_compliance.py<br />
-0006_process_c.py<br />
-0007_shared_runtime.py<br />
-0008_views_indexes.py</th>
+<th>backend/&lt;app&gt;/migrations/ # per-app linear migration graph<br />
+core/migrations/0001_core_auth.py<br />
+courses/migrations/0001_courses.py<br />
+banking/migrations/0001_banking.py<br />
+trainers/migrations/0001_process_b.py<br />
+participants/migrations/0001_process_a.py<br />
+legal_rules/, documents/, compliance/ migrations/0001_*.py<br />
+reporting/migrations/0001_process_c.py<br />
+shared/migrations/0001_shared_runtime.py (idempotency, jobs, outbox); audit/migrations/0001_audit.py<br />
+&lt;app&gt;/migrations/00NN_views_indexes.py (RunSQL views, final indexes/partial uniques)</th>
 </tr>
 </thead>
 <tbody>
@@ -1556,13 +1538,14 @@ versions/<br />
 
 | **Правило** | **Изискване**                                                                                             |
 |-------------|-----------------------------------------------------------------------------------------------------------|
-| MIG-01      | Всяка schema промяна има Alembic revision; няма manual ALTER в production.                                |
-| MIG-02      | Autogenerate е помощник, не authority. Generated migration се review-ва ръчно.                            |
+| MIG-01      | Всяка schema промяна има Django migration; няма manual ALTER в production.                                |
+| MIG-02      | `makemigrations` autogeneration е помощник, не authority. Generated migration се review-ва ръчно.                            |
 | MIG-03      | Migration file съдържа ясна revision message и, когато е нужно, data migration стъпки.                    |
-| MIG-04      | SQLAlchemy MetaData naming_convention е задължителен, за да има стабилни constraint names.                |
-| MIG-05      | API процесът НЕ изпълнява alembic upgrade автоматично при startup. Migrations са отделен deploy step/job. |
-| MIG-06      | Production schema revision трябва да е точно release-очаквания head преди readiness да стане green.       |
+| MIG-04      | Всеки constraint/index има explicit `name=` по naming convention от §22, за да има стабилни имена.                |
+| MIG-05      | API процесът НЕ изпълнява `manage.py migrate` автоматично при startup. Migrations са отделен deploy step/job. |
+| MIG-06      | Production migration state трябва да съвпада с release-очакваните leaf migrations на всички apps преди readiness да стане green.       |
 | MIG-07      | Няма rewrite на вече production-applied migration. Корекция = нов revision.                               |
+| MIG-08      | `RunPython`/`RunSQL` data migrations са idempotent, използват `apps.get_model`, не импортират текущите models и имат reverse или изричен `noop`. |
 
 ## **16.3 Expand → migrate → contract**
 
@@ -1587,7 +1570,7 @@ Breaking schema промени след първия production release се р�
 <thead>
 <tr class="header">
 <th><strong>Забранени като едностъпков deploy<br />
-</strong>DROP COLUMN, type rewrite, table rename/removal или massive UPDATE не се пускат едновременно с код, който още зависи от старото. Production rollback не разчита на blind Alembic downgrade след като новата версия е записала данни.</th>
+</strong>DROP COLUMN, type rewrite, table rename/removal или massive UPDATE не се пускат едновременно с код, който още зависи от старото. Production rollback не разчита на blind reverse migration (`migrate APP PREVIOUS`) след като новата версия е записала данни.</th>
 </tr>
 </thead>
 <tbody>
@@ -1607,9 +1590,9 @@ Breaking schema промени след първия production release се р�
 
 # **17. Initial migration plan before first production release**
 
-| **Revision**               | **Съдържание**                                                                                               | **Acceptance gate**                                      |
+| **Migration set**          | **Съдържание**                                                                                               | **Acceptance gate**                                      |
 |----------------------------|--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
-| 0001_core_auth             | app schema; companies; users; credentials; roles; permissions; join tables; sessions; counters.              | Login/RBAC schema tests pass.                            |
+| 0001_core_auth             | app schema; companies; users (custom Django user model); roles; permissions; join tables; counters; django_session.              | Login/RBAC schema tests pass.                            |
 | 0002_courses_banking       | courses; bank_accounts; import batches; bank_transactions.                                                   | Duplicate import/fingerprint constraints verified.       |
 | 0003_process_b             | trainers; assignments; contracts; declarations/months; tax instructions; acceptances; calculations; payouts. | State prerequisite queries and version constraints pass. |
 | 0004_process_a             | participants; payers; enrollments; plans/installments; allocations; cancellations; refunds; sales_documents. | Allocation/reversal/balance integration tests pass.      |
@@ -1634,9 +1617,9 @@ Breaking schema промени след първия production release се р�
 
 # **18. Migration execution in deployment**
 
-1\. CI създава чист PostgreSQL container и изпълнява alembic upgrade head.
+1\. CI създава чист PostgreSQL container и изпълнява `python manage.py migrate`.
 
-2\. CI стартира integration tests срещу migrated schema и alembic check/schema drift checks.
+2\. CI стартира integration tests срещу migrated schema и `makemigrations --check --dry-run` (schema drift check).
 
 3\. Staging: автоматичен DB backup/snapshot → migration container с course_migrator → smoke tests.
 
@@ -1653,7 +1636,7 @@ Breaking schema промени след първия production release се р�
 <thead>
 <tr class="header">
 <th># concept, not a final command contract<br />
-docker compose run --rm migrate alembic upgrade head<br />
+docker compose run --rm migrate python manage.py migrate<br />
 # then start/reload api + worker only after successful migration</th>
 </tr>
 </thead>
@@ -1701,17 +1684,17 @@ docker compose run --rm migrate alembic upgrade head<br />
 
 | **Test**            | **Минимален критерий**                                                                   |
 |---------------------|------------------------------------------------------------------------------------------|
-| Fresh install       | Empty PostgreSQL → alembic upgrade head → всички tables/views/constraints съществуват.   |
+| Fresh install       | Empty PostgreSQL → `manage.py migrate` → всички tables/views/constraints съществуват.   |
 | Upgrade path        | Previous release schema + representative data → current head без data loss.              |
 | Constraint tests    | Unique/check/FK/partial unique реално отказват invalid rows.                             |
 | Concurrency tests   | Optimistic lock; duplicate idempotency; concurrent allocation; business counter.         |
 | Financial views     | Allocation + reversal + credit produce expected installment/enrollment totals.           |
 | Versioned snapshots | Само една current SIGNED/CONFIRMED/APPROVED row where required.                          |
 | Security grants     | course_app cannot ALTER schema or UPDATE/DELETE audit_events.                            |
-| Migration drift     | SQLAlchemy metadata and Alembic head are synchronized; no unexplained autogenerate diff. |
-| Backup restore      | Restored DB reaches expected Alembic revision and passes integrity smoke checks.         |
+| Migration drift     | Django model state and migrations are synchronized; `makemigrations --check` reports no changes. |
+| Backup restore      | Restored DB reaches expected migration state (`django_migrations`) and passes integrity smoke checks.         |
 
-# **22. SQLAlchemy / Alembic implementation conventions**
+# **22. Django ORM / migrations implementation conventions**
 
 <table>
 <colgroup>
@@ -1719,30 +1702,32 @@ docker compose run --rm migrate alembic upgrade head<br />
 </colgroup>
 <thead>
 <tr class="header">
-<th>NAMING_CONVENTION = {<br />
-'ix': 'ix_%(table_name)s__%(column_0_N_name)s',<br />
-'uq': 'uq_%(table_name)s__%(column_0_N_name)s',<br />
-'ck': 'ck_%(table_name)s__%(constraint_name)s',<br />
-'fk': 'fk_%(table_name)s__%(column_0_N_name)s__%(referred_table_name)s',<br />
-'pk': 'pk_%(table_name)s'<br />
-}<br />
+<th># Constraint/index naming: explicit name= on every Meta.constraints / Meta.indexes entry<br />
+ix_&lt;table&gt;__&lt;cols&gt;<br />
+uq_&lt;table&gt;__&lt;cols&gt;<br />
+ck_&lt;table&gt;__&lt;constraint_name&gt;<br />
+# Primary/foreign-key constraint names are Django-generated and are not part of the contract.<br />
 <br />
-# Models use schema='app'; Alembic version table is also stored in app.</th>
+# Models set explicit db_table and a UUID primary key (default=uuid.uuid4, editable=False).<br />
+# Tables live in PostgreSQL schema 'app' via the connection search_path<br />
+# (DATABASES OPTIONS: options=-c search_path=app); django_migrations is stored in app as well.</th>
 </tr>
 </thead>
 <tbody>
 </tbody>
 </table>
 
-- ORM model ≠ API DTO. SQLAlchemy models не се сериализират директно към клиента.
+- ORM model ≠ API DTO. Django model instances не се сериализират директно към клиента; DRF serializers декларират explicit fields (`fields = '__all__'` е забранено).
 
-- Business status setters не са public generic methods; transitions минават през services/commands.
+- Business status setters не са public generic methods; transitions минават през services/commands. Status полета не се променят чрез `save()`/`QuerySet.update()` извън services; Django admin не се използва за бизнес мутации.
+
+- Optimistic locking (`lock_version`) е conditional UPDATE (`filter(pk=..., lock_version=...).update(lock_version=F('lock_version') + 1)`) вътре в `transaction.atomic()`; state transitions ползват `select_for_update()`.
 
 - Column defaults, server defaults и nullable semantics се дефинират еднозначно; няма „implicit magic“ от UI.
 
-- Relationship cascade в ORM следва DB delete policy; delete-orphan се използва само за draft-only technical children, никога за finalized financial history.
+- `on_delete` следва DB delete policy: `PROTECT` за финансови/правни children; `CASCADE` само за draft-only technical children, никога за finalized financial history.
 
-- Money използва Decimal end-to-end.
+- Money използва Decimal end-to-end (`DecimalField(max_digits=18, decimal_places=2)`).
 
 # **23. Schema decisions that intentionally refine 02–06**
 
@@ -1750,7 +1735,7 @@ docker compose run --rm migrate alembic upgrade head<br />
 |-------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | Добавен company_id към User, Trainer, Participant, Payer и file/report roots. | 06 изисква server-side company scope; това го прави enforceable/efficient.                     |
 | Добавени Permission + RolePermission.                                         | 06 казва permission е реалната authorization единица, а не role name.                          |
-| Добавени UserSession/UserCredentials.                                         | 06 фиксира application login/session contract; auth adapter се нуждае от persistence boundary. |
+| Auth = Django built-in (custom User model + `django.contrib.sessions`); няма `user_credentials`/`user_sessions`.                                         | ADR-0001: built-in auth вместо custom adapter; 06 AUTH-01..06 остават изпълними. |
 | Добавен StoredFile и file_id references.                                      | 06 дефинира общ file metadata contract; storage_key не трябва да се дублира по domain tables.  |
 | PaymentAllocation използва enrollment_id + CREDIT/REVERSAL/source.            | Process A delta е по-нов от 02.                                                                |
 | TrainerTaxInstruction + допълнителни month fields.                            | Process B delta е по-нов от 02.                                                                |
@@ -1767,10 +1752,10 @@ docker compose run --rm migrate alembic upgrade head<br />
 | DB-DOD-03 | Sensitive fields имат encryption/fingerprint design; няма requirement за plaintext logging.                                       |
 | DB-DOD-04 | Financial history използва version/reversal/supersede, не destructive updates.                                                    |
 | DB-DOD-05 | Derived payment totals не се дублират като mutable columns.                                                                       |
-| DB-DOD-06 | Alembic има single-head policy, reviewed revisions и expand/contract правила.                                                     |
+| DB-DOD-06 | Django migrations имат single-leaf-per-app policy, reviewed migrations и expand/contract правила.                                                     |
 | DB-DOD-07 | Production migration path включва pre-backup, separate migration job и schema readiness verification.                             |
 | DB-DOD-08 | Fresh-install и upgrade migration tests са част от CI gate.                                                                       |
-| DB-DOD-09 | След приемане на документа може да започне SQLAlchemy model package + 0001_core_auth migration.                                   |
+| DB-DOD-09 | След приемане на документа може да започне Django models (per app) + core 0001_core_auth migration.                                   |
 
 # **25. Следваща имплементационна стъпка**
 
@@ -1781,7 +1766,7 @@ docker compose run --rm migrate alembic upgrade head<br />
 <thead>
 <tr class="header">
 <th><strong>Готовност за код<br />
-</strong>След 07 не е нужно да се проектира още един абстрактен data документ. Реалната имплементация може да започне с repository skeleton → SQLAlchemy Base/naming convention → Alembic → 0001_core_auth → 0002_courses_banking, докато останалите process slices се добавят по вертикалния ред от 03/04/05.</th>
+</strong>След 07 не е нужно да се проектира още един абстрактен data документ. Реалната имплементация може да започне с repository skeleton → Django project/settings + constraint naming convention → migrations → 0001_core_auth → 0002_courses_banking, докато останалите process slices се добавят по вертикалния ред от 03/04/05.</th>
 </tr>
 </thead>
 <tbody>

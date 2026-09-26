@@ -76,7 +76,7 @@
 <tr class="header">
 <th>PUBLIC INTERNET<br />
 ALLOW: WireGuard UDP &lt;configured_port&gt;<br />
-DENY: 22/SSH, 80/443 app, 5432/PostgreSQL, FastAPI/Next.js internal ports<br />
+DENY: 22/SSH, 80/443 app, 5432/PostgreSQL, Django/gunicorn/Next.js internal ports<br />
 <br />
 VPN NETWORK<br />
 ALLOW: HTTPS to application<br />
@@ -238,8 +238,8 @@ Backend е единственият authoritative enforcement point. UI може
 
 | **Област**       | **Изискване**                                                                                                        |
 |------------------|----------------------------------------------------------------------------------------------------------------------|
-| Input validation | Pydantic schemas + domain validation; allowlist за enums/filters/sorts.                                              |
-| SQL              | SQLAlchemy/parameterized SQL; забранен е string interpolation с user input.                                          |
+| Input validation | DRF serializers + domain validation; allowlist за enums/filters/sorts.                                              |
+| SQL              | Django ORM/parameterized SQL; забранен е string interpolation с user input (вкл. raw SQL и `extra()`).                                          |
 | CSRF             | Ако auth е cookie-based, state-changing requests използват SameSite + CSRF strategy според framework implementation. |
 | CORS             | Не се използва wildcard; при same-origin deployment CORS се държи минимален/изключен.                                |
 | Security headers | CSP, X-Content-Type-Options, Referrer-Policy, frame-ancestors/anti-clickjacking, HSTS когато HTTPS setup е стабилен. |
@@ -247,6 +247,7 @@ Backend е единственият authoritative enforcement point. UI може
 | Request limits   | Body/file size limits на Caddy и API.                                                                                |
 | Errors           | Без stack traces, SQL errors, filesystem paths, secrets или full PII.                                                |
 | OpenAPI docs     | В production достъпът е restricted/disabled за неоторизирани users.                                                  |
+| Django admin     | Не е инсталиран/рутиран в production; не се използва за бизнес мутации (заобикаля commands, audit и idempotency). |
 
 # **10. File and document security**
 

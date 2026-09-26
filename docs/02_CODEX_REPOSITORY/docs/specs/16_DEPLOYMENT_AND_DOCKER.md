@@ -22,7 +22,7 @@ This specification defines how the application is packaged, deployed, updated, i
 
 - Data outside containers: PostgreSQL data, generated documents, configuration and backups survive container replacement.
 
-- No public database/API ports: PostgreSQL, FastAPI and Next.js are reachable only through private Docker networks.
+- No public database/API ports: PostgreSQL, Django (api) and Next.js are reachable only through private Docker networks.
 
 - Reproducible environments: LOCAL, STAGING and PRODUCTION use the same container topology with environment-specific configuration.
 
@@ -72,7 +72,7 @@ WireGuard remains a host-level service, not an application container. This keeps
 | HTTPS       | 10.20.0.0/24        | VPN-bound Caddy :443 | ALLOW                |
 | SSH         | 10.20.0.0/24        | Host :22             | ALLOW                |
 | PostgreSQL  | Any external source | 5432                 | DENY / not published |
-| FastAPI     | Any external source | 8000                 | DENY / not published |
+| Django API  | Any external source | 8000                 | DENY / not published |
 | Next.js     | Any external source | 3000                 | DENY / not published |
 
 | **Binding rule —** Caddy should bind the host HTTPS port to the WireGuard address (for example 10.20.0.1:443) or be protected by equivalent host firewall rules. Do not publish 443 on every host interface by accident. |
@@ -84,7 +84,7 @@ WireGuard remains a host-level service, not an application container. This keeps
 |-------------|---------------------------------------|------------------------------------------------------------|---------------------------|----------------------|
 | caddy       | Pinned Caddy image                    | TLS termination, reverse proxy, security headers           | 443 to VPN interface only | Caddy data/config    |
 | web         | Custom Next.js image                  | Administrative user interface                              | No                        | No                   |
-| api         | Custom Python/FastAPI image           | API and domain application services                        | No                        | No                   |
+| api         | Custom Python/Django image (gunicorn)           | API and domain application services                        | No                        | No                   |
 | worker      | Same backend image, worker command    | Background jobs                                            | No                        | No                   |
 | scheduler   | Same backend image, scheduler command | Creates due scheduled jobs; singleton via DB advisory lock | No                        | No                   |
 | db          | Pinned PostgreSQL major image         | Primary relational database                                | No                        | PostgreSQL volume    |
@@ -297,7 +297,7 @@ reverse_proxy web:3000<br />
 
 - Caddy security headers must align with 09 Security & Privacy and frontend requirements.
 
-- Large request body limits are configured consistently in Caddy and FastAPI for bank/document uploads.
+- Large request body limits are configured consistently in Caddy and Django/gunicorn for bank/document uploads.
 
 - WebSocket/SSE support is enabled only if later UI job-status implementation actually requires it; polling is acceptable for v0.1.
 
@@ -317,7 +317,7 @@ reverse_proxy web:3000<br />
 
 # 14. Database migrations during deployment
 
-Alembic migrations follow document 07. Application release and schema migration are one controlled deployment transaction at the operational level, even though they may be separate commands.
+Django migrations follow document 07. Application release and schema migration are one controlled deployment transaction at the operational level, even though they may be separate commands.
 
 1.  Put production in deployment/maintenance mode if the migration is not fully backward compatible.
 
@@ -325,7 +325,7 @@ Alembic migrations follow document 07. Application release and schema migration 
 
 3.  Pull/build the exact release images.
 
-4.  Run \`alembic upgrade head\` using the new backend image as a one-off Compose command.
+4.  Run \`python manage.py migrate\` using the new backend image as a one-off Compose command.
 
 5.  Start/update application services.
 
@@ -363,7 +363,7 @@ Alembic migrations follow document 07. Application release and schema migration 
 Git commit: &lt;40-char SHA&gt;<br />
 Web image: registry/.../web@sha256:&lt;digest&gt;<br />
 Backend image: registry/.../api@sha256:&lt;digest&gt;<br />
-DB migration: alembic head &lt;revision&gt;<br />
+DB migration: applied Django migrations (leaf per app)<br />
 Compose revision: &lt;Git SHA&gt;</th>
 </tr>
 </thead>
@@ -388,7 +388,7 @@ Compose revision: &lt;Git SHA&gt;</th>
 | 5        | Pull immutable images              | Expected image digests present                                        |
 | 6        | Run preflight checks               | DB reachable; secrets readable; document storage writable             |
 | 7        | Backup if required                 | Verified backup artifact created/off-site queued                      |
-| 8        | Run migrations                     | Alembic at expected head                                              |
+| 8        | Run migrations                     | Django migrations at expected leaf nodes (`showmigrations`)                                              |
 | 9        | \`docker compose up -d\`           | All required services started                                         |
 | 10       | Wait for health/readiness          | All critical health checks green                                      |
 | 11       | Run smoke tests                    | Login, course read, trainer read, job queue, document storage succeed |
@@ -406,7 +406,7 @@ Rollback is classified by whether the release changed database schema/data in a 
 | Corrupt generated artifacts                    | Restore/recreate documents from source snapshot only if permitted by document immutability rules. |
 | PostgreSQL major upgrade failure               | Restore/rollback according to explicit DB upgrade runbook; never improvise in production.         |
 
-| **No blind down migrations —** Production rollback must not automatically execute \`alembic downgrade\` unless that exact downgrade is tested and approved. Restore from a verified backup may be safer. |
+| **No blind down migrations —** Production rollback must not automatically execute \`migrate APP PREVIOUS\` unless that exact downgrade is tested and approved. Restore from a verified backup may be safer. |
 |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 
 # 19. Restart, shutdown and maintenance behavior
@@ -473,7 +473,7 @@ Initial sizing is intentionally conservative; actual limits are tuned after obse
 
 - Hot reload/bind mounts are local-only.
 
-- The same Alembic migration chain is used in all environments.
+- The same Django migration set is used in all environments.
 
 - A developer can reset local state with an explicit destructive helper script that refuses to run when APP_ENV=production.
 
@@ -526,7 +526,7 @@ Initial sizing is intentionally conservative; actual limits are tuned after obse
 
 - Only WireGuard UDP is reachable publicly; application HTTPS and SSH require VPN.
 
-- PostgreSQL, FastAPI and Next.js container ports are not exposed to the public host interface.
+- PostgreSQL, Django (api) and Next.js container ports are not exposed to the public host interface.
 
 - Production starts after host reboot without manual intervention.
 
@@ -583,7 +583,7 @@ Initial sizing is intentionally conservative; actual limits are tuned after obse
 | **Artifact**                | **Required purpose**                              |
 |-----------------------------|---------------------------------------------------|
 | Dockerfile.web              | Production Next.js image                          |
-| Dockerfile.api              | Shared FastAPI/worker/scheduler image             |
+| Dockerfile.api              | Shared Django API/worker/scheduler image             |
 | compose.yaml                | Canonical topology                                |
 | compose.local.yaml          | Developer overrides                               |
 | compose.staging.yaml        | Staging overrides                                 |
@@ -591,7 +591,7 @@ Initial sizing is intentionally conservative; actual limits are tuned after obse
 | Caddyfile                   | VPN-bound HTTPS and reverse proxy                 |
 | .env.example                | Documented non-secret configuration keys          |
 | scripts/preflight.sh        | Configuration, disk, secrets, connectivity checks |
-| scripts/migrate.sh          | One-off Alembic migration command                 |
+| scripts/migrate.sh          | One-off Django migration command (`manage.py migrate`)                 |
 | scripts/smoke.sh            | Post-deploy smoke tests                           |
 | scripts/deploy.sh           | Controlled Compose release execution              |
 | scripts/rollback.sh         | Previous image digest rollback when schema-safe   |
@@ -620,7 +620,7 @@ Deployment implementation is complete only when all of the following are true:
 
 - No secret or production data exists in repository history or built images.
 
-- Release identity is reproducible from Git SHA, image digest and Alembic revision.
+- Release identity is reproducible from Git SHA, image digest and Django migration state.
 
 # 30. Handoff to the next specifications
 

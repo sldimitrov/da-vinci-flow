@@ -131,17 +131,17 @@
 | **Слой**         | **Избор**               | **Предназначение**                                                                               |
 |------------------|-------------------------|--------------------------------------------------------------------------------------------------|
 | Frontend         | Next.js + TypeScript    | Административен уеб интерфейс, форми, таблици и навигация.                                       |
-| Backend/API      | Python + FastAPI        | Бизнес логика, калкулации, документи, импорти, експорти и workflow.                              |
+| Backend/API      | Python + Django + DRF        | Бизнес логика, калкулации, документи, импорти, експорти и workflow.                              |
 | Database         | PostgreSQL              | Релационни данни, транзакции, audit и връзки между бизнес обекти.                                |
-| ORM / migrations | SQLAlchemy + Alembic    | Типизиран достъп до данни и контролирани промени в схемата.                                      |
+| ORM / migrations | Django ORM + миграции | Типизиран достъп до данни и контролирани промени в схемата.                                      |
 | Reverse proxy    | Caddy                   | HTTPS, reverse proxy и контролирана входна точка към приложението.                               |
 | Containers       | Docker + Docker Compose | Повторим deployment и изолация на компонентите.                                                  |
 | OS               | Ubuntu Server LTS       | Хост операционна система.                                                                        |
 | VPN              | WireGuard               | Частен административен достъп до сървъра и приложението.                                         |
-| API contract     | REST + OpenAPI          | Ясен договор между frontend и backend; подходящ за автоматично генериран client и AI разработка. |
+| API contract     | REST + OpenAPI (drf-spectacular) | Ясен договор между frontend и backend; подходящ за автоматично генериран client и AI разработка. |
 | Source control   | Git                     | Версиониране на код, документация, migrations и инфраструктурни конфигурации.                    |
 
-**Архитектурен стил:** Next.js web → FastAPI API → PostgreSQL + file/document storage, стартирани като отделни Docker контейнери върху един собствен Linux сървър в началния етап.
+**Архитектурен стил:** Next.js web → Django/DRF API → PostgreSQL + file/document storage, стартирани като отделни Docker контейнери върху един собствен Linux сървър в началния етап.
 
 # 7. Мрежа, VPN и администрация
 
@@ -161,7 +161,7 @@
 
 | **Зона**                  | **Правило**                                                                                                                           |
 |---------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| Публичен интернет         | Не се публикуват PostgreSQL, FastAPI, Next.js admin портове или SSH. Разрешава се само необходимият WireGuard UDP порт.               |
+| Публичен интернет         | Не се публикуват PostgreSQL, Django API, Next.js admin портове и Django admin или SSH. Разрешава се само необходимият WireGuard UDP порт.               |
 | VPN мрежа                 | Разрешава достъп до HTTPS приложението и до SSH за упълномощени технически администратори.                                            |
 | Docker private network    | PostgreSQL комуникира само с backend. Worker и web комуникират през вътрешни service names.                                           |
 | VPN peer модел            | Всеки служебен компютър/устройство има собствен ключ. При компрометиране се отнема само конкретният peer.                             |
@@ -176,7 +176,7 @@
 |-------------------------|---------------------------------------------------------------------------------------|
 | proxy                   | Caddy; входна HTTPS точка след VPN.                                                   |
 | web                     | Next.js административен интерфейс.                                                    |
-| api                     | FastAPI backend и домейн логика.                                                      |
+| api                     | Django/DRF backend и домейн логика.                                                      |
 | worker                  | Фонови задачи: документи, импорти, експорти, backup orchestration при нужда.          |
 | db                      | PostgreSQL. В по-зрял production може да се изнесе на отделен/managed сървър.         |
 | documents               | Persistent volume / storage за генерирани файлове; метаданните се пазят в PostgreSQL. |
@@ -279,7 +279,7 @@ AI трябва да получава малки, проверими специ�
 | Хостинг          | Собствен Linux server                      |
 | Достъп           | WireGuard VPN + application login          |
 | Frontend         | Next.js + TypeScript                       |
-| Backend          | Python + FastAPI                           |
+| Backend          | Python + Django + DRF                           |
 | Database         | PostgreSQL                                 |
 | Deployment       | Docker Compose                             |
 | Architecture     | Modular monolith                           |

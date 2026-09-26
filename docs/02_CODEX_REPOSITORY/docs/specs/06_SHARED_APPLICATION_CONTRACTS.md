@@ -12,7 +12,7 @@
 | Родителски документ | 01 — Архитектура и концепция v0.1                                                                                |
 | Domain model        | 02 — DOMAIN MODEL v0.1                                                                                           |
 | Процеси             | 03 — Process B; 04 — Process A; 05 — Process C                                                                   |
-| Stack               | Next.js + TypeScript → FastAPI/Python → PostgreSQL; Docker; Worker                                               |
+| Stack               | Next.js + TypeScript → Django/DRF (Python) → PostgreSQL; Docker; Worker                                               |
 | Основна цел         | Единни правила за API, authentication/RBAC, errors, idempotency, concurrency, files, jobs, audit и observability |
 
 <table>
@@ -31,7 +31,7 @@
 
 # **1. Цел, обхват и приоритет**
 
-Shared Application Contracts определя общите технически договори между браузъра, Next.js web слоя, FastAPI, worker процесите и PostgreSQL. Той НЕ описва бизнес логиката на конкретен процес; тя остава в 03/04/05. При конфликт общият application contract управлява транспортните и cross-cutting правила, а process specification управлява домейн правилата.
+Shared Application Contracts определя общите технически договори между браузъра, Next.js web слоя, Django/DRF, worker процесите и PostgreSQL. Той НЕ описва бизнес логиката на конкретен процес; тя остава в 03/04/05. При конфликт общият application contract управлява транспортните и cross-cutting правила, а process specification управлява домейн правилата.
 
 ## **1.1 В обхвата**
 
@@ -95,7 +95,7 @@ Shared Application Contracts определя общите технически 
 |-----------------|-----------------------------------------------------------------------------------|------------------------------------------------------------------|
 | Caddy           | TLS termination, reverse proxy, security headers, request size limits             | Бизнес authorization                                             |
 | Next.js         | UI, form state, view composition, typed API client                                | Данъчни/финансови изчисления като source of truth                |
-| FastAPI         | Authentication, authorization, validation, commands/queries, transaction boundary | Директно да изпълнява тежки дълги задачи в request thread        |
+| Django/DRF      | Authentication, authorization, validation, commands/queries, transaction boundary | Директно да изпълнява тежки дълги задачи в request thread        |
 | Domain services | Invariants, state transitions, calculations orchestration                         | HTTP-specific branching                                          |
 | Worker          | Async generation/import/export/jobs                                               | Да променя domain state без същите permission/invariant services |
 | PostgreSQL      | Persistence, constraints, transactions, locking/versioning                        | Бизнес UI логика                                                 |
@@ -511,13 +511,13 @@ Audit trail е append-only. Не е application log. Той описва кой 
 
 # **15. OpenAPI и generated TypeScript client**
 
-FastAPI OpenAPI schema е машинно четимият транспортен contract. Next.js не поддържа ръчно дублирани TypeScript interfaces за API DTOs, ако могат да бъдат генерирани от OpenAPI.
+OpenAPI schema (генерирана от drf-spectacular) е машинно четимият транспортен contract. Next.js не поддържа ръчно дублирани TypeScript interfaces за API DTOs, ако могат да бъдат генерирани от OpenAPI.
 
-1\. Pydantic request/response schemas дефинират API DTO contract.
+1\. DRF serializers (отделни input/output serializers) дефинират API DTO contract.
 
 2\. OpenAPI schema се генерира в CI.
 
-3\. TypeScript client/types се генерират в packages/api-client.
+3\. TypeScript client/types се генерират в frontend/lib/api-client.
 
 4\. Frontend imports generated client вместо да пише raw fetch към произволни endpoints.
 
@@ -532,7 +532,7 @@ FastAPI OpenAPI schema е машинно четимият транспортен
 <thead>
 <tr class="header">
 <th><strong>Domain model ≠ API DTO<br />
-</strong>SQLAlchemy entity не се сериализира директно като публичен API model. API DTOs контролират какво се разкрива и позволяват domain/database schema да се развиват независимо.</th>
+</strong>Django model instance не се сериализира директно като публичен API model (`fields = '__all__'` е забранено). API DTOs контролират какво се разкрива и позволяват domain/database schema да се развиват независимо.</th>
 </tr>
 </thead>
 <tbody>
@@ -608,17 +608,17 @@ FastAPI OpenAPI schema е машинно четимият транспортен
 
 # **20. Препоръчителен ред за имплементация**
 
-1\. Създаване на shared FastAPI application foundation: request_id, settings, DB session, exception mapping.
+1\. Създаване на shared Django/DRF application foundation: request_id middleware, settings, DB конфигурация, DRF exception handler mapping.
 
-2\. Authentication adapter + session store + /auth/me.
+2\. Authentication (Django built-in auth + sessions) + /auth/me.
 
-3\. RBAC/Permission dependency и company scoping.
+3\. RBAC/Permission classes (DRF) и company scoping.
 
 4\. Common error/validation schemas.
 
-5\. Base repository/service transaction pattern + row_version concurrency helper.
+5\. Base service transaction pattern (`transaction.atomic`) + row_version/lock_version concurrency helper.
 
-6\. Idempotency store/dependency за command endpoints.
+6\. Idempotency store + view mixin/decorator за command endpoints.
 
 7\. AuditEvent service и security audit events.
 

@@ -72,7 +72,7 @@ Execution specification for turning documents 01–18 into working software thro
 
 This document is the execution bridge between the design baseline (01–18) and the source code. It defines the order in which the system is built, the dependencies between work packages, the exit criteria for every milestone, and the point at which a feature may move from design to implementation, staging and production.
 
-- Build the system as a modular monolith: Next.js + TypeScript frontend, FastAPI/Python backend, PostgreSQL, Docker Compose and VPN-only production access.
+- Build the system as a modular monolith: Next.js + TypeScript frontend, Django/DRF (Python) backend, PostgreSQL, Docker Compose and VPN-only production access.
 
 - Implement business capabilities as vertical slices rather than large horizontal layers that remain unusable for long periods.
 
@@ -143,7 +143,7 @@ The delivery model uses milestone-based vertical slices. Each milestone must pro
 | **Milestone** | **Name**                     | **Primary scope**                                                                         | **Exit evidence**                            |
 |---------------|------------------------------|-------------------------------------------------------------------------------------------|----------------------------------------------|
 | M0            | Specification baseline       | 01–19 accepted; unresolved decisions listed; implementation backlog can be generated.     | Docs + ADR register                          |
-| M1            | Development foundation       | Monorepo, local Docker, CI, health endpoints, Alembic, basic test harness.                | docker compose up + green CI                 |
+| M1            | Development foundation       | Monorepo, local Docker, CI, health endpoints, Django migrations, basic test harness.                | docker compose up + green CI                 |
 | M2            | Secure application core      | Login/session, roles, company scope, audit, Course CRUD, shared API conventions.          | Secure vertical slice                        |
 | M3            | Process B core               | Trainer + TrainerAssignment + contract workflow + state transitions.                      | Usable trainer workspace                     |
 | M4            | Process B finance/compliance | Insurance data, rulesets, calculation, acceptance, payout, documents, compliance batches. | Trainer lifecycle complete                   |
@@ -177,20 +177,20 @@ M1 creates the smallest reproducible engineering environment in which every late
 
 | **\#** | **Work item**        | **Required outcome**                                                            |
 |--------|----------------------|---------------------------------------------------------------------------------|
-| 1      | Initialize monorepo  | apps/web, apps/api, packages/api-client, docs, infra, templates, tests.         |
+| 1      | Initialize monorepo  | backend, frontend (generated API client in frontend/lib/api-client), docs, infra, templates, tests.         |
 | 2      | Local Docker Compose | web, api, db; health checks; isolated dev volumes.                              |
-| 3      | Backend bootstrap    | FastAPI app factory, settings, structured logging, /health/live, /health/ready. |
+| 3      | Backend bootstrap    | Django settings (env-driven), structured logging, request_id middleware, /health/live, /health/ready. |
 | 4      | Frontend bootstrap   | Next.js App Router, TypeScript strict mode, shell, error boundary.              |
-| 5      | Database bootstrap   | SQLAlchemy session, Alembic, migration 0001_core_auth skeleton.                 |
+| 5      | Database bootstrap   | Django DB configuration, migrations, core 0001_core_auth skeleton.                 |
 | 6      | CI baseline          | lint, type-check, unit tests, integration DB startup, migration up/down test.   |
-| 7      | OpenAPI client       | Generate typed TypeScript client from FastAPI OpenAPI.                          |
+| 7      | OpenAPI client       | Generate typed TypeScript client from drf-spectacular OpenAPI.                          |
 | 8      | Developer contract   | README + commands: bootstrap, test, migrate, seed, reset-dev-db.                |
 
 - No business process code beyond a trivial reference entity is required in M1.
 
 - CI must be reproducible without access to production secrets or external production services.
 
-- All schema changes already go through Alembic; manual database edits are prohibited.
+- All schema changes already go through Django migrations; manual database edits are prohibited.
 
 # 8. M2 — Secure application core
 
@@ -212,7 +212,7 @@ M2 proves the application security model and the full request path before sensit
 
 <img src="assets/19/media/image3.png" style="width:7.1in;height:3.00545in" />
 
-| **M2 exit gate:** An ADMIN can sign in over the approved environment, create/update a Course through Next.js → FastAPI → PostgreSQL, observe an AuditEvent, and the same scenario passes API/integration/E2E tests. |
+| **M2 exit gate:** An ADMIN can sign in over the approved environment, create/update a Course through Next.js → Django/DRF → PostgreSQL, observe an AuditEvent, and the same scenario passes API/integration/E2E tests. |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 
 # 9. M3 — Process B core
@@ -365,7 +365,7 @@ M9 validates the system in an environment that is operationally equivalent to pr
 
 30. Deploy pinned image digests through the approved production runbook; do not build on the production host.
 
-31. Run Alembic migrations using the migration job/command defined in 16.
+31. Run Django migrations (`manage.py migrate`) using the migration job/command defined in 16.
 
 32. Run smoke tests: VPN access, login, Course read/write, trainer workspace, document job, background worker, DB connectivity and audit event.
 
@@ -386,9 +386,9 @@ The first code should establish repeatable engineering controls before business 
 |---------|------------------------------------------------------|-----------------------------------------------------------------------|
 | 01      | chore(repo): initialize monorepo                     | Folder structure, README, editorconfig, lint/type tooling.            |
 | 02      | chore(dev): add local Docker Compose                 | PostgreSQL + API + Web local bootstrap.                               |
-| 03      | feat(api): bootstrap FastAPI runtime                 | settings, logging, health endpoints, OpenAPI metadata.                |
+| 03      | feat(api): bootstrap Django/DRF runtime                 | settings, logging, health endpoints, OpenAPI metadata.                |
 | 04      | feat(web): bootstrap Next.js shell                   | App Router, TypeScript strict, app shell, API client placeholder.     |
-| 05      | feat(db): add SQLAlchemy and Alembic                 | session management, base metadata, 0001 migration.                    |
+| 05      | feat(db): configure PostgreSQL and Django migrations                 | DB settings, constraint naming convention, 0001 migration.                    |
 | 06      | ci: add quality pipeline                             | lint, types, pytest, DB integration, migration test, frontend checks. |
 | 07      | feat(auth): implement session and RBAC core          | Company/User/Role/Permission, login/logout, protected route.          |
 | 08      | feat(audit): implement AuditEvent                    | mutation/security audit helper and tests.                             |
@@ -449,7 +449,7 @@ Each implementation task must be small enough to review and test independently. 
 
 # 21. Data migration and seed strategy
 
-- Use Alembic exclusively for production schema evolution.
+- Use Django migrations exclusively for production schema evolution.
 
 - Initial seed data contains only controlled configuration/reference data: company bootstrap, roles/permissions, document types, job schedules and approved legal-rule fixtures.
 
@@ -499,7 +499,7 @@ AI may generate a large portion of the implementation, but it must operate as a 
 | R1       | Incorrect legal calculation                  | High        | RuleSet versioning + verified fixtures + accountant approval before production activation. |
 | R2       | Silent duplicate bank import                 | High        | File hash + transaction fingerprint + idempotent import + reconciliation tests.            |
 | R3       | PII leakage in logs/UI                       | High        | Masking/redaction, log policy, security tests and reviewer gate.                           |
-| R4       | Schema change corrupts data                  | High        | Alembic-only, staging rehearsal, backup, migration integration tests.                      |
+| R4       | Schema change corrupts data                  | High        | Django-migrations-only, staging rehearsal, backup, migration integration tests.                      |
 | R5       | Generated document differs from source facts | High        | Render-context snapshot/hash, template version pinning, document tests.                    |
 | R6       | Job executes twice                           | High        | Idempotency keys, lease/heartbeat, unique constraints and retry tests.                     |
 | R7       | Reporting diverges from operational facts    | Medium/High | Read-model derivation, reconciliation issues, locked-period semantics.                     |
@@ -560,9 +560,9 @@ AI may generate a large portion of the implementation, but it must operate as a 
 | **Artifact group** | **Required outputs**                                                             |
 |--------------------|----------------------------------------------------------------------------------|
 | Repository         | README.md, CONTRIBUTING.md, .editorconfig, lint/type/test config                 |
-| Web                | apps/web Next.js application + generated API client integration                  |
-| API                | apps/api FastAPI modular-monolith package structure                              |
-| Database           | SQLAlchemy models, Alembic migrations, seed/reference data                       |
+| Web                | frontend Next.js application + generated API client integration                  |
+| API                | backend Django modular-monolith (per-domain apps)                              |
+| Database           | Django models, migrations, seed/reference data                       |
 | Tests              | unit, integration, contract, E2E, migration, security, document regression       |
 | Documents          | versioned template files + renderer + visual fixtures                            |
 | Infra              | Dockerfiles, compose files, Caddy config, VPN/firewall runbooks                  |
@@ -578,7 +578,7 @@ With document 19 accepted, the project can move from architecture/specification 
 
 37. Create an ADR/decision register and record any outstanding deltas from 03–18 that must be folded into the authoritative domain/schema/API documents.
 
-38. Bootstrap M1: monorepo + local Docker Compose + FastAPI + Next.js + PostgreSQL + Alembic + CI.
+38. Bootstrap M1: monorepo + local Docker Compose + Django/DRF + Next.js + PostgreSQL + Django migrations + CI.
 
 39. Implement M2 authentication/RBAC/audit and the Course vertical slice.
 

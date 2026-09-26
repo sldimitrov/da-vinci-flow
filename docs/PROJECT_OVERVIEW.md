@@ -68,7 +68,7 @@
 ## 5. Технология
 
 - Next.js + TypeScript
-- FastAPI + Python
+- Django + Django REST Framework (Python)
 - PostgreSQL
 - Docker + Caddy
 - VPN достъп
