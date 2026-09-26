@@ -1,0 +1,26 @@
+# Django
+backend/**/__pycache__/
+backend/*.py[cod]
+backend/*.sqlite3
+
+# Node.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Python
+backend/venv/
+backend/*.egg-info/
+backend/dist/
+backend/build/
+
+# Logs
+frontend/*.log*
+
+# IDE files
+.vscode/
+.idea/
+
+# Misc
+.DS_Store
+Thumbs.db
