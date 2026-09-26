@@ -1,5 +1,5 @@
 # Django
-backend/__pycache__/
+backend/**/__pycache__/
 backend/*.py[cod]
 backend/*.sqlite3
 
