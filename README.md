@@ -212,8 +212,11 @@ Run `git config core.hooksPath .githooks` inside the repository.
 
 ## Documentation
 
-- [`docs/`](docs/): specifications 01–19 (architecture, domain model,
-  processes, API, security, testing, deployment and more)
+- [`docs/README.md`](docs/README.md): documentation index. Start here to find
+  which of specifications 01–19 (architecture, domain model, processes, API,
+  security, testing, deployment and more) covers your task
+- [`AGENTS.md`](AGENTS.md): implementation rules for developers and AI coding
+  assistants (`CLAUDE.md` points to it)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): branching, commits, pull requests and
   the definition of done
 

@@ -75,25 +75,21 @@
 
 ## 6. Документация
 
-- 19 спецификации
-- `AGENTS.md`
-- `README.md`
-- `docs/INDEX.md`
-- `M0_BOOTSTRAP.md`
+- 19 спецификации в `docs/specs/`
+- `AGENTS.md` — правила за разработка (и за AI асистенти)
+- `README.md` — настройка на проекта
+- `docs/README.md` — индекс на документацията
+- `docs/exec-plans/active/M0_BOOTSTRAP.md`
 
 ## 7. Организация
 
-- Source documents
-- Codex repository
-- Архив
-- Един source of truth
+- Markdown спецификациите в `docs/specs/` са единственият source of truth
+- Бизнес справочни материали: `docs/reference/`
+- Оригиналните Word файлове: `docs/archive/word-v0.1/` (замразени, не се редактират)
+- Решения за архитектурата: `docs/adr/`
 
 ## 8. Следващи стъпки
 
-- Git init
-- Baseline commit
-- Private repository
-- Отваряне в Codex
 - M0 Bootstrap
 - Тестове и проверки
 - Първи бизнес модул: `Course`
