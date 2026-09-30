@@ -1,0 +1,9 @@
+# Local development services. Start with:  docker compose up -d
+#
+# Every value (database name, user, password, port) comes from backend/.env,
+# the same file Django reads, so there is only one place to configure.
+name: da-vinci-flow
+
+include:
+  - path: infra/docker/postgres.yaml
+    env_file: backend/.env
