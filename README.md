@@ -26,8 +26,8 @@ full ERP or LMS.
 |----------|----------------------------------------------|
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind 4 |
 | Backend  | Python 3.12, Django 6                        |
-| Database | PostgreSQL                                   |
-| Planned  | Django REST Framework, Docker Compose, Caddy, background worker and scheduler, VPN-only access |
+| Database | PostgreSQL 17 (via Docker Compose locally)   |
+| Planned  | Django REST Framework, full Docker Compose stack, Caddy, background worker and scheduler, VPN-only access |
 
 ## Repository layout
 
@@ -40,6 +40,8 @@ da-vinci-flow/
 │   └── requirements.txt
 ├── frontend/           Next.js app (App Router)
 ├── docs/               project documentation and specifications
+├── infra/docker/       Docker Compose service definitions
+├── compose.yaml        local services (PostgreSQL): docker compose up -d
 ├── .githooks/          shared git hooks (pre-commit)
 ├── .github/            PR template
 └── .gitmessage         commit message template
@@ -56,7 +58,7 @@ Install these before you start:
 | Git        | any recent | `git --version`   |
 | Python     | 3.12+    | `python --version`  |
 | Node.js    | 20.9+    | `node --version`    |
-| PostgreSQL | 16+      | `psql --version`    |
+| Docker Desktop *(recommended)* or PostgreSQL 16+ | any recent / 16+ | `docker compose version` / `psql --version` |
 
 > On Windows, run the commands below in **Git Bash** unless a PowerShell
 > variant is given. The pre-commit hook is a shell script and needs Git Bash
@@ -76,15 +78,7 @@ git config commit.template .gitmessage
 The pre-commit hook lints the frontend and runs `manage.py check` on the
 backend, but only for the parts you changed.
 
-### 2. Create the database
-
-Make sure PostgreSQL is running, then create an empty database:
-
-```bash
-psql -U postgres -c "CREATE DATABASE da_vinci_flow;"
-```
-
-### 3. Set up the backend
+### 2. Set up the backend
 
 ```bash
 cd backend
@@ -116,12 +110,43 @@ Open `backend/.env` and fill in:
   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
   ```
   If the key contains a `$` or `#`, wrap it in single quotes.
-- `POSTGRES_PASSWORD`: your local PostgreSQL password (and the other
+- `POSTGRES_PASSWORD`: with Docker (next step), any password you like. With a
+  local PostgreSQL install, that install's password (and the other
   `POSTGRES_*` values if they differ from the defaults).
 
 `backend/.env` is git-ignored. **Never commit it.**
 
-Apply the migrations, create an admin user and start the server:
+### 3. Start the database
+
+**Option A: Docker (recommended).** From the repository root:
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL 17 using the `POSTGRES_*` values from `backend/.env`,
+so there's nothing else to configure. Data is kept in a Docker volume between
+restarts.
+
+| Task | Command (from the repository root) |
+|---|---|
+| Start the database | `docker compose up -d` |
+| Check it's healthy | `docker compose ps` |
+| Stop it (data is kept) | `docker compose down` |
+| Delete all data and start fresh | `docker compose down -v` |
+| Open a SQL shell | `docker compose exec postgres psql -U postgres -d da_vinci_flow` |
+
+**Option B: local PostgreSQL install.** Make sure PostgreSQL is running, then
+create an empty database:
+
+```bash
+psql -U postgres -c "CREATE DATABASE da_vinci_flow;"
+```
+
+### 4. Run the backend
+
+In `backend/` with the virtual environment active, apply the migrations,
+create an admin user and start the server:
 
 ```bash
 python manage.py migrate
@@ -131,7 +156,7 @@ python manage.py runserver
 
 Backend: <http://localhost:8000>. Admin panel: <http://localhost:8000/admin>.
 
-### 4. Set up the frontend
+### 5. Set up the frontend
 
 In a second terminal:
 
@@ -143,7 +168,7 @@ npm run dev
 
 Frontend: <http://localhost:3000>
 
-### 5. Verify
+### 6. Verify
 
 - [ ] `python manage.py check` reports no issues
 - [ ] You can log in at <http://localhost:8000/admin>
@@ -193,14 +218,30 @@ All backend configuration is read from `backend/.env` (see
 in the required values.
 
 **`password authentication failed for user "postgres"`**
-`POSTGRES_PASSWORD` in `backend/.env` doesn't match your local PostgreSQL user.
+`POSTGRES_PASSWORD` in `backend/.env` doesn't match the database.
+- *Docker:* the password is fixed when the database is first created. If you
+  changed it afterwards, run `docker compose down -v` (deletes local data),
+  then `docker compose up -d`.
+- *Local install:* use your PostgreSQL user's password.
+- *Both installed:* Django may be reaching your local PostgreSQL instead of the
+  container on port 5432. See the next entry.
+
+**`docker compose up` fails with "port is already allocated" / "address already in use"**
+Another PostgreSQL (usually a local install) is using port 5432. Either stop it
+(on Windows: the `postgresql-x64-*` service in *Services*), or set
+`POSTGRES_PORT=5433` in `backend/.env` and run `docker compose up -d` again.
+
+**`docker compose` says it can't find `backend/.env`**
+Create it first: see [step 2](#2-set-up-the-backend).
 
 **`database "da_vinci_flow" does not exist`**
-Run step 2 ([Create the database](#2-create-the-database)).
+Run [step 3](#3-start-the-database). With Docker the database is created
+automatically.
 
 **`connection refused` on port 5432**
-PostgreSQL isn't running. On Windows, start the `postgresql-x64-*` service
-from *Services*.
+The database isn't running. *Docker:* run `docker compose up -d` and check
+`docker compose ps`. *Local install:* on Windows, start the
+`postgresql-x64-*` service from *Services*.
 
 **PowerShell: "running scripts is disabled on this system"**
 Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Git Bash.
@@ -231,3 +272,4 @@ Run `git config core.hooksPath .githooks` inside the repository.
 ## License
 
 See [LICENSE](LICENSE).
+
