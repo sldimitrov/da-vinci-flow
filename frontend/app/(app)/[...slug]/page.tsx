@@ -8,12 +8,13 @@ import { findNavItem } from "@/lib/navigation";
  * Temporary placeholder for navigation items whose screens aren't built yet,
  * so the shell can be clicked through. A real page at the same path (e.g.
  * app/(app)/courses/page.tsx) takes precedence over this catch-all.
- * Unknown paths still return 404.
+ * Unknown paths and items in hidden navigation groups return 404.
  */
 function match(slug: string[]) {
   const pathname = `/${slug.join("/")}`;
   const found = findNavItem(pathname);
-  return found && found.item.href === pathname ? found : null;
+  if (!found || found.group.hidden || found.item.href !== pathname) return null;
+  return found;
 }
 
 export async function generateMetadata(props: PageProps<"/[...slug]">): Promise<Metadata> {

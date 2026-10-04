@@ -118,11 +118,15 @@ DATABASES = {
 
 
 # Django REST Framework
+# Session login only (spec 06 §3.1, AUTH-02). DRF also enables HTTP Basic by
+# default, which would let clients send a password with every request and skip
+# login lockout and login audit events, so it is deliberately left out.
 # Secure by default: every endpoint requires a signed-in user unless the view
 # explicitly allows anonymous access (as the health endpoints do).
 # JSON only: the API contract is JSON, so the browsable HTML API is disabled.
 
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
 }
