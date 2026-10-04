@@ -1,6 +1,6 @@
 from django.urls import path
 
-from shared.api.health import LiveView, ReadyView
+from shared.api.views import LiveView, ReadyView
 
 urlpatterns = [
     path('health/live', LiveView.as_view(), name='health-live'),
