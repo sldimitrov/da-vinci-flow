@@ -25,3 +25,48 @@ frontend/*.log*
 # Misc
 .DS_Store
 Thumbs.db
+
+# Secrets and environment files (never commit real values)
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+**/secrets/
+
+# Private keys, certificates and VPN material
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.csr
+wg*.conf
+**/*privatekey*
+**/*private-key*
+
+# Database dumps and backups (may contain real personal data)
+*.dump
+*.dump.gz
+*.pgdump
+*.sql.gz
+*.backup
+*.bak
+
+# Test and tooling output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+
+# Django user-uploaded files
+backend/media/
+
+# Word/Excel lock files
+~$*
