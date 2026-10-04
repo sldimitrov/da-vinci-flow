@@ -50,12 +50,14 @@ ALLOWED_HOSTS = [h.strip() for h in env('DJANGO_ALLOWED_HOSTS', '').split(',') i
 
 INSTALLED_APPS = [
     'core',
+    'shared',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
 ]
 
 MIDDLEWARE = [
@@ -106,7 +108,23 @@ DATABASES = {
         'PASSWORD': env('POSTGRES_PASSWORD'),
         'HOST': env('POSTGRES_HOST', 'localhost'),
         'PORT': env('POSTGRES_PORT', '5432'),
+        'OPTIONS': {
+            # Fail fast when the database is down, so /health/ready reports it
+            # quickly instead of hanging (spec 18 §7: "short timeout").
+            'connect_timeout': 5,
+        },
     }
+}
+
+
+# Django REST Framework
+# Secure by default: every endpoint requires a signed-in user unless the view
+# explicitly allows anonymous access (as the health endpoints do).
+# JSON only: the API contract is JSON, so the browsable HTML API is disabled.
+
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
 }
 
 # Password validation
