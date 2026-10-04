@@ -2,13 +2,10 @@ import type { ReactNode } from "react";
 
 type Props = {
   title: string;
-  /** Module > Entity > Code/Name (spec 12 §3.2). The last entry is the current page. */
   breadcrumbs?: string[];
-  /** Contextual actions, right-aligned. At most one primary action (spec 12 §4.1). */
   actions?: ReactNode;
 };
 
-/** Page header region of the shell (spec 12 §4). */
 export function PageHeader({ title, breadcrumbs = [], actions }: Props) {
   return (
     <header className="mb-5 flex items-end justify-between gap-4 border-b border-border pb-3">

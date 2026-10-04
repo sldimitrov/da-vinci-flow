@@ -39,20 +39,24 @@ export type NavItem = {
 
 export type NavGroup = {
   label: string;
+  hidden: boolean;
   items: NavItem[];
 };
 
 export const navigation: NavGroup[] = [
   {
     label: "Начало",
+    hidden: false,
     items: [{ label: "Табло", href: "/", icon: LayoutDashboard }],
   },
   {
     label: "Курсове",
+    hidden: false,
     items: [{ label: "Курсове", href: "/courses", icon: BookOpen }],
   },
   {
     label: "Курсисти и приходи",
+    hidden: true,
     items: [
       { label: "Курсисти", href: "/participants", icon: Users },
       { label: "Записвания", href: "/enrollments", icon: ClipboardList },
@@ -64,6 +68,7 @@ export const navigation: NavGroup[] = [
   },
   {
     label: "Обучители и хонорари",
+    hidden: false,
     items: [
       { label: "Обучители", href: "/trainers", icon: GraduationCap },
       { label: "Възлагания", href: "/trainer-assignments", icon: Handshake },
@@ -73,6 +78,7 @@ export const navigation: NavGroup[] = [
   },
   {
     label: "Фирмени отчети",
+    hidden: true,
     items: [
       { label: "Табло на фирмата", href: "/company-reports", icon: ChartColumn },
       { label: "Отчетни периоди", href: "/company-reports/periods", icon: CalendarRange },
@@ -83,6 +89,7 @@ export const navigation: NavGroup[] = [
   },
   {
     label: "Система",
+    hidden: false,
     items: [
       { label: "Документи", href: "/documents", icon: FileText },
       { label: "Фонови задачи", href: "/jobs", icon: ListTodo },
