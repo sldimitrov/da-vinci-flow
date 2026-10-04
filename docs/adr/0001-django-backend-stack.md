@@ -123,3 +123,5 @@ These exist because Django's convenience features can bypass the domain rules in
 | 5 | Field-level encryption for personal ID and IBAN | Open | Leading option: `cryptography` (AES-GCM or Fernet), key from the secret store, HMAC-SHA256 fingerprint, separate last4 column. Spec 09. |
 | 6 | Settings/env parsing | Open | Leading option: `django-environ` (also parses `DATABASE_URL`). |
 | 7 | Two DB credentials (runtime `course_app` vs migrator) | Open | Django can use separate env credentials for runtime and for `migrate`. Spec 07 §21. |
+| 8 | User email uniqueness | Decided 2026-10-04 | Email is unique across the whole system, case-insensitive (stored lowercase), instead of per company as in spec 07 §4.2. Login asks only for an email, so a per-company rule would make it ambiguous. Stricter than the spec and compatible with it. |
+| 9 | Django admin in local development | Decided 2026-10-04 | Refines rule 2 in §5: Django admin is routed only when `DJANGO_DEBUG=True` (local development) and may be used there to inspect and edit data. It is never routed in staging or production, and never used on shared or real data. |

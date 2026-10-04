@@ -20,7 +20,8 @@ class AppSchemaTests(TestCase):
         tables = _tables_in('app')
 
         self.assertIn('django_migrations', tables)
-        self.assertIn('auth_user', tables)
+        self.assertIn('companies', tables)
+        self.assertIn('users', tables)
 
     def test_no_tables_in_public_schema(self):
         self.assertEqual(_tables_in('public'), set())
