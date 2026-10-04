@@ -74,6 +74,38 @@ jobs:
       - name: Run tests
         run: python manage.py test
 
+      # The tests above call the views directly. This starts the real server
+      # and calls the health endpoints over HTTP, so broken URL routing,
+      # settings or startup errors fail CI too.
+      - name: Smoke test (health endpoints on a running server)
+        run: |
+          python manage.py runserver 127.0.0.1:8000 --noreload > runserver.log 2>&1 &
+          curl --silent --show-error --fail --retry 15 --retry-delay 1 --retry-connrefused \
+            --header 'Host: localhost' http://127.0.0.1:8000/api/v1/health/live
+          echo
+          curl --silent --show-error --fail \
+            --header 'Host: localhost' http://127.0.0.1:8000/api/v1/health/ready
+          echo
+
+      - name: Show server log
+        if: failure()
+        run: cat runserver.log || true
+
+  compose:
+    name: Compose
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # compose.yaml reads backend/.env, which is git-ignored. The example
+      # file has safe placeholder values and is enough to validate the config.
+      - name: Create backend/.env from the example
+        run: cp backend/.env.example backend/.env
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
