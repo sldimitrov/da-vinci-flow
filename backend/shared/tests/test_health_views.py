@@ -42,6 +42,9 @@ class ReadyViewTests(SimpleTestCase):
                     'message': 'The API is not ready to serve requests.',
                     'details': {'checks': checks},
                     'field_errors': [],
+                    # Same ID as the response header, so a reported error can
+                    # be found in the logs.
+                    'request_id': response['X-Request-ID'],
                 }
             },
         )

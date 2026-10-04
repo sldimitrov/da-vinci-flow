@@ -203,6 +203,18 @@ All backend configuration is read from `backend/.env` (see
 | `POSTGRES_PASSWORD`    | yes      | —               | Database password                 |
 | `POSTGRES_HOST`        | no       | `localhost`     | Database host                     |
 | `POSTGRES_PORT`        | no       | `5432`          | Database port                     |
+| `APP_ENV`              | no       | `development`   | Environment name written into every log line |
+| `LOG_LEVEL`            | no       | `INFO`          | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
+| `LOG_FORMAT`           | no       | `console` if `DJANGO_DEBUG=True`, else `json` | `console` (readable) or `json` (one JSON object per line) |
+
+### Logs
+
+Every backend log line carries the service, environment and a **request ID**.
+Each request gets one `http.request.completed` line with method, route,
+status code and duration. The response returns the same ID in the
+`X-Request-ID` header (and API errors include it as `request_id`), so a
+reported problem can be found in the logs. Passwords, tokens and raw URLs with
+query strings are never logged.
 
 ## Common commands
 
