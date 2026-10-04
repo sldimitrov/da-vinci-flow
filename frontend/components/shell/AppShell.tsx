@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
-/** Layout shared by every signed-in screen (spec 12 §4). */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen flex-col">

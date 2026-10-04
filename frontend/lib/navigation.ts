@@ -24,13 +24,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/**
- * Primary navigation, in the order of spec 12 §3.1.
- *
- * Hiding items a user may not access is a convenience only: the backend
- * enforces permissions (spec 12 §3.2). Permission filtering is added together
- * with authentication.
- */
 export type NavItem = {
   label: string;
   href: string;

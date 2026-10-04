@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Design tokens from spec 12 §5 (visual system).
- * Use the semantic names (primary, success, warning, danger, neutral) in
- * components, never raw colors, so meaning stays consistent across screens.
- */
 @theme {
   --color-primary: #1e3a8a; /* deep blue: navigation, headings, primary actions */
   --color-primary-hover: #1e40af;
@@ -19,12 +14,9 @@
   --color-border: #e2e8f0;
   --color-text: #111827;
   --color-muted: #6b7280;
-
-  /* Spec 12 §5.1: system sans-serif stack, monospace only for IDs/hashes. */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
 
-  /* Spec 12 §3.2: full sidebar from 1180 px, icon rail below. */
   --breakpoint-shell: 1180px;
 }
 
@@ -32,10 +24,9 @@ body {
   background: var(--color-canvas);
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: 14px; /* spec 12 §5.1: minimum body size */
+  font-size: 14px;
 }
 
-/* Spec 12 §16: visible focus indicator on every interactive element. */
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

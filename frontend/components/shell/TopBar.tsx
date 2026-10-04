@@ -1,11 +1,6 @@
 import Link from "next/link";
 import { UserRound } from "lucide-react";
 
-/**
- * Top bar (spec 12 §4): company context, environment badge (staging only)
- * and the user menu. Company and user come from the session once
- * authentication exists; until then they show placeholders.
- */
 export function TopBar() {
   const isStaging = process.env.NEXT_PUBLIC_APP_ENV === "staging";
 
