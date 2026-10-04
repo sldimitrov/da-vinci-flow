@@ -125,7 +125,9 @@ docker compose up -d
 ```
 
 This starts PostgreSQL 17 using the `POSTGRES_*` values from `backend/.env`,
-so there's nothing else to configure. Data is kept in a Docker volume between
+so there's nothing else to configure. On first start it also creates the `app`
+schema that holds all application tables (see
+[The `app` schema](#the-app-schema)). Data is kept in a Docker volume between
 restarts.
 
 | Task | Command (from the repository root) |
@@ -134,14 +136,33 @@ restarts.
 | Check it's healthy | `docker compose ps` |
 | Stop it (data is kept) | `docker compose down` |
 | Delete all data and start fresh | `docker compose down -v` |
-| Open a SQL shell | `docker compose exec postgres psql -U postgres -d da_vinci_flow` |
+| Open a SQL shell | `docker compose exec postgres psql -U postgres -d da_vinci_flow`, then `SET search_path TO app;` so `\dt` lists the tables |
 
 **Option B: local PostgreSQL install.** Make sure PostgreSQL is running, then
-create an empty database:
+create an empty database and the `app` schema (from the repository root):
 
 ```bash
 psql -U postgres -c "CREATE DATABASE da_vinci_flow;"
 ```
+```bash
+psql -U postgres -d da_vinci_flow -f infra/docker/postgres-initdb/01-create-app-schema.sql
+```
+
+#### The `app` schema
+
+All application tables, including Django's `django_migrations`, live in a
+PostgreSQL schema called `app`, not in the default `public` schema (spec 07
+§2.1). Django connects with `search_path=app` but doesn't create the schema, so
+[`infra/docker/postgres-initdb/01-create-app-schema.sql`](infra/docker/postgres-initdb/01-create-app-schema.sql)
+does: Docker runs it on first start, CI runs it before migrating, and with a
+local install you run it once yourself (above). It also adds the schema to
+PostgreSQL's `template1`, so the fresh database Django creates for every test
+run has it too.
+
+> **Database created before this change?** Its tables are in `public`, and
+> `migrate` stops with `shared.E001`. There's no real data yet, so reset it:
+> `docker compose down -v`, `docker compose up -d`, then `python manage.py migrate`
+> and `createsuperuser` again.
 
 ### 4. Run the backend
 
@@ -241,6 +262,11 @@ Another PostgreSQL (usually a local install) is using port 5432. Either stop it
 
 **`docker compose` says it can't find `backend/.env`**
 Create it first: see [step 2](#2-set-up-the-backend).
+
+**`(shared.E001) PostgreSQL schema "app" does not exist`**
+The database has no `app` schema. With Docker, reset it (`docker compose down -v`,
+then `docker compose up -d`). With a local install, run the schema script from
+[step 3](#3-start-the-database).
 
 **`database "da_vinci_flow" does not exist`**
 Run [step 3](#3-start-the-database). With Docker the database is created

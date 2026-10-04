@@ -100,6 +100,9 @@ WSGI_APPLICATION = 'davinciflow.wsgi.application'
 #     }
 # }
 
+# PostgreSQL schema for every application table (spec 07 §2.1).
+DB_SCHEMA = 'app'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -112,6 +115,10 @@ DATABASES = {
             # Fail fast when the database is down, so /health/ready reports it
             # quickly instead of hanging (spec 18 §7: "short timeout").
             'connect_timeout': 5,
+            # All application tables, including django_migrations, live in the
+            # `app` schema (spec 07 §2.1, §22). The schema is created by
+            # infra/docker/postgres-initdb/01-create-app-schema.sql, not by Django.
+            'options': f'-c search_path={DB_SCHEMA}',
         },
     }
 }

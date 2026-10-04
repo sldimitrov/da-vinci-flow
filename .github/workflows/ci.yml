@@ -59,6 +59,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Same script Docker runs on first start (spec 07 §2.1: tables live in
+      # the `app` schema, which Django does not create).
+      - name: Create the app schema
+        run: psql -h localhost -U postgres -d da_vinci_flow -v ON_ERROR_STOP=1 -f ../infra/docker/postgres-initdb/01-create-app-schema.sql
+
       - name: Generate a throwaway Django secret key
         run: echo "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
 
