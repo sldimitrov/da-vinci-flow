@@ -156,6 +156,13 @@ python manage.py runserver
 
 Backend: <http://localhost:8000>. Admin panel: <http://localhost:8000/admin>.
 
+Health checks (no login needed):
+
+| Endpoint | Meaning |
+|---|---|
+| <http://localhost:8000/api/v1/health/live> | The backend process is running (`200`). Doesn't check the database. |
+| <http://localhost:8000/api/v1/health/ready> | The backend can serve requests: the database answers and all migrations are applied (`200`). Otherwise `503` with the failing check. |
+
 ### 5. Set up the frontend
 
 In a second terminal:
@@ -171,6 +178,7 @@ Frontend: <http://localhost:3000>
 ### 6. Verify
 
 - [ ] `python manage.py check` reports no issues
+- [ ] <http://localhost:8000/api/v1/health/ready> returns `"status": "ok"`
 - [ ] You can log in at <http://localhost:8000/admin>
 - [ ] <http://localhost:3000> shows the Next.js page
 - [ ] `npm --prefix frontend run lint` passes
