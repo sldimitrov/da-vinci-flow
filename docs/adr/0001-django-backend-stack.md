@@ -119,7 +119,7 @@ These exist because Django's convenience features can bypass the domain rules in
 | 1 | Authentication | Decided 2026-09-26 | Django built-in: custom user model on `app.users` (`AbstractBaseUser`, no `PermissionsMixin`), `django.contrib.sessions`, Argon2id, custom RBAC. Spec 07 §4.2, §4.3, §4.5 updated. |
 | 2 | Django app split | Decided 2026-09-26 | As in section 4. |
 | 3 | Dependency management | Decided 2026-09-26 | `pip` with a fully pinned, UTF-8 `backend/requirements.txt`. Hash pinning (`pip-compile --generate-hashes`) can be added later. |
-| 4 | TypeScript client generator | Open | Leading option: `openapi-typescript` (types) + `openapi-fetch`. Spec 06 §15, spec 12 §18. |
+| 4 | TypeScript client generator | Decided 2026-10-07 | `openapi-typescript` generates types from the committed `backend/openapi/schema.yaml` (drf-spectacular; not served at a URL) into `frontend/lib/api-client/`; `openapi-fetch` + `openapi-react-query` give typed **TanStack Query** hooks (spec 12 §18.1). CI fails if the schema or the generated types are out of date. Spec 06 §15, spec 12 §18. |
 | 5 | Field-level encryption for personal ID and IBAN | Open | Leading option: `cryptography` (AES-GCM or Fernet), key from the secret store, HMAC-SHA256 fingerprint, separate last4 column. Spec 09. |
 | 6 | Settings/env parsing | Open | Leading option: `django-environ` (also parses `DATABASE_URL`). |
 | 7 | Two DB credentials (runtime `course_app` vs migrator) | Open | Django can use separate env credentials for runtime and for `migrate`. Spec 07 §21. |

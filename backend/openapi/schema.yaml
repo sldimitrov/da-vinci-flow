@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Da Vinci Flow API
+  version: '1'
+paths:
+  /api/v1/health/live:
+    get:
+      operationId: health_live
+      tags:
+      - health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveResponse'
+          description: ''
+  /api/v1/health/ready:
+    get:
+      operationId: health_ready
+      tags:
+      - health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+components:
+  schemas:
+    ErrorObject:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable machine code; clients branch on this, never on the message.
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+        field_errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+        request_id:
+          type: string
+          nullable: true
+      required:
+      - code
+      - field_errors
+      - message
+      - request_id
+    ErrorResponse:
+      type: object
+      description: 'The spec 06 §6.2 error envelope: {"error": {...}}.'
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorObject'
+      required:
+      - error
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - field
+      - message
+    LiveResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+      required:
+      - status
+    ReadyChecks:
+      type: object
+      properties:
+        database:
+          type: string
+        migrations:
+          type: string
+      required:
+      - database
+      - migrations
+    ReadyResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        checks:
+          $ref: '#/components/schemas/ReadyChecks'
+      required:
+      - checks
+      - status
+    StatusEnum:
+      enum:
+      - ok
+      type: string
+      description: '* `ok` - ok'

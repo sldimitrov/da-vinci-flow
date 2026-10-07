@@ -204,14 +204,37 @@ npm ci
 npm run dev
 ```
 
-Frontend: <http://localhost:3000>
+Frontend: <http://localhost:3000>. The dashboard shows whether it can reach
+the backend.
+
+The browser only talks to Next.js: requests to `/api/*` are forwarded to
+Django at `http://127.0.0.1:8000` (set `BACKEND_URL` to change it), so frontend
+and API share one origin and login cookies work. Keep the backend running
+(step 4) while you work on the frontend.
+
+#### API types
+
+The frontend never writes API types by hand. They're generated from
+`backend/openapi/schema.yaml`, which is generated from the Django code. After
+changing an API in the backend:
+
+```bash
+python manage.py spectacular --file openapi/schema.yaml --validate
+```
+```bash
+npm --prefix frontend run api:generate
+```
+
+Commit both generated files; CI fails if either is out of date. Use the typed
+hooks from `frontend/lib/api-client/client.ts` (TanStack Query), e.g.
+`api.useQuery("get", "/api/v1/health/ready")`.
 
 ### 6. Verify
 
 - [ ] `python manage.py check` reports no issues
 - [ ] <http://localhost:8000/api/v1/health/ready> returns `"status": "ok"`
 - [ ] You can log in at <http://localhost:8000/admin> with the email and password from `bootstrap_admin`
-- [ ] <http://localhost:3000> shows the Next.js page
+- [ ] <http://localhost:3000> shows the dashboard with "Бекенд: свързан" (backend connected)
 - [ ] `npm --prefix frontend run lint` passes
 
 If any step fails, see [Troubleshooting](#troubleshooting). If it's not listed
@@ -259,6 +282,8 @@ query strings are never logged.
 | Run frontend                 | `npm --prefix frontend run dev`                |
 | Lint frontend                | `npm --prefix frontend run lint`               |
 | Production build (frontend)  | `npm --prefix frontend run build`              |
+| Regenerate OpenAPI schema    | `python manage.py spectacular --file openapi/schema.yaml --validate` |
+| Regenerate frontend API types | `npm --prefix frontend run api:generate`      |
 
 ---
 
