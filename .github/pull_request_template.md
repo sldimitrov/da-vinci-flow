@@ -1,17 +1,7 @@
-## Links
-
-- Issue link
-
 ## Summary
 
 <!-- What does this PR do and why? Link the related issue/ticket. -->
 
-## Type of change
-
-- [ ] Feature
-- [ ] Bug fix
-- [ ] Refactor
-- [ ] Docs / chore
 
 ## Area
 
@@ -25,8 +15,7 @@
 
 ## How to test
 
-1.
-2.
+-
 
 ## Screenshots (UI changes)
 

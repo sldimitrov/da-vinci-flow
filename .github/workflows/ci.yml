@@ -79,6 +79,15 @@ jobs:
       - name: Run tests
         run: python manage.py test
 
+      - name: OpenAPI schema is valid and up to date
+        run: |
+          python manage.py spectacular --file openapi/schema.yaml --validate --fail-on-warn
+          if [ -n "$(git status --porcelain -- openapi/schema.yaml)" ]; then
+            echo "::error::backend/openapi/schema.yaml is out of date. Run: python manage.py spectacular --file openapi/schema.yaml --validate"
+            git diff -- openapi/schema.yaml
+            exit 1
+          fi
+
       # The tests above call the views directly. This starts the real server
       # and calls the health endpoints over HTTP, so broken URL routing,
       # settings or startup errors fail CI too.
@@ -132,6 +141,16 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # The typed API client must match backend/openapi/schema.yaml.
+      - name: Generated API types are up to date
+        run: |
+          npm run api:generate
+          if [ -n "$(git status --porcelain -- lib/api-client/schema.d.ts)" ]; then
+            echo "::error::frontend/lib/api-client/schema.d.ts is out of date. Run: npm run api:generate"
+            git diff -- lib/api-client/schema.d.ts
+            exit 1
+          fi
 
       # next build also runs the TypeScript type check.
       - name: Build

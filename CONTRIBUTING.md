@@ -56,8 +56,8 @@ Every pull request and every push to `main` runs
 
 | Job      | Checks                                                                 |
 |----------|------------------------------------------------------------------------|
-| Backend  | `manage.py check`, missing-migrations check, `migrate`, `manage.py test` against PostgreSQL, then a smoke test that starts the server and calls `/api/v1/health/live` and `/api/v1/health/ready` |
-| Frontend | `npm ci`, `npm run lint`, `npm run build` (includes the TypeScript check) |
+| Backend  | `manage.py check`, missing-migrations check, `migrate`, `manage.py test` against PostgreSQL, the OpenAPI schema is valid and up to date, then a smoke test that starts the server and calls `/api/v1/health/live` and `/api/v1/health/ready` |
+| Frontend | `npm ci`, `npm run lint`, generated API types are up to date, `npm run build` (includes the TypeScript check) |
 | Compose  | `docker compose config --quiet` validates `compose.yaml` and `infra/docker/*.yaml` |
 
 A PR can't be merged while CI is red. Run the same commands locally before
