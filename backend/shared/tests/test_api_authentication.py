@@ -1,10 +1,11 @@
 import base64
 
-from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import path
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from core.tests.helpers import make_user
 
 
 class ProtectedView(APIView):
@@ -24,10 +25,10 @@ class ApiAuthenticationTests(TestCase):
     password = 'correct-horse-battery'
 
     def setUp(self):
-        self.user = get_user_model().objects.create_user(username='alice', password=self.password)
+        self.user = make_user(email='alice@example.test', password=self.password)
 
     def test_http_basic_credentials_are_not_accepted(self):
-        token = base64.b64encode(f'alice:{self.password}'.encode()).decode()
+        token = base64.b64encode(f'alice@example.test:{self.password}'.encode()).decode()
 
         response = self.client.get('/protected', HTTP_AUTHORIZATION=f'Basic {token}')
 
@@ -41,4 +42,4 @@ class ApiAuthenticationTests(TestCase):
         response = self.client.get('/protected')
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {'user': 'alice'})
+        self.assertEqual(response.json(), {'user': 'alice@example.test'})

@@ -159,23 +159,33 @@ local install you run it once yourself (above). It also adds the schema to
 PostgreSQL's `template1`, so the fresh database Django creates for every test
 run has it too.
 
-> **Database created before this change?** Its tables are in `public`, and
-> `migrate` stops with `shared.E001`. There's no real data yet, so reset it:
-> `docker compose down -v`, `docker compose up -d`, then `python manage.py migrate`
-> and `createsuperuser` again.
+> **Database created before October 2026?** If `migrate` stops with
+> `shared.E001` or `InconsistentMigrationHistory`, the database predates the
+> `app` schema or the custom user model. There's no real data yet, so reset it:
+> `docker compose down -v`, `docker compose up -d`, then run step 4 again.
 
 ### 4. Run the backend
 
-In `backend/` with the virtual environment active, apply the migrations,
-create an admin user and start the server:
+In `backend/` with the virtual environment active, apply the migrations and
+create the first company and user. Use made-up values locally, never real
+company or personal data. The command asks for the password:
 
 ```bash
 python manage.py migrate
-python manage.py createsuperuser
+```
+```bash
+python manage.py bootstrap_admin --legal-name "Demo Training EOOD" --eik 999000111 --address "Test Street 1, Sofia" --currency EUR --email admin@example.test --full-name "Demo Admin"
+```
+```bash
 python manage.py runserver
 ```
 
-Backend: <http://localhost:8000>. Admin panel: <http://localhost:8000/admin>.
+`bootstrap_admin` only works on an empty database; it replaces Django's
+`createsuperuser`, because every user belongs to a company (spec 07 §4.2).
+
+Backend: <http://localhost:8000>. Admin panel (local development only, when
+`DJANGO_DEBUG=True`): <http://localhost:8000/admin>, sign in with the email.
+Users can't be added there yet (that comes with user management).
 
 Health checks (no login needed):
 
@@ -200,7 +210,7 @@ Frontend: <http://localhost:3000>
 
 - [ ] `python manage.py check` reports no issues
 - [ ] <http://localhost:8000/api/v1/health/ready> returns `"status": "ok"`
-- [ ] You can log in at <http://localhost:8000/admin>
+- [ ] You can log in at <http://localhost:8000/admin> with the email and password from `bootstrap_admin`
 - [ ] <http://localhost:3000> shows the Next.js page
 - [ ] `npm --prefix frontend run lint` passes
 

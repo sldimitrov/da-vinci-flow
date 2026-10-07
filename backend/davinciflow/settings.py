@@ -47,6 +47,10 @@ DEBUG = env('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
 ALLOWED_HOSTS = [h.strip() for h in env('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 
+# Django admin is for local development only (ADR-0001 decision 9; spec 09:
+# never routed in staging/production).
+ADMIN_ENABLED = DEBUG
+
 
 # Application definition
 
@@ -141,6 +145,16 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
 }
+
+# Authentication (spec 07 §4.2–4.3)
+
+AUTH_USER_MODEL = 'core.User'
+
+# Argon2id first: used for new passwords. The others only verify old hashes.
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+]
 
 # Logging (spec 18 §5): one JSON object per line, or readable text locally.
 # Every line carries service, environment and the request ID.
