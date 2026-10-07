@@ -4,6 +4,10 @@ from django.db import transaction
 
 from core.managers import normalize_email
 from core.models import Company, User
+from core.rbac import RoleCode
+from core.services.rbac import assign_roles
+
+BOOTSTRAP_ROLES = [RoleCode.ADMIN, RoleCode.ACCOUNTANT]
 
 
 class BootstrapError(Exception):
@@ -31,4 +35,7 @@ def bootstrap_admin(*, legal_name, eik, registered_address, default_currency, em
     user.set_password(password)
     user.full_clean()
     user.save()
+    # Both roles while one person does everything; remove ACCOUNTANT once a
+    # real accountant has an account (separation of duties, spec 06 §4).
+    assign_roles(user, BOOTSTRAP_ROLES)
     return company, user
