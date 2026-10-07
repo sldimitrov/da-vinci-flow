@@ -3,5 +3,6 @@ Django==6.1.1
 djangorestframework==3.18.1
 psycopg2-binary==2.9.13
 python-dotenv==1.2.3
+python-json-logger==4.2.0
 sqlparse==0.6.0
 tzdata==2026.4

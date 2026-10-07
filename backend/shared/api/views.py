@@ -3,6 +3,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from shared.observability.context import get_request_id
 from shared.services.health import OK, get_readiness
 
 
@@ -29,6 +30,7 @@ class ReadyView(HealthView):
                     'message': 'The API is not ready to serve requests.',
                     'details': {'checks': checks},
                     'field_errors': [],
+                    'request_id': get_request_id(),
                 }
             },
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
