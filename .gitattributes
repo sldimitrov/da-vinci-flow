@@ -1,0 +1,4 @@
+# Generated files are written with LF line endings by their generators. Keep
+# them LF on every OS, so regenerating on Windows doesn't show them as changed.
+backend/openapi/schema.yaml text eol=lf
+frontend/lib/api-client/schema.d.ts text eol=lf

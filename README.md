@@ -182,6 +182,20 @@ python manage.py runserver
 
 `bootstrap_admin` only works on an empty database; it replaces Django's
 `createsuperuser`, because every user belongs to a company (spec 07 §4.2).
+The first user gets the **ADMIN** and **ACCOUNTANT** roles. Database created
+before roles existed? Run `python manage.py migrate`, then give your user its
+roles:
+
+```bash
+python manage.py assign_roles admin@example.test ADMIN ACCOUNTANT
+```
+
+#### Roles and permissions
+
+API endpoints check **permissions** (e.g. `COURSE_WRITE`), never role names; a
+role is a bundle of permissions (spec 06 §4). The codes and the role table are
+in [`backend/core/rbac.py`](backend/core/rbac.py). Calculating and approving
+fees is ACCOUNTANT-only (separation of duties).
 
 Backend: <http://localhost:8000>. Admin panel (local development only, when
 `DJANGO_DEBUG=True`): <http://localhost:8000/admin>, sign in with the email.
@@ -279,6 +293,7 @@ query strings are never logged.
 | Apply migrations             | `python manage.py migrate`                     |
 | Run backend tests            | `python manage.py test`                        |
 | System check                 | `python manage.py check`                       |
+| Give a user roles            | `python manage.py assign_roles <email> ADMIN ACCOUNTANT` |
 | Run frontend                 | `npm --prefix frontend run dev`                |
 | Lint frontend                | `npm --prefix frontend run lint`               |
 | Production build (frontend)  | `npm --prefix frontend run build`              |

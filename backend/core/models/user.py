@@ -44,6 +44,7 @@ class User(AbstractBaseUser):
     # Set on change only, so it stays empty until the first update.
     updated_at = models.DateTimeField(null=True, blank=True)
     lock_version = models.IntegerField(default=1)
+    roles = models.ManyToManyField('core.Role', through='core.UserRole', related_name='users', blank=True)
 
     objects = UserManager()
 

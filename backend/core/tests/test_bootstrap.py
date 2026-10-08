@@ -7,6 +7,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 
 from core.models import Company, User
+from core.selectors.rbac import get_role_codes
 from core.services.bootstrap import BootstrapError, bootstrap_admin
 from core.tests.helpers import make_user
 
@@ -30,6 +31,11 @@ class BootstrapServiceTests(TestCase):
         self.assertEqual(user.email, 'admin@example.test')
         self.assertEqual(user.status, User.Status.ACTIVE)
         self.assertTrue(user.check_password(VALID['password']))
+
+    def test_first_user_gets_admin_and_accountant_roles(self):
+        _, user = bootstrap_admin(**VALID)
+
+        self.assertEqual(get_role_codes(user), ['ACCOUNTANT', 'ADMIN'])
 
     def test_refuses_when_users_already_exist(self):
         make_user()

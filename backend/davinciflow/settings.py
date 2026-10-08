@@ -146,6 +146,8 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    # Every API error uses the spec 06 §6.2 error object (401 when not signed in).
+    'EXCEPTION_HANDLER': 'shared.api.exceptions.exception_handler',
 }
 
 SPECTACULAR_SETTINGS = {
