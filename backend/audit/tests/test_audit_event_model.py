@@ -62,7 +62,7 @@ class ConstraintTests(TestCase):
 
     def test_action_must_be_an_upper_snake_case_code(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            make_event(self.company, action='course created')z
+            make_event(self.company, action='course created')
 
     def test_actor_type_must_be_known(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
