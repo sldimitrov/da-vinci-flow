@@ -5,7 +5,7 @@ from core.models import Company, User
 
 _counter = itertools.count(1)
 
-
+# TODO: Think about using Pytest X Faker X FactoryBoy for the test
 def make_company(**overrides):
     n = next(_counter)
     values = {
