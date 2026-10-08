@@ -197,6 +197,17 @@ role is a bundle of permissions (spec 06 §4). The codes and the role table are
 in [`backend/core/rbac.py`](backend/core/rbac.py). Calculating and approving
 fees is ACCOUNTANT-only (separation of duties).
 
+#### Audit trail
+
+Every business change (create/update, status change, approval, login,
+role change; spec 06 §10.1) records an **audit event**: who did what to which
+record, when, with allowlisted before/after values. Call
+`record_audit()` from [`backend/audit/services/record.py`](backend/audit/services/record.py)
+inside the same `transaction.atomic()` as the change, never from signals.
+The `audit_events` table is append-only: a database trigger refuses `UPDATE`
+and `DELETE`. Never put passwords, ЕГН, IBANs or tokens in audit data; the
+helper refuses them. Browse events in the admin under *Audit events*.
+
 Backend: <http://localhost:8000>. Admin panel (local development only, when
 `DJANGO_DEBUG=True`): <http://localhost:8000/admin>, sign in with the email.
 Users can't be added there yet (that comes with user management).
