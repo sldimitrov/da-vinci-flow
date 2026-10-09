@@ -76,6 +76,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # After authentication: ends sessions past their absolute lifetime or revoked.
+    'core.middleware.session_limits.SessionLimitsMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -166,6 +168,30 @@ PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.Argon2PasswordHasher',
     'django.contrib.auth.hashers.PBKDF2PasswordHasher',
 ]
+
+# Lockout after repeated wrong passwords (spec 09 §5, decided 2026-10-07).
+AUTH_LOGIN_MAX_ATTEMPTS = int(env('AUTH_LOGIN_MAX_ATTEMPTS', '5'))
+AUTH_LOCKOUT_MINUTES = int(env('AUTH_LOCKOUT_MINUTES', '15'))
+
+# Sessions (spec 06 AUTH-02, spec 09 §5). Server-side sessions in the database.
+# Idle timeout: the cookie expires after SESSION_IDLE_MINUTES without requests
+# (renewed on every request). Absolute lifetime: SESSION_MAX_HOURS after login,
+# enforced by core.middleware.session_limits.
+SESSION_COOKIE_AGE = int(env('SESSION_IDLE_MINUTES', '60')) * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_MAX_HOURS = int(env('SESSION_MAX_HOURS', '10'))
+SESSION_COOKIE_HTTPONLY = True  # JavaScript can't read the session cookie
+SESSION_COOKIE_SAMESITE = 'Lax'
+# HTTPS-only cookies everywhere except local development over plain HTTP.
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = 'Lax'
+# The frontend reads the CSRF cookie and sends it back in the X-CSRFToken header.
+CSRF_COOKIE_HTTPONLY = False
+CSRF_FAILURE_VIEW = 'shared.api.csrf.csrf_failure'
+# Origins allowed to send POST/PATCH/DELETE, e.g. http://localhost:3000 for the
+# Next.js dev server.
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in env('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 LOGGING = build_logging_config(
     level=env('LOG_LEVEL', 'INFO').upper(),

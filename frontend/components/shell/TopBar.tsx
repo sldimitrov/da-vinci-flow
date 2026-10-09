@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { UserRound } from "lucide-react";
+
+import { UserMenu } from "./UserMenu";
 
 export function TopBar() {
   const isStaging = process.env.NEXT_PUBLIC_APP_ENV === "staging";
@@ -16,15 +17,8 @@ export function TopBar() {
         </span>
       )}
 
-      <div className="ml-auto flex items-center gap-4 text-sm">
-        <span>
-          <span className="text-white/70">Фирма: </span>
-          <span>—</span>
-        </span>
-        <span className="flex items-center gap-1.5 text-white/70">
-          <UserRound aria-hidden="true" className="size-4" />
-          Не сте влезли
-        </span>
+      <div className="ml-auto">
+        <UserMenu />
       </div>
     </header>
   );

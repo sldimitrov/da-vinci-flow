@@ -62,3 +62,26 @@ class RequiresTests(TestCase):
     def test_requires_at_least_one_code(self):
         with self.assertRaises(ValueError):
             Requires()
+
+
+@override_settings(ROOT_URLCONF=__name__)
+class PermissionDeniedAuditTests(TestCase):
+    def test_denial_of_a_signed_in_user_is_audited(self):
+        from audit.models import AuditEvent
+
+        user = make_user()
+        self.client.force_login(user)
+
+        self.client.get('/course-write')
+
+        event = AuditEvent.objects.get()
+        self.assertEqual(event.action, 'PERMISSION_DENIED')
+        self.assertEqual(event.actor_id, user.id)
+        self.assertEqual(event.metadata_json, {'method': 'GET', 'route': '/course-write', 'reason': 'missing_permission'})
+
+    def test_anonymous_requests_are_not_audited(self):
+        from audit.models import AuditEvent
+
+        self.client.get('/course-write')
+
+        self.assertFalse(AuditEvent.objects.exists())
