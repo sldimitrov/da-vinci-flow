@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
 from core.services.auth import record_permission_denied
+from shared.domain.errors import DomainError
 from shared.observability.context import get_request_id
 
 logger = logging.getLogger(__name__)
@@ -77,6 +78,10 @@ def _field_errors(detail, prefix=''):
 
 
 def exception_handler(exc, context):
+    # Business-rule violations from services carry their own code and status.
+    if isinstance(exc, DomainError):
+        return Response(error_body(exc.code, exc.message, details=exc.details), status=exc.http_status)
+
     # Django's own Http404 / PermissionDenied become their DRF equivalents.
     if isinstance(exc, Http404):
         exc = exceptions.NotFound()
