@@ -39,3 +39,12 @@ class PlanStatus(models.TextChoices):
     ACTIVE = 'ACTIVE', 'Active'
     COMPLETED = 'COMPLETED', 'Completed'
     CANCELLED = 'CANCELLED', 'Cancelled'
+
+
+class AllocationKind(models.TextChoices):
+    INSTALLMENT = 'INSTALLMENT', 'Installment payment'
+    REVERSAL = 'REVERSAL', 'Reversal of a payment'
+
+
+class AllocationSource(models.TextChoices):
+    MANUAL = 'MANUAL', 'Confirmed by a person'

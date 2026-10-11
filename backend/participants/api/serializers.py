@@ -110,6 +110,11 @@ class InstallmentSerializer(serializers.Serializer):
     due_date = serializers.DateField()
     amount = money()
     description = serializers.CharField(allow_null=True)
+    # PAID, DUE (not late yet) or OVERDUE.
+    state = serializers.ChoiceField(choices=['PAID', 'DUE', 'OVERDUE'])
+    paid_on = serializers.DateField(allow_null=True)
+    # The confirmed payment, for reversing it.
+    allocation_id = serializers.UUIDField(allow_null=True)
 
 
 class PaymentPlanSerializer(serializers.Serializer):
@@ -131,6 +136,10 @@ class EnrollmentSerializer(serializers.Serializer):
     agreed_price = money(allow_null=True)
     currency = serializers.CharField()
     status = serializers.ChoiceField(choices=EnrollmentStatus.choices)
+    paid = money()
+    outstanding = money()
+    overdue = money()
+    payment_status = serializers.ChoiceField(choices=['UNPAID', 'PARTIAL', 'PAID'])
 
 
 class EnrollmentDetailSerializer(EnrollmentSerializer):
@@ -140,6 +149,18 @@ class EnrollmentDetailSerializer(EnrollmentSerializer):
     discount_amount = money()
     invoice_requested = serializers.BooleanField()
     payment_plan = PaymentPlanSerializer(allow_null=True)
-    allowed_actions = serializers.ListField(
-        child=serializers.ChoiceField(choices=['set_price', 'set_payment_plan', 'activate']))
+    allowed_actions = serializers.ListField(child=serializers.ChoiceField(choices=[
+        'set_price', 'set_payment_plan', 'activate', 'confirm_payment', 'reverse_payment', 'close']))
     activation_blockers = serializers.ListField(child=serializers.CharField())
+    close_blockers = serializers.ListField(child=serializers.CharField())
+
+
+class ConfirmPaymentsSerializer(serializers.Serializer):
+    # Installment numbers paid with this payment; several = "paid for X months".
+    installments = serializers.ListField(child=serializers.IntegerField(min_value=1), min_length=1)
+    # The day the money arrived; defaults to today.
+    received_on = serializers.DateField(required=False)
+
+
+class ReversePaymentSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=1000)

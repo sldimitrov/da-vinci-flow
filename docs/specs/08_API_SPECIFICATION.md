@@ -326,6 +326,7 @@
 | POST       | /enrollments/{id}/price             | PARTICIPANT_WRITE | Req.       | 200         | Set price snapshot                       |
 | POST       | /enrollments/{id}/payment-plan      | PARTICIPANT_WRITE | Req.       | 201         | Create installments atomically           |
 | POST       | /enrollments/{id}/activate          | PARTICIPANT_WRITE | Req.       | 200         | DRAFT→ACTIVE                             |
+| POST       | /enrollments/{id}/payments          | PAYMENT_ALLOCATE  | Req.       | 201         | MVP: confirm received installments by hand (added 2026-10-11) |
 | POST       | /bank-imports                       | PAYMENT_ALLOCATE  | Req.       | 202         | Import bank statement as async job/batch |
 | GET        | /bank-transactions                  | PAYMENT_ALLOCATE  | No         | 200         | Reconciliation queue/search              |
 | GET        | /bank-transactions/{id}/suggestions | PAYMENT_ALLOCATE  | No         | 200         | Matching suggestions                     |

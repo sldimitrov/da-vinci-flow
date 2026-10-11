@@ -166,6 +166,7 @@ SPECTACULAR_SETTINGS = {
         'CourseStatusEnum': 'courses.domain.status_flow.CourseStatus',
         'ParticipantStatusEnum': 'participants.domain.choices.ParticipantStatus',
         'EnrollmentStatusEnum': 'participants.domain.choices.EnrollmentStatus',
+        'InstallmentStateEnum': ['PAID', 'DUE', 'OVERDUE'],
         'HealthStatusEnum': ['ok'],
     },
 }
@@ -234,6 +235,10 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'UTC'
+
+# The company's local time zone, for business dates such as "is this
+# installment overdue today?" (timestamps stay in UTC).
+BUSINESS_TIME_ZONE = env('APP_TIMEZONE', 'Europe/Sofia')
 
 USE_I18N = True
 

@@ -830,6 +830,8 @@ Financial aggregate root за един Participant в един Course.
 
 Append-oriented mapping на входящ bank transaction към Enrollment/Installment или enrollment-level credit.
 
+> **MVP (2026-10-11, migration participants 0002):** плащанията се потвърждават ръчно — човек отбелязва получените вноски (една или няколко наведнъж). Таблицата е създадена **без** `bank_transaction_id` (добавя се с bank import, spec 13), с колона `received_on date NOT NULL` (датата, на която е получено плащането), `kind` само INSTALLMENT/REVERSAL и `source` само MANUAL. Няма частични плащания: една INSTALLMENT allocation покрива цялата вноска. Индексите са `ix_pay_alloc__enrollment` и `ix_pay_alloc__installment` (Django ограничава имената до 30 символа).
+
 | **Колона**             | **SQL тип**   | **NULL?** | **Правило / значение**                |
 |------------------------|---------------|-----------|---------------------------------------|
 | id                     | uuid          | Не        | PK                                    |
@@ -840,6 +842,7 @@ Append-oriented mapping на входящ bank transaction към Enrollment/Ins
 | source                 | varchar(32)   | Не        | AUTO_CONFIRMED/MANUAL/IMPORT_ASSISTED |
 | amount                 | numeric(18,2) | Не        | Positive; signed effect derived       |
 | reverses_allocation_id | uuid          | Да        | Self FK when REVERSAL                 |
+| received_on            | date          | Не        | MVP: date the payment was received    |
 | created_at             | timestamptz   | Не        |                                       |
 | created_by             | uuid          | Не        | FK users or system user               |
 

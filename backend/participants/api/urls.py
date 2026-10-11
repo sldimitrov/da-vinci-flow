@@ -14,4 +14,9 @@ urlpatterns = [
          name='enrollment-payment-plan'),
     path('enrollments/<uuid:enrollment_id>/activate', views.EnrollmentActivateView.as_view(),
          name='enrollment-activate'),
+    path('enrollments/<uuid:enrollment_id>/payments', views.EnrollmentPaymentsView.as_view(),
+         name='enrollment-payments'),
+    path('enrollments/<uuid:enrollment_id>/close', views.EnrollmentCloseView.as_view(), name='enrollment-close'),
+    path('payment-allocations/<uuid:allocation_id>/reverse', views.PaymentAllocationReverseView.as_view(),
+         name='payment-allocation-reverse'),
 ]
