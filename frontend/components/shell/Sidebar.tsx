@@ -14,7 +14,7 @@ export function Sidebar() {
   return (
     <nav
       aria-label="Основна навигация"
-      className="w-14 shrink-0 overflow-y-auto border-r border-border bg-surface py-3 shell:w-64"
+      className="w-14 pl-1 shrink-0 overflow-y-auto border-r border-border bg-surface py-3 shell:w-64"
     >
       {activeNavigation.map((group, index) => (
         <div key={group.label} className={index > 0 ? "mt-3 border-t border-border pt-3 shell:border-t-0 shell:pt-0" : ""}>

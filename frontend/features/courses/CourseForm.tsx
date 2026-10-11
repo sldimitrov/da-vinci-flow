@@ -2,8 +2,9 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 
+import { Field, FormError, inputClass } from "@/components/forms/Field";
 import { api } from "@/lib/api-client/client";
 import { apiError, fieldErrors } from "@/lib/api-client/errors";
 
@@ -86,9 +87,7 @@ export function CourseForm() {
         <textarea id="notes" rows={3} value={values.notes} onChange={set("notes")} className={inputClass(errors.notes)} />
       </Field>
 
-      {otherError && (
-        <p role="alert" className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">{otherError}</p>
-      )}
+      <FormError message={otherError} />
 
       <div className="flex gap-3">
         <button type="submit" disabled={create.isPending}
@@ -104,16 +103,3 @@ export function CourseForm() {
   );
 }
 
-function inputClass(error?: string) {
-  return `w-full rounded-md border px-3 py-2 ${error ? "border-danger" : "border-border"}`;
-}
-
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
-      {children}
-      {error && <p id={`${id}-error`} className="text-sm text-danger">{error}</p>}
-    </div>
-  );
-}

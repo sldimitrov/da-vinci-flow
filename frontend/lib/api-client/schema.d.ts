@@ -184,6 +184,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        get: operations["enrollments_list"];
+        put?: never;
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        post: operations["enrollments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrollments/{enrollment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        get: operations["enrollments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrollments/{enrollment_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        post: operations["enrollments_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrollments/{enrollment_id}/payment-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        post: operations["enrollments_set_payment_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrollments/{enrollment_id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        post: operations["enrollments_set_price"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -216,19 +302,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        get: operations["participants_list"];
+        put?: never;
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        post: operations["participants_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/participants/{participant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        get: operations["participants_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        get: operations["payers_list"];
+        put?: never;
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        post: operations["payers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payers/{payer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE. */
+        get: operations["payers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * @description * `open` - open
-         *     * `start` - start
-         *     * `complete` - complete
-         *     * `cancel` - cancel
-         *     * `archive` - archive
-         * @enum {string}
-         */
-        AllowedActionsEnum: "open" | "start" | "complete" | "cancel" | "archive";
         /** @description A course in lists. */
         Course: {
             /** Format: uuid */
@@ -277,7 +424,27 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string | null;
-            allowed_actions: components["schemas"]["AllowedActionsEnum"][];
+            allowed_actions: components["schemas"]["CourseDetailAllowedActionsEnum"][];
+        };
+        /**
+         * @description * `open` - open
+         *     * `start` - start
+         *     * `complete` - complete
+         *     * `cancel` - cancel
+         *     * `archive` - archive
+         * @enum {string}
+         */
+        CourseDetailAllowedActionsEnum: "open" | "start" | "complete" | "cancel" | "archive";
+        CourseRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            status: string;
         };
         /**
          * @description * `DRAFT` - Draft
@@ -289,6 +456,82 @@ export interface components {
          * @enum {string}
          */
         CourseStatusEnum: "DRAFT" | "OPEN" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
+        /** @description An enrollment in lists. */
+        Enrollment: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            course: components["schemas"]["CourseRef"];
+            participant: components["schemas"]["ParticipantRef"];
+            payer_mode: components["schemas"]["PayerModeEnum"];
+            payer: components["schemas"]["PayerRef"] | null;
+            /** Format: decimal */
+            agreed_price: string | null;
+            currency: string;
+            status: components["schemas"]["EnrollmentStatusEnum"];
+        };
+        EnrollmentCreateRequest: {
+            /** Format: uuid */
+            course_id: string;
+            /** Format: uuid */
+            participant_id: string;
+            /** @default SELF */
+            payer_mode: components["schemas"]["PayerModeEnum"];
+            /** Format: uuid */
+            payer_id?: string | null;
+            /** @default false */
+            invoice_requested: boolean;
+        };
+        /** @description One enrollment with its price, plan and what can be done next. */
+        EnrollmentDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            course: components["schemas"]["CourseRef"];
+            participant: components["schemas"]["ParticipantRef"];
+            payer_mode: components["schemas"]["PayerModeEnum"];
+            payer: components["schemas"]["PayerRef"] | null;
+            /** Format: decimal */
+            agreed_price: string | null;
+            currency: string;
+            status: components["schemas"]["EnrollmentStatusEnum"];
+            /** Format: decimal */
+            list_price: string | null;
+            /** Format: decimal */
+            discount_amount: string;
+            invoice_requested: boolean;
+            payment_plan: components["schemas"]["PaymentPlan"] | null;
+            allowed_actions: components["schemas"]["EnrollmentDetailAllowedActionsEnum"][];
+            activation_blockers: string[];
+        };
+        /**
+         * @description * `set_price` - set_price
+         *     * `set_payment_plan` - set_payment_plan
+         *     * `activate` - activate
+         * @enum {string}
+         */
+        EnrollmentDetailAllowedActionsEnum: "set_price" | "set_payment_plan" | "activate";
+        EnrollmentPaymentPlanRequest: {
+            option: components["schemas"]["OptionEnum"];
+            installments?: components["schemas"]["InstallmentInputRequest"][];
+        };
+        EnrollmentPriceRequest: {
+            /** Format: decimal */
+            list_price: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            discount_amount: string;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `ACTIVE` - Active
+         *     * `CANCELLED` - Cancelled
+         *     * `CLOSED` - Closed
+         * @enum {string}
+         */
+        EnrollmentStatusEnum: "DRAFT" | "ACTIVE" | "CANCELLED" | "CLOSED";
         ErrorObject: {
             /** @description Stable machine code; clients branch on this, never on the message. */
             code: string;
@@ -313,6 +556,21 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok";
+        Installment: {
+            sequence_no: number;
+            /** Format: date */
+            due_date: string;
+            /** Format: decimal */
+            amount: string;
+            description: string | null;
+        };
+        InstallmentInputRequest: {
+            /** Format: date */
+            due_date: string;
+            /** Format: decimal */
+            amount: string;
+            description?: string | null;
+        };
         LiveResponse: {
             status: components["schemas"]["HealthStatusEnum"];
         };
@@ -336,6 +594,12 @@ export interface components {
             id: string;
             legal_name: string;
         };
+        /**
+         * @description * `ONE_TIME` - One-time payment
+         *     * `INSTALLMENTS` - Monthly installments
+         * @enum {string}
+         */
+        OptionEnum: "ONE_TIME" | "INSTALLMENTS";
         PaginatedCourseList: {
             items: components["schemas"]["Course"][];
             page: number;
@@ -343,6 +607,100 @@ export interface components {
             total: number;
             has_next: boolean;
         };
+        PaginatedEnrollmentList: {
+            items: components["schemas"]["Enrollment"][];
+            page: number;
+            page_size: number;
+            total: number;
+            has_next: boolean;
+        };
+        PaginatedParticipantList: {
+            items: components["schemas"]["Participant"][];
+            page: number;
+            page_size: number;
+            total: number;
+            has_next: boolean;
+        };
+        PaginatedPayerList: {
+            items: components["schemas"]["Payer"][];
+            page: number;
+            page_size: number;
+            total: number;
+            has_next: boolean;
+        };
+        Participant: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            first_name: string;
+            last_name: string;
+            full_name: string;
+            /** Format: email */
+            email: string | null;
+            phone: string | null;
+            status: components["schemas"]["ParticipantStatusEnum"];
+        };
+        ParticipantCreateRequest: {
+            first_name: string;
+            last_name: string;
+            email?: (string) | null;
+            phone?: string | null;
+        };
+        ParticipantRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            full_name: string;
+        };
+        /**
+         * @description * `ACTIVE` - Active
+         *     * `ARCHIVED` - Archived
+         * @enum {string}
+         */
+        ParticipantStatusEnum: "ACTIVE" | "ARCHIVED";
+        Payer: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["TypeEnum"];
+            display_name: string;
+            /** Format: email */
+            email: string | null;
+            phone: string | null;
+        };
+        PayerCreateRequest: {
+            /** @default PERSON */
+            type: components["schemas"]["TypeEnum"];
+            display_name: string;
+            company_identifier?: string | null;
+            billing_address?: string | null;
+            email?: (string) | null;
+            phone?: string | null;
+        };
+        /**
+         * @description * `SELF` - The participant pays
+         *     * `EXTERNAL` - Someone else pays
+         * @enum {string}
+         */
+        PayerModeEnum: "SELF" | "EXTERNAL";
+        PayerRef: {
+            /** Format: uuid */
+            id: string;
+            display_name: string;
+        };
+        PaymentPlan: {
+            plan_type: components["schemas"]["PlanTypeEnum"];
+            /** Format: decimal */
+            total_amount: string;
+            currency: string;
+            installments: components["schemas"]["Installment"][];
+        };
+        /**
+         * @description * `ONE_TIME` - One-time payment
+         *     * `FIXED_INSTALLMENTS` - Equal installments
+         *     * `CUSTOM` - Custom installments
+         * @enum {string}
+         */
+        PlanTypeEnum: "ONE_TIME" | "FIXED_INSTALLMENTS" | "CUSTOM";
         ReadyChecks: {
             database: string;
             migrations: string;
@@ -351,6 +709,12 @@ export interface components {
             status: components["schemas"]["HealthStatusEnum"];
             checks: components["schemas"]["ReadyChecks"];
         };
+        /**
+         * @description * `PERSON` - Person
+         *     * `ORGANIZATION` - Organization
+         * @enum {string}
+         */
+        TypeEnum: "PERSON" | "ORGANIZATION";
     };
     responses: never;
     parameters: never;
@@ -926,6 +1290,352 @@ export interface operations {
             };
         };
     };
+    enrollments_list: {
+        parameters: {
+            query?: {
+                course_id?: string;
+                page?: number;
+                page_size?: number;
+                participant_id?: string;
+                status?: "ACTIVE" | "CANCELLED" | "CLOSED" | "DRAFT";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEnrollmentList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrollments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EnrollmentCreateRequest"];
+                "multipart/form-data": components["schemas"]["EnrollmentCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrollments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrollments_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrollments_set_payment_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentPaymentPlanRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EnrollmentPaymentPlanRequest"];
+                "multipart/form-data": components["schemas"]["EnrollmentPaymentPlanRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrollments_set_price: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentPriceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EnrollmentPriceRequest"];
+                "multipart/form-data": components["schemas"]["EnrollmentPriceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -963,6 +1673,274 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    participants_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Name, code, email or phone */
+                search?: string;
+                status?: "ACTIVE" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedParticipantList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    participants_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ParticipantCreateRequest"];
+                "multipart/form-data": components["schemas"]["ParticipantCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Participant"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    participants_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Participant"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payers_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPayerList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayerCreateRequest"];
+                "multipart/form-data": components["schemas"]["PayerCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payer"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payer"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

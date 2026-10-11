@@ -1,11 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
+import { EnrollmentTable } from "@/features/enrollments/EnrollmentTable";
 import { api } from "@/lib/api-client/client";
 import { apiError } from "@/lib/api-client/errors";
+import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
 import { CourseStatusBadge } from "./CourseStatusBadge";
@@ -23,6 +26,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
   const queryClient = useQueryClient();
   const params = { params: { path: { course_id: courseId } } };
   const { data: course, error, isPending } = api.useQuery("get", "/api/v1/courses/{course_id}", params);
+  const canEnroll = useHasPermission("PARTICIPANT_WRITE");
 
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
@@ -136,6 +140,19 @@ export function CourseDetail({ courseId }: { courseId: string }) {
         <dt className="text-muted">Бележки</dt>
         <dd className="whitespace-pre-wrap">{course.notes || "—"}</dd>
       </dl>
+
+      <div className="mb-2 mt-8 flex max-w-5xl items-center justify-between">
+        <h2 className="text-base font-semibold text-primary">Записани курсисти</h2>
+        {canEnroll && (course.status === "OPEN" || course.status === "ACTIVE") && (
+          <Link href={`/enrollments/new?course_id=${course.id}`}
+            className="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
+            + Запиши курсист
+          </Link>
+        )}
+      </div>
+      <div className="max-w-5xl">
+        <EnrollmentTable courseId={course.id} />
+      </div>
     </>
   );
 }

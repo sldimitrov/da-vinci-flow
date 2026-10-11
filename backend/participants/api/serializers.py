@@ -1,0 +1,145 @@
+"""Process A API shapes. Input and output are separate (spec 06 §15); money is
+a decimal string on the wire (spec 06 §5.1)."""
+from decimal import Decimal
+
+from rest_framework import serializers
+
+from participants.domain.choices import (
+    EnrollmentStatus,
+    ParticipantStatus,
+    PayerMode,
+    PayerType,
+    PlanType,
+)
+from participants.services.enrollments import INSTALLMENTS, ONE_TIME
+
+
+def money(**kwargs):
+    return serializers.DecimalField(max_digits=18, decimal_places=2, **kwargs)
+
+
+# ---------------------------------------------------------------- participants
+
+class ParticipantCreateSerializer(serializers.Serializer):
+    first_name = serializers.CharField(max_length=100)
+    last_name = serializers.CharField(max_length=100)
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True, allow_null=True)
+
+
+class ParticipantSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    full_name = serializers.CharField()
+    email = serializers.EmailField(allow_null=True)
+    phone = serializers.CharField(allow_null=True)
+    status = serializers.ChoiceField(choices=ParticipantStatus.choices)
+
+
+# ---------------------------------------------------------------- payers
+
+class PayerCreateSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=PayerType.choices, default=PayerType.PERSON)
+    display_name = serializers.CharField(max_length=255)
+    company_identifier = serializers.CharField(max_length=32, required=False, allow_blank=True, allow_null=True)
+    billing_address = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True, allow_null=True)
+
+
+class PayerSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    type = serializers.ChoiceField(choices=PayerType.choices)
+    display_name = serializers.CharField()
+    email = serializers.EmailField(allow_null=True)
+    phone = serializers.CharField(allow_null=True)
+
+
+# ---------------------------------------------------------------- enrollments
+
+class EnrollmentCreateSerializer(serializers.Serializer):
+    course_id = serializers.UUIDField()
+    participant_id = serializers.UUIDField()
+    payer_mode = serializers.ChoiceField(choices=PayerMode.choices, default=PayerMode.SELF)
+    payer_id = serializers.UUIDField(required=False, allow_null=True)
+    invoice_requested = serializers.BooleanField(default=False)
+
+
+class EnrollmentPriceSerializer(serializers.Serializer):
+    list_price = money(min_value=0)
+    # A real Decimal: DRF does not convert default values.
+    discount_amount = money(min_value=0, default=Decimal('0.00'))
+
+
+class InstallmentInputSerializer(serializers.Serializer):
+    due_date = serializers.DateField()
+    amount = money()
+    description = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+
+
+class EnrollmentPaymentPlanSerializer(serializers.Serializer):
+    option = serializers.ChoiceField(choices=[(ONE_TIME, 'One-time payment'), (INSTALLMENTS, 'Monthly installments')])
+    # Optional: without installments the system proposes them (one per course month).
+    installments = InstallmentInputSerializer(many=True, required=False)
+
+
+class CourseRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    status = serializers.CharField()
+
+
+class ParticipantRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    full_name = serializers.CharField()
+
+
+class PayerRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    display_name = serializers.CharField()
+
+
+class InstallmentSerializer(serializers.Serializer):
+    sequence_no = serializers.IntegerField()
+    due_date = serializers.DateField()
+    amount = money()
+    description = serializers.CharField(allow_null=True)
+
+
+class PaymentPlanSerializer(serializers.Serializer):
+    plan_type = serializers.ChoiceField(choices=PlanType.choices)
+    total_amount = money()
+    currency = serializers.CharField()
+    installments = InstallmentSerializer(many=True)
+
+
+class EnrollmentSerializer(serializers.Serializer):
+    """An enrollment in lists."""
+
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    course = CourseRefSerializer()
+    participant = ParticipantRefSerializer()
+    payer_mode = serializers.ChoiceField(choices=PayerMode.choices)
+    payer = PayerRefSerializer(allow_null=True)
+    agreed_price = money(allow_null=True)
+    currency = serializers.CharField()
+    status = serializers.ChoiceField(choices=EnrollmentStatus.choices)
+
+
+class EnrollmentDetailSerializer(EnrollmentSerializer):
+    """One enrollment with its price, plan and what can be done next."""
+
+    list_price = money(allow_null=True, source='list_price_snapshot')
+    discount_amount = money()
+    invoice_requested = serializers.BooleanField()
+    payment_plan = PaymentPlanSerializer(allow_null=True)
+    allowed_actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=['set_price', 'set_payment_plan', 'activate']))
+    activation_blockers = serializers.ListField(child=serializers.CharField())
