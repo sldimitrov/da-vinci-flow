@@ -233,6 +233,19 @@
 
 **Ключови правила:** Course не съдържа attendance, LMS, материали или задачи. COMPLETED не означава автоматично, че всички финансови процеси са приключени.
 
+**Status flow (решено 2026-10-09):**
+
+| От | Действие | Към | Правило |
+|---|---|---|---|
+| — | create | DRAFT | Нов курс винаги е DRAFT. |
+| DRAFT | open | OPEN | Курсът приема записвания (04 A001). |
+| OPEN | start | ACTIVE | |
+| ACTIVE | complete | COMPLETED | Не означава финансово приключване. |
+| DRAFT / OPEN | cancel | CANCELLED | Причина задължителна; ACTIVE курс не може да се отмени. |
+| COMPLETED / CANCELLED | archive | ARCHIVED | Изисква COURSE_ARCHIVE. |
+
+Преходите са само напред и ръчни (датите не ги блокират). Всеки преход се одитира.
+
 # **5. Shared banking domain**
 
 <table>

@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'core',
     'shared',
     'audit',
+    'courses',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -159,6 +160,11 @@ SPECTACULAR_SETTINGS = {
     'SCHEMA_PATH_PREFIX': '/api/v1',
     'COMPONENT_SPLIT_REQUEST': True,
     'SERVE_INCLUDE_SCHEMA': False,
+    # Stable names for enums that share a field name ("status") across APIs.
+    'ENUM_NAME_OVERRIDES': {
+        'CourseStatusEnum': 'courses.domain.status_flow.CourseStatus',
+        'HealthStatusEnum': ['ok'],
+    },
 }
 
 
