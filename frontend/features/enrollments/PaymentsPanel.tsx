@@ -56,7 +56,7 @@ export function PaymentsPanel({ enrollment, onSaved, onFailed }: {
     try {
       onSaved(await reverse.mutateAsync({ params: { path: { allocation_id: allocationId } }, body: { reason } }));
     } catch (failure) {
-      onFailed(failure, "Плащането не можа да бъде сторнирано.");
+      onFailed(failure, "Плащането не можа да бъде занулено.");
     }
   }
 
@@ -107,11 +107,11 @@ export function PaymentsPanel({ enrollment, onSaved, onFailed }: {
               <td className="py-2 text-right">
                 {canReverse && i.allocation_id && reversing !== i.allocation_id && (
                   <button type="button" onClick={() => { setReversing(i.allocation_id); setReason(""); reverse.reset(); }}
-                    className="text-xs text-danger hover:underline">Сторнирай</button>
+                    className="text-xs text-danger hover:underline">Занули</button>
                 )}
                 {i.allocation_id && reversing === i.allocation_id && (
                   <div className="flex flex-col items-end gap-1">
-                    <input autoFocus aria-label="Причина за сторниране" placeholder="Причина" value={reason}
+                    <input autoFocus aria-label="Причина за зануляване" placeholder="Причина" value={reason}
                       onChange={(e) => setReason(e.target.value)}
                       className="w-48 rounded-md border border-border px-2 py-1 text-xs" />
                     {reverseError?.code === "REASON_REQUIRED" && <span className="text-xs text-danger">Въведете причина.</span>}
@@ -119,7 +119,7 @@ export function PaymentsPanel({ enrollment, onSaved, onFailed }: {
                       <button type="button" onClick={() => setReversing(null)} className="text-xs text-muted hover:underline">Отказ</button>
                       <button type="button" disabled={busy || !reason.trim()} onClick={() => doReverse(i.allocation_id!)}
                         className="text-xs font-medium text-danger hover:underline disabled:opacity-60">
-                        {reverse.isPending ? "Сторниране…" : "Потвърди сторно"}
+                        {reverse.isPending ? "Зануляване…" : "Потвърди зануляване"}
                       </button>
                     </div>
                   </div>
