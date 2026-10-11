@@ -70,3 +70,5 @@ backend/media/
 
 # Word/Excel lock files
 ~$*
+
+.claude
