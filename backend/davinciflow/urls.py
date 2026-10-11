@@ -9,6 +9,7 @@ from django.urls import include, path
 
 urlpatterns = [
     path('api/v1/', include('shared.api.urls')),
+    path('api/v1/', include('core.api.urls')),
 ]
 
 # Local development only (ADR-0001 decision 9).

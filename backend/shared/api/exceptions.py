@@ -15,6 +15,7 @@ from rest_framework import exceptions, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
+from core.services.auth import record_permission_denied
 from shared.observability.context import get_request_id
 
 logger = logging.getLogger(__name__)
@@ -96,6 +97,11 @@ def exception_handler(exc, context):
             break
     else:
         http_status, code = response.status_code, 'ERROR'
+
+    if isinstance(exc, exceptions.PermissionDenied):
+        request = context.get('request')
+        reason = 'csrf' if str(getattr(exc, 'detail', '')).startswith('CSRF Failed') else 'missing_permission'
+        record_permission_denied(request, reason)
 
     if isinstance(exc, exceptions.ValidationError):
         body = error_body(code, _MESSAGES[code], field_errors=_field_errors(exc.detail))
