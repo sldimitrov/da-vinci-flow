@@ -228,6 +228,11 @@
 | POST       | /courses                    | COURSE_WRITE             | Recommended     | 201         | Create course DRAFT.                              |
 | GET        | /courses/{id}               | COURSE_READ              | —               | 200         | Course detail.                                    |
 | PATCH      | /courses/{id}               | COURSE_WRITE             | —               | 200         | Edit mutable course metadata with If-Match.       |
+| POST       | /courses/{id}/open            | COURSE_WRITE             | —               | 200         | DRAFT → OPEN.                                     |
+| POST       | /courses/{id}/start           | COURSE_WRITE             | —               | 200         | OPEN → ACTIVE.                                    |
+| POST       | /courses/{id}/complete        | COURSE_WRITE             | —               | 200         | ACTIVE → COMPLETED.                               |
+| POST       | /courses/{id}/cancel          | COURSE_WRITE             | —               | 200         | DRAFT/OPEN → CANCELLED; `reason` required.        |
+| POST       | /courses/{id}/archive         | COURSE_ARCHIVE           | —               | 200         | COMPLETED/CANCELLED → ARCHIVED.                   |
 | POST       | /files                      | Scoped upload permission | Required        | 201/202     | Upload/scan metadata; async if processing needed. |
 | GET        | /files/{id}                 | Scoped read              | —               | 200         | File metadata.                                    |
 | GET        | /files/{id}/download        | Scoped read              | —               | 200         | Authorized binary download.                       |
@@ -245,7 +250,7 @@
 <thead>
 <tr class="header">
 <th><p><strong>Course status note</strong></p>
-<p>01/02/07 дефинират Course и status values, но не дефинират пълна Course state machine. 08 не измисля transition endpoints. В v0.1 PATCH не може да променя status; отделна Course workflow спецификация се добавя само ако реалният процес я изисква.</p></th>
+<p>Course status flow decided 2026-10-09 (see 02, Course): DRAFT → OPEN → ACTIVE → COMPLETED → ARCHIVED; DRAFT/OPEN → CANCELLED (reason required) → ARCHIVED. Forward only, manual (dates do not block), an ACTIVE course cannot be cancelled. Transitions are command endpoints (POST /courses/{id}/open, /start, /complete, /cancel, /archive); PATCH never changes status. Invalid transition → 409 COURSE_INVALID_STATE. The course detail returns allowed_actions.</p></th>
 </tr>
 </thead>
 <tbody>
@@ -750,7 +755,7 @@ shared/ # auth, permissions, error handler, idempotency, audit hooks, jobs, obse
 | Status mutation            | PATCH status е забранен; transitions са command endpoints.                                                              |
 | Money JSON                 | Decimal string + currency; това важи и ако DB column е numeric.                                                         |
 | Full PII reads             | Не се предоставят в generic detail/list DTOs; masked presentation only.                                                 |
-| Course workflow            | Не е доизмислен в 08; status transition API остава open decision извън CRUD, защото 01–07 не дават пълна state machine. |
+| Course workflow            | Решено 2026-10-09: command endpoints /courses/{id}/open, /start, /complete, /cancel, /archive (виж Course status note). |
 | Process C exports          | Generate е async 202 по подразбиране; run state остава persistent и auditable.                                          |
 | Bank import                | Async job + immutable batch/transactions; duplicate protection едновременно на command и transaction fingerprint ниво.  |
 

@@ -1,0 +1,19 @@
+/**
+ * Display formatting (spec 12 §5). Display only: never use these values for
+ * calculations; the backend owns all business arithmetic.
+ */
+
+/** "2026-11-02" → "02.11.2026". Parses the parts directly, so no time zone can shift the day. */
+export function formatDate(isoDate: string | null | undefined): string {
+  if (!isoDate) return "—";
+  const [year, month, day] = isoDate.slice(0, 10).split("-");
+  return `${day}.${month}.${year}`;
+}
+
+const moneyFormat = new Intl.NumberFormat("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "1450.00" + "EUR" → "1 450,00 EUR": fixed 2 decimals, explicit currency code. */
+export function formatMoney(amount: string | null | undefined, currency: string): string {
+  if (amount === null || amount === undefined || amount === "") return "—";
+  return `${moneyFormat.format(Number(amount))} ${currency}`;
+}
