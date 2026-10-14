@@ -759,6 +759,7 @@ Financial aggregate root за един Participant в един Course.
 | **Колона**          | **SQL тип**      | **NULL?** | **Правило / значение**                               |
 |---------------------|------------------|-----------|------------------------------------------------------|
 | id                  | uuid             | Не        | PK                                                   |
+| company_id          | uuid             | Не        | FK companies (added 2026-10-11: codes are per company) |
 | code                | varchar(32)      | Не        | Human code                                           |
 | course_id           | uuid             | Не        | FK courses                                           |
 | participant_id      | uuid             | Не        | FK participants                                      |
@@ -778,7 +779,9 @@ Financial aggregate root за един Participant в един Course.
 
 ### **Constraints**
 
-- UNIQUE(code).
+- UNIQUE(company_id,code).
+
+- UNIQUE(course_id,participant_id) WHERE status <> CANCELLED (added 2026-10-11).
 
 - CHECK(discount_amount \>= 0 AND list_price_snapshot \>= 0 AND agreed_price \>= 0).
 

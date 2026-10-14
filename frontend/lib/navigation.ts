@@ -49,14 +49,14 @@ export const navigation: NavGroup[] = [
   },
   {
     label: "Курсисти и приходи",
-    hidden: true,
+    hidden: false,
     items: [
       { label: "Курсисти", href: "/participants", icon: Users },
       { label: "Записвания", href: "/enrollments", icon: ClipboardList },
-      { label: "Банков импорт", href: "/bank-imports", icon: FileUp },
-      { label: "Съпоставяне на плащания", href: "/bank-reconciliation", icon: GitCompareArrows },
-      { label: "Документи за продажба", href: "/sales-documents", icon: Receipt },
-      { label: "Възстановявания и анулации", href: "/refunds", icon: Undo2 },
+      // { label: "Банков импорт", href: "/bank-imports", icon: FileUp },
+      // { label: "Съпоставяне на плащания", href: "/bank-reconciliation", icon: GitCompareArrows },
+      // { label: "Документи за продажба", href: "/sales-documents", icon: Receipt },
+      // { label: "Възстановявания и анулации", href: "/refunds", icon: Undo2 },
     ],
   },
   {
@@ -85,7 +85,7 @@ export const navigation: NavGroup[] = [
     hidden: false,
     items: [
       { label: "Документи", href: "/documents", icon: FileText },
-      { label: "Фонови задачи", href: "/jobs", icon: ListTodo },
+      // { label: "Фонови задачи", href: "/jobs", icon: ListTodo },
       { label: "Одит", href: "/audit", icon: ScrollText },
       { label: "Потребители и настройки", href: "/settings", icon: Settings },
       { label: "Правни правила", href: "/legal-rules", icon: Landmark },

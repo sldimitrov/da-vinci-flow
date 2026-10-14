@@ -534,6 +534,337 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/enrollments:
+    get:
+      operationId: enrollments_list
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: query
+        name: course_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: participant_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - CANCELLED
+          - CLOSED
+          - DRAFT
+      tags:
+      - enrollments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEnrollmentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: enrollments_create
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      tags:
+      - enrollments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/enrollments/{enrollment_id}:
+    get:
+      operationId: enrollments_retrieve
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/enrollments/{enrollment_id}/activate:
+    post:
+      operationId: enrollments_activate
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/enrollments/{enrollment_id}/payment-plan:
+    post:
+      operationId: enrollments_set_payment_plan
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentPaymentPlanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentPaymentPlanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentPaymentPlanRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/enrollments/{enrollment_id}/price:
+    post:
+      operationId: enrollments_set_price
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentPriceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentPriceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentPriceRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/health/live:
     get:
       operationId: health_live
@@ -564,22 +895,264 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/participants:
+    get:
+      operationId: participants_list
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, code, email or phone
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - ARCHIVED
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedParticipantList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: participants_create
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      tags:
+      - participants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ParticipantCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ParticipantCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/participants/{participant_id}:
+    get:
+      operationId: participants_retrieve
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: path
+        name: participant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/payers:
+    get:
+      operationId: payers_list
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - payers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPayerList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: payers_create
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      tags:
+      - payers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayerCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayerCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayerCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payer'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/payers/{payer_id}:
+    get:
+      operationId: payers_retrieve
+      description: GET needs PARTICIPANT_READ, everything else PARTICIPANT_WRITE.
+      parameters:
+      - in: path
+        name: payer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payer'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
 components:
   schemas:
-    AllowedActionsEnum:
-      enum:
-      - open
-      - start
-      - complete
-      - cancel
-      - archive
-      type: string
-      description: |-
-        * `open` - open
-        * `start` - start
-        * `complete` - complete
-        * `cancel` - cancel
-        * `archive` - archive
     Course:
       type: object
       description: A course in lists.
@@ -692,7 +1265,7 @@ components:
         allowed_actions:
           type: array
           items:
-            $ref: '#/components/schemas/AllowedActionsEnum'
+            $ref: '#/components/schemas/CourseDetailAllowedActionsEnum'
       required:
       - allowed_actions
       - code
@@ -706,6 +1279,45 @@ components:
       - start_date
       - status
       - updated_at
+    CourseDetailAllowedActionsEnum:
+      enum:
+      - open
+      - start
+      - complete
+      - cancel
+      - archive
+      type: string
+      description: |-
+        * `open` - open
+        * `start` - start
+        * `complete` - complete
+        * `cancel` - cancel
+        * `archive` - archive
+    CourseRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        status:
+          type: string
+      required:
+      - code
+      - end_date
+      - id
+      - name
+      - start_date
+      - status
     CourseStatusEnum:
       enum:
       - DRAFT
@@ -722,6 +1334,181 @@ components:
         * `COMPLETED` - Completed
         * `CANCELLED` - Cancelled
         * `ARCHIVED` - Archived
+    Enrollment:
+      type: object
+      description: An enrollment in lists.
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        course:
+          $ref: '#/components/schemas/CourseRef'
+        participant:
+          $ref: '#/components/schemas/ParticipantRef'
+        payer_mode:
+          $ref: '#/components/schemas/PayerModeEnum'
+        payer:
+          allOf:
+          - $ref: '#/components/schemas/PayerRef'
+          nullable: true
+        agreed_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        currency:
+          type: string
+        status:
+          $ref: '#/components/schemas/EnrollmentStatusEnum'
+      required:
+      - agreed_price
+      - code
+      - course
+      - currency
+      - id
+      - participant
+      - payer
+      - payer_mode
+      - status
+    EnrollmentCreateRequest:
+      type: object
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        participant_id:
+          type: string
+          format: uuid
+        payer_mode:
+          allOf:
+          - $ref: '#/components/schemas/PayerModeEnum'
+          default: SELF
+        payer_id:
+          type: string
+          format: uuid
+          nullable: true
+        invoice_requested:
+          type: boolean
+          default: false
+      required:
+      - course_id
+      - participant_id
+    EnrollmentDetail:
+      type: object
+      description: One enrollment with its price, plan and what can be done next.
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        course:
+          $ref: '#/components/schemas/CourseRef'
+        participant:
+          $ref: '#/components/schemas/ParticipantRef'
+        payer_mode:
+          $ref: '#/components/schemas/PayerModeEnum'
+        payer:
+          allOf:
+          - $ref: '#/components/schemas/PayerRef'
+          nullable: true
+        agreed_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        currency:
+          type: string
+        status:
+          $ref: '#/components/schemas/EnrollmentStatusEnum'
+        list_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        invoice_requested:
+          type: boolean
+        payment_plan:
+          allOf:
+          - $ref: '#/components/schemas/PaymentPlan'
+          nullable: true
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnrollmentDetailAllowedActionsEnum'
+        activation_blockers:
+          type: array
+          items:
+            type: string
+      required:
+      - activation_blockers
+      - agreed_price
+      - allowed_actions
+      - code
+      - course
+      - currency
+      - discount_amount
+      - id
+      - invoice_requested
+      - list_price
+      - participant
+      - payer
+      - payer_mode
+      - payment_plan
+      - status
+    EnrollmentDetailAllowedActionsEnum:
+      enum:
+      - set_price
+      - set_payment_plan
+      - activate
+      type: string
+      description: |-
+        * `set_price` - set_price
+        * `set_payment_plan` - set_payment_plan
+        * `activate` - activate
+    EnrollmentPaymentPlanRequest:
+      type: object
+      properties:
+        option:
+          $ref: '#/components/schemas/OptionEnum'
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstallmentInputRequest'
+      required:
+      - option
+    EnrollmentPriceRequest:
+      type: object
+      properties:
+        list_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          default: '0.00'
+      required:
+      - list_price
+    EnrollmentStatusEnum:
+      enum:
+      - DRAFT
+      - ACTIVE
+      - CANCELLED
+      - CLOSED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `ACTIVE` - Active
+        * `CANCELLED` - Cancelled
+        * `CLOSED` - Closed
     ErrorObject:
       type: object
       properties:
@@ -771,6 +1558,43 @@ components:
       - ok
       type: string
       description: '* `ok` - ok'
+    Installment:
+      type: object
+      properties:
+        sequence_no:
+          type: integer
+        due_date:
+          type: string
+          format: date
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+      required:
+      - amount
+      - description
+      - due_date
+      - sequence_no
+    InstallmentInputRequest:
+      type: object
+      properties:
+        due_date:
+          type: string
+          format: date
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+      required:
+      - amount
+      - due_date
     LiveResponse:
       type: object
       properties:
@@ -830,6 +1654,14 @@ components:
       required:
       - id
       - legal_name
+    OptionEnum:
+      enum:
+      - ONE_TIME
+      - INSTALLMENTS
+      type: string
+      description: |-
+        * `ONE_TIME` - One-time payment
+        * `INSTALLMENTS` - Monthly installments
     PaginatedCourseList:
       type: object
       required:
@@ -851,6 +1683,251 @@ components:
           type: integer
         has_next:
           type: boolean
+    PaginatedEnrollmentList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - has_next
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Enrollment'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        has_next:
+          type: boolean
+    PaginatedParticipantList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - has_next
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Participant'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        has_next:
+          type: boolean
+    PaginatedPayerList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - has_next
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payer'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        has_next:
+          type: boolean
+    Participant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ParticipantStatusEnum'
+      required:
+      - code
+      - email
+      - first_name
+      - full_name
+      - id
+      - last_name
+      - phone
+      - status
+    ParticipantCreateRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          nullable: true
+          maxLength: 32
+      required:
+      - first_name
+      - last_name
+    ParticipantRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        full_name:
+          type: string
+      required:
+      - code
+      - full_name
+      - id
+    ParticipantStatusEnum:
+      enum:
+      - ACTIVE
+      - ARCHIVED
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `ARCHIVED` - Archived
+    Payer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        display_name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+      required:
+      - display_name
+      - email
+      - id
+      - phone
+      - type
+    PayerCreateRequest:
+      type: object
+      properties:
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          default: PERSON
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        company_identifier:
+          type: string
+          nullable: true
+          maxLength: 32
+        billing_address:
+          type: string
+          nullable: true
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          nullable: true
+          maxLength: 32
+      required:
+      - display_name
+    PayerModeEnum:
+      enum:
+      - SELF
+      - EXTERNAL
+      type: string
+      description: |-
+        * `SELF` - The participant pays
+        * `EXTERNAL` - Someone else pays
+    PayerRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+      required:
+      - display_name
+      - id
+    PaymentPlan:
+      type: object
+      properties:
+        plan_type:
+          $ref: '#/components/schemas/PlanTypeEnum'
+        total_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installment'
+      required:
+      - currency
+      - installments
+      - plan_type
+      - total_amount
+    PlanTypeEnum:
+      enum:
+      - ONE_TIME
+      - FIXED_INSTALLMENTS
+      - CUSTOM
+      type: string
+      description: |-
+        * `ONE_TIME` - One-time payment
+        * `FIXED_INSTALLMENTS` - Equal installments
+        * `CUSTOM` - Custom installments
     ReadyChecks:
       type: object
       properties:
@@ -871,6 +1948,14 @@ components:
       required:
       - checks
       - status
+    TypeEnum:
+      enum:
+      - PERSON
+      - ORGANIZATION
+      type: string
+      description: |-
+        * `PERSON` - Person
+        * `ORGANIZATION` - Organization
   securitySchemes:
     cookieAuth:
       type: apiKey

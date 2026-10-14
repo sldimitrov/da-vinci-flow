@@ -316,9 +316,11 @@
 | POST       | /participants                       | PARTICIPANT_WRITE | Rec.       | 201         | Create participant                       |
 | GET        | /participants/{id}                  | PARTICIPANT_READ  | No         | 200         | Participant detail                       |
 | PATCH      | /participants/{id}                  | PARTICIPANT_WRITE | No         | 200         | Update participant master                |
+| GET        | /payers                             | PARTICIPANT_READ  | No         | 200         | Search/list payers (added 2026-10-11)    |
 | POST       | /payers                             | PARTICIPANT_WRITE | Rec.       | 201         | Create external payer                    |
 | GET        | /payers/{id}                        | PARTICIPANT_READ  | No         | 200         | Payer detail                             |
 | PATCH      | /payers/{id}                        | PARTICIPANT_WRITE | No         | 200         | Update payer                             |
+| GET        | /enrollments                        | PARTICIPANT_READ  | No         | 200         | List; filter course_id/participant_id/status (added 2026-10-11) |
 | POST       | /enrollments                        | PARTICIPANT_WRITE | Req.       | 201         | Create DRAFT enrollment                  |
 | GET        | /enrollments/{id}                   | PARTICIPANT_READ  | No         | 200         | Enrollment workspace payload             |
 | POST       | /enrollments/{id}/price             | PARTICIPANT_WRITE | Req.       | 200         | Set price snapshot                       |
