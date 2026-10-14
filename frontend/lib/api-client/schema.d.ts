@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contracts/{contract_id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["contracts_sign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses": {
         parameters: {
             query?: never;
@@ -420,6 +436,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trainer-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainer_assignments_list"];
+        put?: never;
+        post: operations["trainer_assignments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainer_assignments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trainer_assignments_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trainer_assignments_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trainer_assignments_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trainer_assignments_contracts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trainers": {
         parameters: {
             query?: never;
@@ -456,6 +568,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AssignmentCourseRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            currency: string;
+        };
+        /** @description A trainer as shown inside an assignment (same contract in list and detail). */
+        AssignmentTrainerRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            full_name: string;
+            status: components["schemas"]["TrainerStatusEnum"];
+        };
         ConfirmPaymentsRequest: {
             installments: number[];
             /** Format: date */
@@ -743,6 +874,13 @@ export interface components {
             total: number;
             has_next: boolean;
         };
+        PaginatedTrainerAssignmentListItemList: {
+            items: components["schemas"]["TrainerAssignmentListItem"][];
+            page: number;
+            page_size: number;
+            total: number;
+            has_next: boolean;
+        };
         PaginatedTrainerListItemList: {
             items: components["schemas"]["TrainerListItem"][];
             page: number;
@@ -849,6 +987,119 @@ export interface components {
         ReversePaymentRequest: {
             reason: string;
         };
+        TrainerAssignmentCancelRequest: {
+            reason: string;
+        };
+        TrainerAssignmentCreateRequest: {
+            /** Format: uuid */
+            trainer_id: string;
+            /** Format: uuid */
+            course_id: string;
+            /** Format: date */
+            service_start_date?: string;
+            /** Format: date */
+            service_end_date?: string;
+            assignment_label?: string | null;
+            notes?: string | null;
+        };
+        TrainerAssignmentDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: components["schemas"]["TrainerAssignmentStatusEnum"];
+            trainer: components["schemas"]["AssignmentTrainerRef"];
+            course: components["schemas"]["AssignmentCourseRef"];
+            assignment_label: string | null;
+            /** Format: date */
+            service_start_date: string;
+            /** Format: date */
+            service_end_date: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            notes: string | null;
+            /** Format: date-time */
+            created_at: string;
+            lock_version: number;
+            contract: components["schemas"]["TrainerContract"] | null;
+            allowed_actions: components["schemas"]["TrainerAssignmentDetailAllowedActionsEnum"][];
+            blockers: string[];
+        };
+        /**
+         * @description * `activate` - activate
+         *     * `cancel` - cancel
+         *     * `complete` - complete
+         *     * `prepare_contract` - prepare_contract
+         *     * `sign_contract` - sign_contract
+         * @enum {string}
+         */
+        TrainerAssignmentDetailAllowedActionsEnum: "activate" | "cancel" | "complete" | "prepare_contract" | "sign_contract";
+        TrainerAssignmentListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: components["schemas"]["TrainerAssignmentStatusEnum"];
+            trainer: components["schemas"]["AssignmentTrainerRef"];
+            course: components["schemas"]["AssignmentCourseRef"];
+            /** Format: date */
+            service_start_date: string;
+            /** Format: date */
+            service_end_date: string;
+            /** Format: decimal */
+            gross_fee: string | null;
+            fee_currency: string | null;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `CONTRACT_READY` - Contract ready
+         *     * `CONTRACTED` - Contracted
+         *     * `ACTIVE` - Active
+         *     * `COMPLETED` - Completed
+         *     * `ACCEPTED` - Accepted
+         *     * `CALCULATED` - Calculated
+         *     * `READY_FOR_PAYMENT` - Ready for payment
+         *     * `PAID` - Paid
+         *     * `REPORTED` - Reported
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        TrainerAssignmentStatusEnum: "DRAFT" | "CONTRACT_READY" | "CONTRACTED" | "ACTIVE" | "COMPLETED" | "ACCEPTED" | "CALCULATED" | "READY_FOR_PAYMENT" | "PAID" | "REPORTED" | "CANCELLED";
+        TrainerContract: {
+            /** Format: uuid */
+            id: string;
+            contract_number: string;
+            version_no: number;
+            status: components["schemas"]["TrainerContractStatusEnum"];
+            /** Format: decimal */
+            gross_fee: string;
+            currency: string;
+            /** Format: date */
+            effective_from: string;
+            /** Format: date */
+            effective_to: string;
+            payment_due_days: number;
+            /** Format: date-time */
+            signed_at: string | null;
+            /** Format: date */
+            readonly signed_on: string | null;
+        };
+        TrainerContractPrepareRequest: {
+            /** Format: decimal */
+            gross_fee: string;
+            payment_due_days: number;
+        };
+        TrainerContractSignRequest: {
+            /** Format: date */
+            signed_on?: string;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `SIGNED` - Signed
+         *     * `SUPERSEDED` - Superseded
+         *     * `TERMINATED` - Terminated
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        TrainerContractStatusEnum: "DRAFT" | "SIGNED" | "SUPERSEDED" | "TERMINATED" | "CANCELLED";
         TrainerCreateRequest: {
             first_name: string;
             middle_name?: string | null;
@@ -999,6 +1250,73 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contracts_sign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TrainerContractSignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerContractSignRequest"];
+                "multipart/form-data": components["schemas"]["TrainerContractSignRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2291,6 +2609,434 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnrollmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_list: {
+        parameters: {
+            query?: {
+                course_id?: string;
+                page?: number;
+                page_size?: number;
+                /**
+                 * @description * `DRAFT` - Draft
+                 *     * `CONTRACT_READY` - Contract ready
+                 *     * `CONTRACTED` - Contracted
+                 *     * `ACTIVE` - Active
+                 *     * `COMPLETED` - Completed
+                 *     * `ACCEPTED` - Accepted
+                 *     * `CALCULATED` - Calculated
+                 *     * `READY_FOR_PAYMENT` - Ready for payment
+                 *     * `PAID` - Paid
+                 *     * `REPORTED` - Reported
+                 *     * `CANCELLED` - Cancelled
+                 */
+                status?: "DRAFT" | "CONTRACT_READY" | "CONTRACTED" | "ACTIVE" | "COMPLETED" | "ACCEPTED" | "CALCULATED" | "READY_FOR_PAYMENT" | "PAID" | "REPORTED" | "CANCELLED";
+                trainer_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTrainerAssignmentListItemList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainerAssignmentCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerAssignmentCreateRequest"];
+                "multipart/form-data": components["schemas"]["TrainerAssignmentCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainerAssignmentCancelRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerAssignmentCancelRequest"];
+                "multipart/form-data": components["schemas"]["TrainerAssignmentCancelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_contracts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainerContractPrepareRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerContractPrepareRequest"];
+                "multipart/form-data": components["schemas"]["TrainerContractPrepareRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
                 };
             };
             401: {

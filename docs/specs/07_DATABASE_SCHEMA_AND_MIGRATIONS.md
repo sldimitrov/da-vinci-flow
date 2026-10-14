@@ -495,9 +495,13 @@ Aggregate root и state machine за Process B.
 
 - ix_trainer_assignments\_\_course_status(course_id,status).
 
+> **Implementation (2026-10-14, migration trainers 0002):** с explicit `company_id` и UNIQUE(company_id, code); partial UNIQUE(trainer_id, course_id) WHERE status <> 'CANCELLED' (една жива задача на двойка, 409 DUPLICATE_ACTIVE_ASSIGNMENT). Индексите са `ix_tr_assign__trainer_status` и `ix_tr_assign__course_status` (Django ограничава имената до 30 символа).
+
 ## **6.3 app.trainer_contracts**
 
 Версионирани договорни snapshots.
+
+> **Proof of concept (2026-10-14, migration trainers 0002):** само версия 1, въведена ръчно (gross_fee, payment_due_days) и отбелязана като подписана с дата; без генериран документ и без анекси. `contract_number` = кодът на възлагането + "/" + version_no (напр. TAS-2026-0001/1). При анулиране на възлагането DRAFT договор става CANCELLED, SIGNED — TERMINATED. `signed_at` се записва като полунощ в бизнес часовата зона на избраната дата; API-то връща и `signed_on` (дата).
 
 | **Колона**             | **SQL тип**      | **NULL?** | **Правило / значение**                       |
 |------------------------|------------------|-----------|----------------------------------------------|

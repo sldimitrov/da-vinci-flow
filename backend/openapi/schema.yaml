@@ -75,6 +75,68 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/contracts/{contract_id}/sign:
+    post:
+      operationId: contracts_sign
+      parameters:
+      - in: path
+        name: contract_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerContractSignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerContractSignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerContractSignRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/courses:
     get:
       operationId: courses_list
@@ -1328,6 +1390,408 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/trainer-assignments:
+    get:
+      operationId: trainer_assignments_list
+      parameters:
+      - in: query
+        name: course_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - CONTRACT_READY
+          - CONTRACTED
+          - ACTIVE
+          - COMPLETED
+          - ACCEPTED
+          - CALCULATED
+          - READY_FOR_PAYMENT
+          - PAID
+          - REPORTED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `CONTRACT_READY` - Contract ready
+          * `CONTRACTED` - Contracted
+          * `ACTIVE` - Active
+          * `COMPLETED` - Completed
+          * `ACCEPTED` - Accepted
+          * `CALCULATED` - Calculated
+          * `READY_FOR_PAYMENT` - Ready for payment
+          * `PAID` - Paid
+          * `REPORTED` - Reported
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: trainer_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - trainer-assignments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTrainerAssignmentListItemList'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: trainer_assignments_create
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}:
+    get:
+      operationId: trainer_assignments_retrieve
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/activate:
+    post:
+      operationId: trainer_assignments_activate
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/cancel:
+    post:
+      operationId: trainer_assignments_cancel
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentCancelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentCancelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentCancelRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/complete:
+    post:
+      operationId: trainer_assignments_complete
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/contracts:
+    post:
+      operationId: trainer_assignments_contracts_create
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerContractPrepareRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerContractPrepareRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerContractPrepareRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/trainers:
     get:
       operationId: trainers_list
@@ -1545,6 +2009,50 @@ paths:
           description: ''
 components:
   schemas:
+    AssignmentCourseRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        currency:
+          type: string
+      required:
+      - code
+      - currency
+      - end_date
+      - id
+      - name
+      - start_date
+    AssignmentTrainerRef:
+      type: object
+      description: A trainer as shown inside an assignment (same contract in list
+        and detail).
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        full_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/TrainerStatusEnum'
+      required:
+      - code
+      - full_name
+      - id
+      - status
     ConfirmPaymentsRequest:
       type: object
       properties:
@@ -2222,6 +2730,27 @@ components:
           type: integer
         has_next:
           type: boolean
+    PaginatedTrainerAssignmentListItemList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - has_next
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrainerAssignmentListItem'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        has_next:
+          type: boolean
     PaginatedTrainerListItemList:
       type: object
       required:
@@ -2493,6 +3022,262 @@ components:
           maxLength: 1000
       required:
       - reason
+    TrainerAssignmentCancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
+    TrainerAssignmentCreateRequest:
+      type: object
+      properties:
+        trainer_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        service_start_date:
+          type: string
+          format: date
+        service_end_date:
+          type: string
+          format: date
+        assignment_label:
+          type: string
+          nullable: true
+          maxLength: 255
+        notes:
+          type: string
+          nullable: true
+      required:
+      - course_id
+      - trainer_id
+    TrainerAssignmentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        status:
+          $ref: '#/components/schemas/TrainerAssignmentStatusEnum'
+        trainer:
+          $ref: '#/components/schemas/AssignmentTrainerRef'
+        course:
+          $ref: '#/components/schemas/AssignmentCourseRef'
+        assignment_label:
+          type: string
+          nullable: true
+        service_start_date:
+          type: string
+          format: date
+        service_end_date:
+          type: string
+          format: date
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        lock_version:
+          type: integer
+        contract:
+          allOf:
+          - $ref: '#/components/schemas/TrainerContract'
+          nullable: true
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrainerAssignmentDetailAllowedActionsEnum'
+        blockers:
+          type: array
+          items:
+            type: string
+      required:
+      - allowed_actions
+      - assignment_label
+      - blockers
+      - code
+      - completed_at
+      - contract
+      - course
+      - created_at
+      - id
+      - lock_version
+      - notes
+      - service_end_date
+      - service_start_date
+      - status
+      - trainer
+    TrainerAssignmentDetailAllowedActionsEnum:
+      enum:
+      - activate
+      - cancel
+      - complete
+      - prepare_contract
+      - sign_contract
+      type: string
+      description: |-
+        * `activate` - activate
+        * `cancel` - cancel
+        * `complete` - complete
+        * `prepare_contract` - prepare_contract
+        * `sign_contract` - sign_contract
+    TrainerAssignmentListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        status:
+          $ref: '#/components/schemas/TrainerAssignmentStatusEnum'
+        trainer:
+          $ref: '#/components/schemas/AssignmentTrainerRef'
+        course:
+          $ref: '#/components/schemas/AssignmentCourseRef'
+        service_start_date:
+          type: string
+          format: date
+        service_end_date:
+          type: string
+          format: date
+        gross_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        fee_currency:
+          type: string
+          nullable: true
+      required:
+      - code
+      - course
+      - fee_currency
+      - gross_fee
+      - id
+      - service_end_date
+      - service_start_date
+      - status
+      - trainer
+    TrainerAssignmentStatusEnum:
+      enum:
+      - DRAFT
+      - CONTRACT_READY
+      - CONTRACTED
+      - ACTIVE
+      - COMPLETED
+      - ACCEPTED
+      - CALCULATED
+      - READY_FOR_PAYMENT
+      - PAID
+      - REPORTED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `CONTRACT_READY` - Contract ready
+        * `CONTRACTED` - Contracted
+        * `ACTIVE` - Active
+        * `COMPLETED` - Completed
+        * `ACCEPTED` - Accepted
+        * `CALCULATED` - Calculated
+        * `READY_FOR_PAYMENT` - Ready for payment
+        * `PAID` - Paid
+        * `REPORTED` - Reported
+        * `CANCELLED` - Cancelled
+    TrainerContract:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contract_number:
+          type: string
+        version_no:
+          type: integer
+        status:
+          $ref: '#/components/schemas/TrainerContractStatusEnum'
+        gross_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        effective_from:
+          type: string
+          format: date
+        effective_to:
+          type: string
+          format: date
+        payment_due_days:
+          type: integer
+        signed_at:
+          type: string
+          format: date-time
+          nullable: true
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+      required:
+      - contract_number
+      - currency
+      - effective_from
+      - effective_to
+      - gross_fee
+      - id
+      - payment_due_days
+      - signed_at
+      - signed_on
+      - status
+      - version_no
+    TrainerContractPrepareRequest:
+      type: object
+      properties:
+        gross_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        payment_due_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+      required:
+      - gross_fee
+      - payment_due_days
+    TrainerContractSignRequest:
+      type: object
+      properties:
+        signed_on:
+          type: string
+          format: date
+    TrainerContractStatusEnum:
+      enum:
+      - DRAFT
+      - SIGNED
+      - SUPERSEDED
+      - TERMINATED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `SIGNED` - Signed
+        * `SUPERSEDED` - Superseded
+        * `TERMINATED` - Terminated
+        * `CANCELLED` - Cancelled
     TrainerCreateRequest:
       type: object
       properties:

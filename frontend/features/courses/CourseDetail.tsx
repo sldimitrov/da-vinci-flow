@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
+import { AssignmentTable } from "@/features/assignments/AssignmentTable";
 import { EnrollmentTable } from "@/features/enrollments/EnrollmentTable";
 import { api } from "@/lib/api-client/client";
 import { apiError } from "@/lib/api-client/errors";
@@ -27,6 +28,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
   const params = { params: { path: { course_id: courseId } } };
   const { data: course, error, isPending } = api.useQuery("get", "/api/v1/courses/{course_id}", params);
   const canEnroll = useHasPermission("PARTICIPANT_WRITE");
+  const canAssign = useHasPermission("ASSIGNMENT_WRITE");
 
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
@@ -152,6 +154,19 @@ export function CourseDetail({ courseId }: { courseId: string }) {
       </div>
       <div className="max-w-5xl">
         <EnrollmentTable courseId={course.id} />
+      </div>
+
+      <div className="mb-2 mt-8 flex max-w-5xl items-center justify-between">
+        <h2 className="text-base font-semibold text-primary">Обучители</h2>
+        {canAssign && course.status !== "CANCELLED" && course.status !== "ARCHIVED" && (
+          <Link href={`/trainer-assignments/new?course_id=${course.id}`}
+            className="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
+            + Възложи обучител
+          </Link>
+        )}
+      </div>
+      <div className="max-w-5xl">
+        <AssignmentTable courseId={course.id} />
       </div>
     </>
   );

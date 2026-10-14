@@ -12,14 +12,17 @@ to COMPLETED, and every change is visible as an **audit event**.
 
 ## Steps
 
-| Step | Issue | Visible result | Iteration |
-|---|---|---|---|
-| 0 | #23 | Frontend ↔ backend connected (dev proxy, OpenAPI, typed TanStack Query client); dashboard shows backend status | 1 |
-| 1 | #36, #37 (+ #34) | Login/logout, user in the top bar; AuditEvent helper | 2 |
-| 2 | #18 | Courses: list + create | 2 |
-| 3 | #38 | Trainers: list + create + detail | 3 |
-| 4 | #39 | Assignment with statuses and allowed actions | 3 |
-| 5 | #40 | Insurance declaration, monthly table, confirm | 3 |
+| Step | Issue | Visible result | Iteration | Status |
+|---|---|---|---|---|
+| 0 | #23 | Frontend ↔ backend connected (dev proxy, OpenAPI, typed TanStack Query client); dashboard shows backend status | 1 | done |
+| 1 | #36, #37 (+ #34) | Login/logout, user in the top bar; AuditEvent helper | 2 | done |
+| 2 | #18 | Courses: list + create | 2 | done |
+| 3 | #38 | Trainers: list + create + detail | 3 | done (PR #51) |
+| 4 | #39 | Assignment with statuses and allowed actions | 3 | done (simplified contract, flow to COMPLETED + cancel) |
+| 5 | #40 | Insurance declaration, monthly table, confirm | 3 | next |
+
+Also built along the way (not in the original steps): Process A participants, enrollments and
+payment tracking (PRs #49, #50).
 
 Next goal after this plan: fee calculation preview and approval (#41), blocked on the
 accountant's verified worked examples (#14).

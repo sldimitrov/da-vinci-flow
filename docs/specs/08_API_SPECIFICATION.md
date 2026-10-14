@@ -277,6 +277,7 @@
 | POST       | /tax-instructions/{id}/confirm                   | COMPLIANCE_WRITE    | Req.       | 200         | Confirm instruction                          |
 | POST       | /trainer-assignments/{id}/activate               | ASSIGNMENT_WRITE    | Req.       | 200         | CONTRACTED→ACTIVE                            |
 | POST       | /trainer-assignments/{id}/complete               | ASSIGNMENT_WRITE    | Req.       | 200         | ACTIVE→COMPLETED                             |
+| POST       | /trainer-assignments/{id}/cancel                 | ASSIGNMENT_WRITE    | Req.       | 200         | DRAFT/CONTRACT_READY/CONTRACTED→CANCELLED; `reason` required (added 2026-10-14, spec 03 §7.3) |
 | POST       | /trainer-assignments/{id}/acceptances            | ASSIGNMENT_WRITE    | Req.       | 201         | Create DRAFT acceptance                      |
 | POST       | /acceptances/{id}/finalize                       | ASSIGNMENT_WRITE    | Req.       | 200/202     | Finalize + protocol; assignment→ACCEPTED     |
 | POST       | /trainer-assignments/{id}/calculations           | CALCULATION_RUN     | Req.       | 201         | Create DRAFT fee calculation                 |

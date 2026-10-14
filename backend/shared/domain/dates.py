@@ -8,4 +8,9 @@ from django.utils import timezone
 
 
 def business_today() -> datetime.date:
-    return timezone.now().astimezone(ZoneInfo(settings.BUSINESS_TIME_ZONE)).date()
+    return business_date(timezone.now())
+
+
+def business_date(moment: datetime.datetime) -> datetime.date:
+    """The company's calendar day of a stored (UTC) timestamp, e.g. for "signed on"."""
+    return moment.astimezone(ZoneInfo(settings.BUSINESS_TIME_ZONE)).date()
