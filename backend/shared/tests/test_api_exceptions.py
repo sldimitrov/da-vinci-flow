@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
 from django.test import TestCase, override_settings
 from django.urls import path
@@ -38,8 +39,17 @@ class BrokenView(APIView):
         raise RuntimeError('database password is hunter2')
 
 
+class ModelValidationView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        # What a service's full_clean() raises.
+        raise DjangoValidationError({'address': ['This field cannot be blank.']})
+
+
 urlpatterns = [
     path('validate', ValidateView.as_view()),
+    path('model-validation', ModelValidationView.as_view()),
     path('missing', MissingView.as_view()),
     path('broken', BrokenView.as_view()),
 ]
@@ -63,6 +73,11 @@ class ErrorFormatTests(TestCase):
         error = self.assert_error(response, 422, 'VALIDATION_FAILED')
         fields = {(e['field'], e['code']) for e in error['field_errors']}
         self.assertEqual(fields, {('name', 'max_length'), ('address.city', 'required')})
+
+    def test_django_validation_errors_are_422_too(self):
+        error = self.assert_error(self.client.post('/model-validation'), 422, 'VALIDATION_FAILED')
+
+        self.assertEqual([e['field'] for e in error['field_errors']], ['address'])
 
     def test_malformed_json_is_400(self):
         response = self.client.post('/validate', '{not json', content_type='application/json')

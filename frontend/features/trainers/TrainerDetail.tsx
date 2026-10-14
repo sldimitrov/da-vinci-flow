@@ -1,0 +1,71 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { PageHeader } from "@/components/shell/PageHeader";
+import { api } from "@/lib/api-client/client";
+import { apiError } from "@/lib/api-client/errors";
+import { formatDate } from "@/lib/formatting";
+
+import { TrainerForm, toTrainerBody } from "./TrainerForm";
+import { TrainerStatusBadge } from "./TrainerStatusBadge";
+
+export function TrainerDetail({ trainerId }: { trainerId: string }) {
+  const queryClient = useQueryClient();
+  const params = { params: { path: { trainer_id: trainerId } } };
+  const { data: trainer, error, isPending } = api.useQuery("get", "/api/v1/trainers/{trainer_id}", params);
+  const update = api.useMutation("patch", "/api/v1/trainers/{trainer_id}");
+  const [editing, setEditing] = useState(false);
+
+  if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
+  if (error || !trainer) {
+    return <p className="text-danger" role="alert">
+      {apiError(error)?.code === "NOT_FOUND" ? "Обучителят не е намерен." : "Обучителят не можа да се зареди."}
+    </p>;
+  }
+
+  const canUpdate = trainer.allowed_actions.includes("update");
+
+  return (
+    <>
+      <PageHeader
+        title={trainer.full_name}
+        breadcrumbs={["Обучители", trainer.code]}
+        actions={canUpdate && !editing && (
+          <button type="button" onClick={() => { update.reset(); setEditing(true); }}
+            className="rounded-md border border-primary px-4 py-2 font-medium text-primary hover:bg-primary-soft">
+            Редактирай
+          </button>
+        )}
+      />
+
+      {editing ? (
+        <TrainerForm
+          initial={trainer}
+          submitLabel="Запази" pendingLabel="Запазване…" fallbackError="Промените не можаха да бъдат запазени."
+          isPending={update.isPending} error={update.error} onCancel={() => setEditing(false)}
+          onSubmit={(values) => update.mutate({ ...params, body: toTrainerBody(values) }, {
+            onSuccess: (updated) => {
+              queryClient.setQueryData(["get", "/api/v1/trainers/{trainer_id}", params], updated);
+              queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/trainers"] });
+              setEditing(false);
+            },
+          })}
+        />
+      ) : (
+        <dl className="mb-6 grid max-w-3xl grid-cols-[12rem_1fr] gap-x-6 gap-y-3 rounded-lg border border-border bg-surface p-6 text-sm">
+          <dt className="text-muted">Код</dt><dd className="font-mono">{trainer.code}</dd>
+          <dt className="text-muted">Статус</dt><dd><TrainerStatusBadge status={trainer.status} /></dd>
+          <dt className="text-muted">Адрес</dt><dd className="whitespace-pre-line">{trainer.address}</dd>
+          <dt className="text-muted">Имейл</dt><dd>{trainer.email ?? "—"}</dd>
+          <dt className="text-muted">Телефон</dt><dd>{trainer.phone ?? "—"}</dd>
+          <dt className="text-muted">Създаден</dt><dd>{formatDate(trainer.created_at)}</dd>
+        </dl>
+      )}
+
+      <h2 className="mb-2 mt-8 text-base font-semibold text-primary">Възлагания</h2>
+      <p className="text-sm text-muted">Възлаганията към курсове идват в следващата стъпка.</p>
+    </>
+  );
+}

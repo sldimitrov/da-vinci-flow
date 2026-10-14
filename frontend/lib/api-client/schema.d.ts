@@ -420,6 +420,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trainers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainers_list"];
+        put?: never;
+        post: operations["trainers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainers/{trainer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["trainers_partial_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -711,6 +743,13 @@ export interface components {
             total: number;
             has_next: boolean;
         };
+        PaginatedTrainerListItemList: {
+            items: components["schemas"]["TrainerListItem"][];
+            page: number;
+            page_size: number;
+            total: number;
+            has_next: boolean;
+        };
         Participant: {
             /** Format: uuid */
             id: string;
@@ -741,6 +780,14 @@ export interface components {
          * @enum {string}
          */
         ParticipantStatusEnum: "ACTIVE" | "ARCHIVED";
+        PatchedTrainerUpdateRequest: {
+            first_name?: string;
+            middle_name?: string | null;
+            last_name?: string;
+            address?: string;
+            email?: (string) | null;
+            phone?: string | null;
+        };
         Payer: {
             /** Format: uuid */
             id: string;
@@ -802,6 +849,56 @@ export interface components {
         ReversePaymentRequest: {
             reason: string;
         };
+        TrainerCreateRequest: {
+            first_name: string;
+            middle_name?: string | null;
+            last_name: string;
+            address: string;
+            email?: (string) | null;
+            phone?: string | null;
+        };
+        TrainerDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            first_name: string;
+            middle_name: string | null;
+            last_name: string;
+            full_name: string;
+            address: string;
+            /** Format: email */
+            email: string | null;
+            phone: string | null;
+            status: components["schemas"]["TrainerStatusEnum"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            lock_version: number;
+            readonly allowed_actions: components["schemas"]["TrainerDetailAllowedActionsEnum"][];
+        };
+        /**
+         * @description * `update` - update
+         * @enum {string}
+         */
+        TrainerDetailAllowedActionsEnum: "update";
+        TrainerListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            full_name: string;
+            /** Format: email */
+            email: string | null;
+            phone: string | null;
+            status: components["schemas"]["TrainerStatusEnum"];
+        };
+        /**
+         * @description * `ACTIVE` - Active
+         *     * `INACTIVE` - Inactive
+         *     * `ARCHIVED` - Archived
+         * @enum {string}
+         */
+        TrainerStatusEnum: "ACTIVE" | "INACTIVE" | "ARCHIVED";
         /**
          * @description * `PERSON` - Person
          *     * `ORGANIZATION` - Organization
@@ -2221,6 +2318,221 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainers_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                q?: string;
+                /**
+                 * @description * `-code` - -code
+                 *     * `-created_at` - -created_at
+                 *     * `-last_name` - -last_name
+                 *     * `code` - code
+                 *     * `created_at` - created_at
+                 *     * `last_name` - last_name
+                 */
+                sort?: "-code" | "-created_at" | "-last_name" | "code" | "created_at" | "last_name";
+                /**
+                 * @description * `ACTIVE` - Active
+                 *     * `INACTIVE` - Inactive
+                 *     * `ARCHIVED` - Archived
+                 */
+                status?: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTrainerListItemList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainerCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerCreateRequest"];
+                "multipart/form-data": components["schemas"]["TrainerCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trainer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trainer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTrainerUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTrainerUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedTrainerUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

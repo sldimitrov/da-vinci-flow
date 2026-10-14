@@ -10,8 +10,10 @@ Clients branch on `code`, never on `message`.
 import logging
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
 from rest_framework import exceptions, status
+from rest_framework.fields import get_error_detail
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
@@ -82,8 +84,11 @@ def exception_handler(exc, context):
     if isinstance(exc, DomainError):
         return Response(error_body(exc.code, exc.message, details=exc.details), status=exc.http_status)
 
-    # Django's own Http404 / PermissionDenied become their DRF equivalents.
-    if isinstance(exc, Http404):
+    # Django's own Http404 / PermissionDenied / ValidationError (e.g. from a service's
+    # full_clean()) become their DRF equivalents (HackSoft styleguide, "Approach 1").
+    if isinstance(exc, DjangoValidationError):
+        exc = exceptions.ValidationError(get_error_detail(exc))
+    elif isinstance(exc, Http404):
         exc = exceptions.NotFound()
     elif isinstance(exc, DjangoPermissionDenied):
         exc = exceptions.PermissionDenied()

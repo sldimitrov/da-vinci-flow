@@ -90,8 +90,19 @@ class EnrollmentPaymentsConfirmApi(APIView):
 
 ### 4. URLs ([styleguide: Urls](https://github.com/HackSoftware/Django-Styleguide#urls))
 
-- One URL per API, named after the action. Group by entity in `<entity>_patterns` lists and `include()` them, so the URL tree reads like the API catalog in spec 08.
+- One URL per API, named after the action. Group by entity in `<entity>_patterns` lists, so the URL tree reads like the API catalog in spec 08.
 - Paths stay exactly as in spec 08 (`/api/v1/...`, no trailing slash, no undocumented aliases).
+- **Where we differ:** the styleguide gives every API its own URL (`/trainers/create/`); spec 08 uses REST paths where several operations share one URL. `shared.api.routing.method_router` keeps one class per operation and dispatches by HTTP method:
+
+  ```python
+  trainer_patterns = [
+      path('trainers', method_router(get=TrainerListApi, post=TrainerCreateApi), name='trainers'),
+      path('trainers/<uuid:trainer_id>', method_router(get=TrainerDetailApi, patch=TrainerUpdateApi),
+           name='trainer-detail'),
+  ]
+  ```
+
+- Nested serializers are all called `InputSerializer`/`OutputSerializer`, so give each one a unique OpenAPI component name with `class Meta: ref_name = 'TrainerDetail'`; otherwise drf-spectacular reports a name collision.
 
 ### 5. Models ([styleguide: Models](https://github.com/HackSoftware/Django-Styleguide#models))
 
@@ -149,6 +160,10 @@ class EnrollmentPaymentsConfirmApi(APIView):
 | URL name | `<entity>-<action>` | `enrollment-close` |
 | Test file | `test_<thing>.py` | `test_enrollment_close.py` |
 | Test class | `<Thing>Tests` | `EnrollmentCloseTests` |
+
+## Reference app
+
+`backend/trainers/` is the first app written to this guide: services, selectors, one API per operation with nested serializers, `method_router` URLs, `model_update`, and tests split into `tests/services`, `tests/selectors` and `tests/apis`. Copy its shape for new apps.
 
 ## Migrating existing code
 

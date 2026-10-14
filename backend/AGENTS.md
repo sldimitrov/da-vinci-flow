@@ -20,7 +20,9 @@ Never put business logic in views, serializers, `Model.save()`, managers, signal
 
 - **Services and selectors:** functions named `<entity>_<action>` (`enrollment_activate`, `course_list`), keyword-only arguments after `*`, full type hints, return model instances or dataclasses.
 - **APIs:** one `APIView` per operation, named `<Entity><Action>Api`, with nested `InputSerializer` / `OutputSerializer` / `FilterSerializer` (plain `Serializer`, explicit fields). Reuse serializers as little as possible. Complex payloads (`allowed_actions`, blockers, balances) come from a `<entity>_<view>_serialize` function, not from the view body.
-- **URLs:** one path per API, grouped as `<entity>_patterns`; paths exactly as in spec 08.
+- **URLs:** one path per API, grouped as `<entity>_patterns`; paths exactly as in spec 08. When operations share a path, route them with `shared.api.routing.method_router(get=..., post=...)`.
+- **OpenAPI names:** every nested serializer gets `class Meta: ref_name = '<Entity><Purpose>'` (e.g. `TrainerDetail`), or drf-spectacular reports a collision.
+- **Updates:** use `shared.services.model_update` for plain field changes; the service adds audit and `lock_version`.
 - **Errors:** raise `DomainError(code, message, details=..., http_status=...)`. The shared handler renders the spec 06 envelope. Do not invent other error shapes.
 - **Lists:** use the shared `StandardPagination` envelope (spec 08), not `LimitOffsetPagination`.
 - **Tests:** test services hardest (they hit the DB); API tests cover status codes, permissions and response shape only. New test files go under `tests/<layer>/test_<thing>.py` with classes named `<Thing>Tests`. Build data with the factory/helper functions in `tests/helpers.py` (factory_boy is not installed yet).
@@ -33,6 +35,10 @@ Never put business logic in views, serializers, `Model.save()`, managers, signal
 - `select_for_update()` for state transitions; with an outer `select_related`, lock only the main row: `select_for_update(of=('self',))`.
 - Money is `Decimal` / `DecimalField(max_digits=18, decimal_places=2)`.
 - Every constraint/index has an explicit `name=` (Django limits index names to 30 characters).
+
+## Reference
+
+`backend/trainers/` is the reference app for this style. Copy its shape.
 
 ## Existing code
 
