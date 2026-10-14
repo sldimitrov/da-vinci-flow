@@ -428,6 +428,8 @@ Concurrency-safe human-readable numbering (Course, Trainer, Assignment, Enrollme
 
 Master профил на обучител, scoped към Company.
 
+> **Proof of concept (2026-10-14, migration trainers 0001):** таблицата е създадена **без** `personal_id_*` и `payout_iban_*` колоните и без UNIQUE(company_id, personal_id_fingerprint), докато не се реши field-level encryption (ADR-0001 open decision 5, spec 09). Добавят се с отделна миграция преди първото реално използване; дотогава се въвеждат само синтетични данни.
+
 | **Колона**              | **SQL тип**      | **NULL?** | **Правило / значение**          |
 |-------------------------|------------------|-----------|---------------------------------|
 | id                      | uuid             | Не        | PK                              |

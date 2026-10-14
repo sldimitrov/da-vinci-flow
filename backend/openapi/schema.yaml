@@ -1328,6 +1328,221 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/trainers:
+    get:
+      operationId: trainers_list
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - -code
+          - -created_at
+          - -last_name
+          - code
+          - created_at
+          - last_name
+          type: string
+          minLength: 1
+        description: |-
+          * `-code` - -code
+          * `-created_at` - -created_at
+          * `-last_name` - -last_name
+          * `code` - code
+          * `created_at` - created_at
+          * `last_name` - last_name
+      - in: query
+        name: status
+        schema:
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+          type: string
+          minLength: 1
+        description: |-
+          * `ACTIVE` - Active
+          * `INACTIVE` - Inactive
+          * `ARCHIVED` - Archived
+      tags:
+      - trainers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTrainerListItemList'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: trainers_create
+      tags:
+      - trainers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerDetail'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainers/{trainer_id}:
+    get:
+      operationId: trainers_retrieve
+      parameters:
+      - in: path
+        name: trainer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: trainers_partial_update
+      parameters:
+      - in: path
+        name: trainer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTrainerUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTrainerUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTrainerUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
 components:
   schemas:
     ConfirmPaymentsRequest:
@@ -2007,6 +2222,27 @@ components:
           type: integer
         has_next:
           type: boolean
+    PaginatedTrainerListItemList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - has_next
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrainerListItem'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        has_next:
+          type: boolean
     Participant:
       type: object
       properties:
@@ -2086,6 +2322,35 @@ components:
       description: |-
         * `ACTIVE` - Active
         * `ARCHIVED` - Archived
+    PatchedTrainerUpdateRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        middle_name:
+          type: string
+          nullable: true
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          nullable: true
+          maxLength: 32
     Payer:
       type: object
       properties:
@@ -2228,6 +2493,137 @@ components:
           maxLength: 1000
       required:
       - reason
+    TrainerCreateRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        middle_name:
+          type: string
+          nullable: true
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          nullable: true
+          maxLength: 32
+      required:
+      - address
+      - first_name
+      - last_name
+    TrainerDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        first_name:
+          type: string
+        middle_name:
+          type: string
+          nullable: true
+        last_name:
+          type: string
+        full_name:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/TrainerStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        lock_version:
+          type: integer
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrainerDetailAllowedActionsEnum'
+          readOnly: true
+      required:
+      - address
+      - allowed_actions
+      - code
+      - created_at
+      - email
+      - first_name
+      - full_name
+      - id
+      - last_name
+      - lock_version
+      - middle_name
+      - phone
+      - status
+      - updated_at
+    TrainerDetailAllowedActionsEnum:
+      enum:
+      - update
+      type: string
+      description: '* `update` - update'
+    TrainerListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/TrainerStatusEnum'
+      required:
+      - code
+      - email
+      - full_name
+      - id
+      - phone
+      - status
+    TrainerStatusEnum:
+      enum:
+      - ACTIVE
+      - INACTIVE
+      - ARCHIVED
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `INACTIVE` - Inactive
+        * `ARCHIVED` - Archived
     TypeEnum:
       enum:
       - PERSON

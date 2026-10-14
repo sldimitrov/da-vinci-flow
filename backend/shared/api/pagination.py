@@ -6,6 +6,7 @@
 """
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
 
 
 class StandardPagination(PageNumberPagination):
@@ -34,3 +35,11 @@ class StandardPagination(PageNumberPagination):
                 'has_next': {'type': 'boolean'},
             },
         }
+
+
+def get_paginated_response(*, serializer_class: type[BaseSerializer], queryset, request, view,
+                           pagination_class=StandardPagination) -> Response:
+    """One page of `queryset` in the standard envelope (HackSoft styleguide, List APIs)."""
+    paginator = pagination_class()
+    page = paginator.paginate_queryset(queryset, request, view=view)
+    return paginator.get_paginated_response(serializer_class(page, many=True).data)

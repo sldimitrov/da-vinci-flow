@@ -12,6 +12,7 @@ urlpatterns = [
     path('api/v1/', include('core.api.urls')),
     path('api/v1/', include('courses.api.urls')),
     path('api/v1/', include('participants.api.urls')),
+    path('api/v1/', include('trainers.api.urls')),
 ]
 
 # Local development only (ADR-0001 decision 9).
