@@ -12,6 +12,7 @@ import type { components } from "@/lib/api-client/schema";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
 import { EnrollmentStatusBadge } from "./EnrollmentStatusBadge";
+import { PaymentsPanel } from "./PaymentsPanel";
 import { BLOCKER_LABELS } from "./status";
 
 type Enrollment = components["schemas"]["EnrollmentDetail"];
@@ -47,8 +48,9 @@ function Workspace({ enrollment, queryParams }: { enrollment: Enrollment; queryP
   const setPrice = api.useMutation("post", "/api/v1/enrollments/{enrollment_id}/price");
   const setPlan = api.useMutation("post", "/api/v1/enrollments/{enrollment_id}/payment-plan");
   const activate = api.useMutation("post", "/api/v1/enrollments/{enrollment_id}/activate");
+  const close = api.useMutation("post", "/api/v1/enrollments/{enrollment_id}/close");
   const path = { enrollment_id: enrollment.id };
-  const busy = setPrice.isPending || setPlan.isPending || activate.isPending;
+  const busy = setPrice.isPending || setPlan.isPending || activate.isPending || close.isPending;
 
   function saved(updated: Enrollment) {
     queryClient.setQueryData(["get", "/api/v1/enrollments/{enrollment_id}", queryParams], updated);
@@ -92,20 +94,38 @@ function Workspace({ enrollment, queryParams }: { enrollment: Enrollment; queryP
     }
   }
 
+  async function doClose() {
+    setMessage(null);
+    try {
+      saved(await close.mutateAsync({ params: { path } }));
+    } catch (failure) {
+      failed(failure, "Записването не можа да бъде финализирано.");
+    }
+  }
+
   const priceErrors = fieldErrors(setPrice.error);
   const canActivate = enrollment.allowed_actions.includes("activate");
+  const canClose = enrollment.allowed_actions.includes("close");
 
   return (
     <>
       <PageHeader
         title={enrollment.participant.full_name}
         breadcrumbs={["Записвания", enrollment.code]}
-        actions={canActivate && (
-          <button type="button" onClick={doActivate} disabled={busy}
-            className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
-            {activate.isPending ? "Активиране…" : "Активирай записването"}
-          </button>
-        )}
+        actions={<>
+          {canActivate && (
+            <button type="button" onClick={doActivate} disabled={busy}
+              className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+              {activate.isPending ? "Активиране…" : "Активирай записването"}
+            </button>
+          )}
+          {canClose && (
+            <button type="button" onClick={doClose} disabled={busy}
+              className="rounded-md bg-success px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-60">
+              {close.isPending ? "Финализиране…" : "Финализирай записването"}
+            </button>
+          )}
+        </>}
       />
 
       <dl className="mb-6 grid max-w-3xl grid-cols-[12rem_1fr] gap-x-6 gap-y-3 rounded-lg border border-border bg-surface p-6 text-sm">
@@ -165,7 +185,9 @@ function Workspace({ enrollment, queryParams }: { enrollment: Enrollment; queryP
         </fieldset>
       </section>
 
-      {plan && (
+      {!draft && plan && <PaymentsPanel enrollment={enrollment} onSaved={saved} onFailed={failed} />}
+
+      {draft && plan && (
         <InstallmentsEditor rows={rows} setRows={setRows} editable={draft && !busy} currency={enrollment.currency}
           agreedPrice={enrollment.agreed_price} oneTime={option === "ONE_TIME"} onSave={saveInstallments}
           saving={setPlan.isPending} />

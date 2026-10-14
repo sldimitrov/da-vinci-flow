@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from core.rbac import Perm
 from core.selectors.rbac import get_permission_codes
 from participants.api.serializers import (
+    ConfirmPaymentsSerializer,
     EnrollmentCreateSerializer,
     EnrollmentDetailSerializer,
     EnrollmentPaymentPlanSerializer,
@@ -18,11 +19,20 @@ from participants.api.serializers import (
     ParticipantSerializer,
     PayerCreateSerializer,
     PayerSerializer,
+    ReversePaymentSerializer,
 )
 from participants.domain.choices import EnrollmentStatus, ParticipantStatus
-from participants.selectors.enrollments import blockers_for, get_enrollment, get_plan, list_enrollments
+from participants.domain.payments import InstallmentState, close_blockers
+from participants.selectors.enrollments import (
+    blockers_for,
+    get_enrollment,
+    get_payments,
+    get_plan,
+    list_enrollments,
+)
 from participants.selectors.participants import get_participant, get_payer, list_participants, list_payers
 from participants.services import enrollments as enrollment_service
+from participants.services import payments as payment_service
 from participants.services.participants import create_participant, create_payer
 from shared.api.pagination import StandardPagination
 from shared.api.permissions import Requires
@@ -112,34 +122,52 @@ class PayerDetailView(ReadWriteView):
 
 def enrollment_detail(enrollment, user):
     plan = get_plan(enrollment)
+    payments = get_payments(enrollment)
     blockers = blockers_for(enrollment)
-    can_write = Perm.PARTICIPANT_WRITE in get_permission_codes(user)
+    codes = get_permission_codes(user)
     actions = []
-    if can_write and enrollment.status == EnrollmentStatus.DRAFT:
+    if Perm.PARTICIPANT_WRITE in codes and enrollment.status == EnrollmentStatus.DRAFT:
         actions.append('set_price')
         if enrollment.agreed_price is not None:
             actions.append('set_payment_plan')
         if not blockers:
             actions.append('activate')
+    if enrollment.status == EnrollmentStatus.ACTIVE:
+        states = {s.state for s in payments.installments}
+        if Perm.PAYMENT_ALLOCATE in codes and states - {InstallmentState.PAID}:
+            actions.append('confirm_payment')
+        if Perm.PAYMENT_ALLOCATE in codes and InstallmentState.PAID in states:
+            actions.append('reverse_payment')
+        if Perm.PARTICIPANT_WRITE in codes and payments.fully_paid:
+            actions.append('close')
     return EnrollmentDetailSerializer({
-        **_enrollment_row(enrollment),
+        **_enrollment_row(enrollment, payments),
         'list_price_snapshot': enrollment.list_price_snapshot,
         'discount_amount': enrollment.discount_amount,
         'invoice_requested': enrollment.invoice_requested,
         'payment_plan': None if plan is None else {
             'plan_type': plan.plan_type, 'total_amount': plan.total_amount, 'currency': plan.currency,
-            'installments': list(plan.installments.all()),
+            'installments': [
+                {'sequence_no': s.installment.sequence_no, 'due_date': s.installment.due_date,
+                 'amount': s.installment.amount, 'description': None, 'state': s.state,
+                 'paid_on': s.paid_on, 'allocation_id': s.allocation_id}
+                for s in payments.installments
+            ],
         },
         'allowed_actions': actions,
         'activation_blockers': blockers,
+        'close_blockers': close_blockers(enrollment.status, payments),
     }).data
 
 
-def _enrollment_row(enrollment):
+def _enrollment_row(enrollment, payments=None):
+    payments = payments or get_payments(enrollment)
     return {
         'id': enrollment.id, 'code': enrollment.code, 'course': enrollment.course,
         'participant': enrollment.participant, 'payer_mode': enrollment.payer_mode, 'payer': enrollment.payer,
         'agreed_price': enrollment.agreed_price, 'currency': enrollment.currency, 'status': enrollment.status,
+        'paid': payments.paid, 'outstanding': payments.outstanding, 'overdue': payments.overdue,
+        'payment_status': payments.status,
     }
 
 
@@ -204,3 +232,45 @@ class EnrollmentActivateView(ReadWriteView):
     def post(self, request, enrollment_id):
         enrollment = enrollment_service.activate(user=request.user, enrollment_id=enrollment_id)
         return Response(enrollment_detail(enrollment, request.user))
+
+
+# ---------------------------------------------------------------- payments (MVP: confirmed by hand)
+
+class EnrollmentPaymentsView(APIView):
+    permission_classes = [Requires(Perm.PAYMENT_ALLOCATE)]
+
+    @extend_schema(operation_id='enrollments_confirm_payments', tags=['enrollments'],
+                   request=ConfirmPaymentsSerializer, responses={201: EnrollmentDetailSerializer, **DETAIL_ERRORS})
+    def post(self, request, enrollment_id):
+        data = ConfirmPaymentsSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        enrollment = payment_service.confirm_payments(
+            user=request.user, enrollment_id=enrollment_id, sequence_numbers=data.validated_data['installments'],
+            received_on=data.validated_data.get('received_on'),
+        )
+        return Response(enrollment_detail(get_enrollment(request.user, enrollment.id), request.user),
+                        status=status.HTTP_201_CREATED)
+
+
+class PaymentAllocationReverseView(APIView):
+    permission_classes = [Requires(Perm.PAYMENT_ALLOCATE)]
+
+    @extend_schema(operation_id='payment_allocations_reverse', tags=['enrollments'],
+                   request=ReversePaymentSerializer, responses={201: EnrollmentDetailSerializer, **DETAIL_ERRORS})
+    def post(self, request, allocation_id):
+        data = ReversePaymentSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        enrollment = payment_service.reverse_payment(user=request.user, allocation_id=allocation_id,
+                                                     reason=data.validated_data['reason'])
+        return Response(enrollment_detail(get_enrollment(request.user, enrollment.id), request.user),
+                        status=status.HTTP_201_CREATED)
+
+
+class EnrollmentCloseView(APIView):
+    permission_classes = [Requires(Perm.PARTICIPANT_WRITE)]
+
+    @extend_schema(operation_id='enrollments_close', tags=['enrollments'], request=None,
+                   responses={200: EnrollmentDetailSerializer, **DETAIL_ERRORS})
+    def post(self, request, enrollment_id):
+        enrollment = payment_service.close_enrollment(user=request.user, enrollment_id=enrollment_id)
+        return Response(enrollment_detail(get_enrollment(request.user, enrollment.id), request.user))

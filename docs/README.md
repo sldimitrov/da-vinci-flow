@@ -23,6 +23,7 @@ For repository-wide working rules, read the root `AGENTS.md` first.
 | `docs/specs/` | Specifications 01–19 (Bulgarian) and their images in `specs/assets/` | Yes, the **single source of truth** |
 | `docs/adr/` | Architecture decision records | New ADRs are added; accepted ones are not rewritten |
 | `docs/exec-plans/` | Milestone execution plans (`active/`, `completed/`) | Yes |
+| `docs/guides/` | How we write code: conventions and style guides | Yes |
 | `docs/reference/` | Business reference material, e.g. the course checklist | Yes |
 | `docs/archive/word-v0.1/` | Original Word files of specs 01–19 and the checklist | **No.** Frozen snapshot; see its README |
 
@@ -114,6 +115,16 @@ Decisions that change a specification baseline are recorded under `docs/adr/`. W
 | ID | Document | Purpose |
 |---|---|---|
 | ADR-0001 | `docs/adr/0001-django-backend-stack.md` | Django + DRF replaces FastAPI + SQLAlchemy + Alembic; `backend/` and `frontend/` replace `apps/api` and `apps/web` |
+
+---
+
+## Coding guides
+
+Guides describe how code is written. They never change behavior defined by the specifications or ADRs.
+
+| Guide | Purpose |
+|---|---|
+| `docs/guides/django-styleguide.md` | Backend style based on the HackSoft Django Styleguide: what we adopt, naming, layers, tests and our deliberate deviations. Short agent version: `backend/AGENTS.md` |
 
 ---
 

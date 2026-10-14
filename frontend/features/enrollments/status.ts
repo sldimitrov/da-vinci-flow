@@ -25,3 +25,24 @@ export const BLOCKER_LABELS: Record<string, string> = {
   PARTICIPANT_NOT_ACTIVE: "Курсистът е архивиран.",
   NOT_DRAFT: "Записването вече е активирано.",
 };
+
+export type InstallmentState = components["schemas"]["InstallmentStateEnum"];
+export type PaymentStatus = components["schemas"]["PaymentStatusEnum"];
+
+export const INSTALLMENT_STATE_LABELS: Record<InstallmentState, string> = {
+  PAID: "Платена",
+  DUE: "Предстои",
+  OVERDUE: "Просрочена",
+};
+
+export const INSTALLMENT_STATE_TONES: Record<InstallmentState, string> = {
+  PAID: "border-success/30 bg-success/5 text-success",
+  DUE: "border-border bg-canvas text-neutral",
+  OVERDUE: "border-danger/30 bg-danger/5 text-danger",
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  UNPAID: "Неплатено",
+  PARTIAL: "Частично платено",
+  PAID: "Платено изцяло",
+};

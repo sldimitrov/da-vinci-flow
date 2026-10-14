@@ -737,6 +737,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/enrollments/{enrollment_id}/close:
+    post:
+      operationId: enrollments_close
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/enrollments/{enrollment_id}/payment-plan:
     post:
       operationId: enrollments_set_payment_plan
@@ -761,6 +812,69 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/EnrollmentPaymentPlanRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/enrollments/{enrollment_id}/payments:
+    post:
+      operationId: enrollments_confirm_payments
+      parameters:
+      - in: path
+        name: enrollment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentsRequest'
         required: true
       security:
       - cookieAuth: []
@@ -1151,8 +1265,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/payment-allocations/{allocation_id}/reverse:
+    post:
+      operationId: payment_allocations_reverse
+      parameters:
+      - in: path
+        name: allocation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - enrollments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReversePaymentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReversePaymentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReversePaymentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
 components:
   schemas:
+    ConfirmPaymentsRequest:
+      type: object
+      properties:
+        installments:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          minItems: 1
+        received_on:
+          type: string
+          format: date
+      required:
+      - installments
     Course:
       type: object
       description: A course in lists.
@@ -1362,15 +1553,33 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/EnrollmentStatusEnum'
+        paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        outstanding:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        overdue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
       required:
       - agreed_price
       - code
       - course
       - currency
       - id
+      - outstanding
+      - overdue
+      - paid
       - participant
       - payer
       - payer_mode
+      - payment_status
       - status
     EnrollmentCreateRequest:
       type: object
@@ -1423,6 +1632,20 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/EnrollmentStatusEnum'
+        paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        outstanding:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        overdue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
         list_price:
           type: string
           format: decimal
@@ -1446,10 +1669,15 @@ components:
           type: array
           items:
             type: string
+        close_blockers:
+          type: array
+          items:
+            type: string
       required:
       - activation_blockers
       - agreed_price
       - allowed_actions
+      - close_blockers
       - code
       - course
       - currency
@@ -1457,21 +1685,31 @@ components:
       - id
       - invoice_requested
       - list_price
+      - outstanding
+      - overdue
+      - paid
       - participant
       - payer
       - payer_mode
       - payment_plan
+      - payment_status
       - status
     EnrollmentDetailAllowedActionsEnum:
       enum:
       - set_price
       - set_payment_plan
       - activate
+      - confirm_payment
+      - reverse_payment
+      - close
       type: string
       description: |-
         * `set_price` - set_price
         * `set_payment_plan` - set_payment_plan
         * `activate` - activate
+        * `confirm_payment` - confirm_payment
+        * `reverse_payment` - reverse_payment
+        * `close` - close
     EnrollmentPaymentPlanRequest:
       type: object
       properties:
@@ -1573,11 +1811,24 @@ components:
         description:
           type: string
           nullable: true
+        state:
+          $ref: '#/components/schemas/InstallmentStateEnum'
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        allocation_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
+      - allocation_id
       - amount
       - description
       - due_date
+      - paid_on
       - sequence_no
+      - state
     InstallmentInputRequest:
       type: object
       properties:
@@ -1595,6 +1846,16 @@ components:
       required:
       - amount
       - due_date
+    InstallmentStateEnum:
+      enum:
+      - PAID
+      - DUE
+      - OVERDUE
+      type: string
+      description: |-
+        * `PAID` - PAID
+        * `DUE` - DUE
+        * `OVERDUE` - OVERDUE
     LiveResponse:
       type: object
       properties:
@@ -1918,6 +2179,16 @@ components:
       - installments
       - plan_type
       - total_amount
+    PaymentStatusEnum:
+      enum:
+      - UNPAID
+      - PARTIAL
+      - PAID
+      type: string
+      description: |-
+        * `UNPAID` - UNPAID
+        * `PARTIAL` - PARTIAL
+        * `PAID` - PAID
     PlanTypeEnum:
       enum:
       - ONE_TIME
@@ -1948,6 +2219,15 @@ components:
       required:
       - checks
       - status
+    ReversePaymentRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
     TypeEnum:
       enum:
       - PERSON
