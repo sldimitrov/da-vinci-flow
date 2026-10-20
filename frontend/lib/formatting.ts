@@ -3,10 +3,19 @@
  * calculations; the backend owns all business arithmetic.
  */
 
-/** "2026-11-02" → "02.11.2026". Parses the parts directly, so no time zone can shift the day. */
+/**
+ * "2026-11-02" → "02.11.2026". A plain date is split directly, so no time zone can shift the day.
+ * A timestamp ("2026-10-13T21:00:00Z") is a moment in UTC: it is shown as the local calendar day.
+ * Prefer a date field from the API (e.g. signed_on) when the business day matters.
+ */
 export function formatDate(isoDate: string | null | undefined): string {
   if (!isoDate) return "—";
-  const [year, month, day] = isoDate.slice(0, 10).split("-");
+  if (isoDate.length > 10) {
+    const moment = new Date(isoDate);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(moment.getDate())}.${pad(moment.getMonth() + 1)}.${moment.getFullYear()}`;
+  }
+  const [year, month, day] = isoDate.split("-");
   return `${day}.${month}.${year}`;
 }
 

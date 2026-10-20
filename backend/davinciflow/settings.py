@@ -168,6 +168,8 @@ SPECTACULAR_SETTINGS = {
         'ParticipantStatusEnum': 'participants.domain.choices.ParticipantStatus',
         'EnrollmentStatusEnum': 'participants.domain.choices.EnrollmentStatus',
         'TrainerStatusEnum': 'trainers.domain.choices.TrainerStatus',
+        'TrainerAssignmentStatusEnum': 'trainers.domain.choices.AssignmentStatus',
+        'TrainerContractStatusEnum': 'trainers.domain.choices.ContractStatus',
         'InstallmentStateEnum': ['PAID', 'DUE', 'OVERDUE'],
         'HealthStatusEnum': ['ok'],
     },

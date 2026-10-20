@@ -1,11 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
+import { AssignmentTable } from "@/features/assignments/AssignmentTable";
 import { api } from "@/lib/api-client/client";
 import { apiError } from "@/lib/api-client/errors";
+import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/formatting";
 
 import { TrainerForm, toTrainerBody } from "./TrainerForm";
@@ -17,6 +20,7 @@ export function TrainerDetail({ trainerId }: { trainerId: string }) {
   const { data: trainer, error, isPending } = api.useQuery("get", "/api/v1/trainers/{trainer_id}", params);
   const update = api.useMutation("patch", "/api/v1/trainers/{trainer_id}");
   const [editing, setEditing] = useState(false);
+  const canAssign = useHasPermission("ASSIGNMENT_WRITE");
 
   if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
   if (error || !trainer) {
@@ -64,8 +68,18 @@ export function TrainerDetail({ trainerId }: { trainerId: string }) {
         </dl>
       )}
 
-      <h2 className="mb-2 mt-8 text-base font-semibold text-primary">Възлагания</h2>
-      <p className="text-sm text-muted">Възлаганията към курсове идват в следващата стъпка.</p>
+      <div className="mb-2 mt-8 flex max-w-5xl items-center justify-between">
+        <h2 className="text-base font-semibold text-primary">Възлагания</h2>
+        {canAssign && trainer.status === "ACTIVE" && (
+          <Link href={`/trainer-assignments/new?trainer_id=${trainer.id}`}
+            className="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
+            + Ново възлагане
+          </Link>
+        )}
+      </div>
+      <div className="max-w-5xl">
+        <AssignmentTable trainerId={trainer.id} />
+      </div>
     </>
   );
 }
