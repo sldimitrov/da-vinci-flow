@@ -24,6 +24,7 @@ For repository-wide working rules, read the root `AGENTS.md` first.
 | `docs/adr/` | Architecture decision records | New ADRs are added; accepted ones are not rewritten |
 | `docs/exec-plans/` | Milestone execution plans (`active/`, `completed/`) | Yes |
 | `docs/guides/` | How we write code: conventions and style guides | Yes |
+| `docs/documents/` | Blank document forms the system must produce (contract, declarations, НАП forms), mapped to process steps in its README | **No** for the forms (reference copies); README yes |
 | `docs/reference/` | Business reference material, e.g. the course checklist | Yes |
 | `docs/archive/word-v0.1/` | Original Word files of specs 01–19 and the checklist | **No.** Frozen snapshot; see its README |
 

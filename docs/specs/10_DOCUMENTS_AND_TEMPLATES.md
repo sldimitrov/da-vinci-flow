@@ -350,6 +350,8 @@ Display filename може да е човекочетим, но се генери
 | POST /templates/{id}/activate | Static+fixture validation; retire previous according to policy.                     |
 | POST /document-evidence       | Upload/link signed copy or external receipt; if schema delta adopted.               |
 
+> **Proof of concept (2026-10-20):** `GET /contracts/{id}/document` рендерира договора (docs/documents/01) с docxtpl (sandboxed Jinja, strict undefined, escaping) от `backend/documents/docx_templates/trainer_contract_v1.docx` при всяка заявка — без GeneratedDocument, без PDF и без съхранение. Попълват се само полетата, които системата пази; ЕГН, IBAN, банка, представляващ, място, формат и обем остават празните редове на образеца.
+
 API names трябва да се хармонизират с 08; ако 08 няма общ /documents command set, тези endpoints се добавят в следваща minor revision без промяна на Process A/B business endpoints.
 
 # **16. Security & privacy controls**

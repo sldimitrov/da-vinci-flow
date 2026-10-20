@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { useMe } from "@/lib/auth/use-me";
 
 /**
@@ -22,7 +23,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (data) return <>{children}</>;
   if (isPending || signedOut) {
-    return <p className="p-6 text-muted" role="status">Зареждане…</p>;
+    return <Loading page />;
   }
   return (
     <p className="p-6 text-danger" role="alert">

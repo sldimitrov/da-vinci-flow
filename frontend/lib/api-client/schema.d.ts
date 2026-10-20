@@ -52,6 +52,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contracts/{contract_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The contract filled in from the data, as DOCX (proof of concept: generated on request, not stored).
+         *
+         *     Spec 10 later adds stored, versioned GeneratedDocuments and PDF; this is the preview step.
+         */
+        get: operations["contracts_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts/{contract_id}/sign": {
         parameters: {
             query?: never;
@@ -342,6 +363,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["health_ready"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home/action-queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["home_action_queues"];
         put?: never;
         post?: never;
         delete?: never;
@@ -672,6 +709,27 @@ export interface components {
          * @enum {string}
          */
         CourseStatusEnum: "DRAFT" | "OPEN" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
+        DashboardAssignmentQueues: {
+            contract_to_sign_count: number;
+            to_activate_count: number;
+            to_complete_count: number;
+            active_count: number;
+        };
+        DashboardCourseQueues: {
+            open_count: number;
+            active_count: number;
+        };
+        DashboardEnrollmentQueues: {
+            overdue_count: number;
+            overdue_amounts: components["schemas"]["DashboardMoney"][];
+            draft_count: number;
+            active_count: number;
+        };
+        DashboardMoney: {
+            currency: string;
+            /** Format: decimal */
+            amount: string;
+        };
         /** @description An enrollment in lists. */
         Enrollment: {
             /** Format: uuid */
@@ -790,6 +848,13 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok";
+        HomeActionQueues: {
+            /** Format: date */
+            as_of: string;
+            enrollments: components["schemas"]["DashboardEnrollmentQueues"] | null;
+            assignments: components["schemas"]["DashboardAssignmentQueues"] | null;
+            courses: components["schemas"]["DashboardCourseQueues"] | null;
+        };
         Installment: {
             sequence_no: number;
             /** Format: date */
@@ -1250,6 +1315,51 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contracts_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1802,9 +1912,14 @@ export interface operations {
         parameters: {
             query?: {
                 course_id?: string;
+                /** @description Only enrollments with (true) or without (false) overdue installments */
+                overdue?: boolean;
                 page?: number;
                 page_size?: number;
                 participant_id?: string;
+                payment_status?: "PAID" | "PARTIAL" | "UNPAID";
+                /** @description Enrollment code, participant name/code, course code/name */
+                q?: string;
                 status?: "ACTIVE" | "CANCELLED" | "CLOSED" | "DRAFT";
             };
             header?: never;
@@ -1830,6 +1945,14 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2309,6 +2432,33 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    home_action_queues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeActionQueues"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

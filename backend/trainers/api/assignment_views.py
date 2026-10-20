@@ -5,6 +5,7 @@ the whole page (status, contract, allowed_actions) from one response.
 """
 import datetime
 
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import serializers, status
@@ -14,6 +15,7 @@ from rest_framework.views import APIView
 
 from core.rbac import Perm
 from core.selectors.rbac import get_permission_codes
+from documents.services.render import DOCX_MIME, docx_render
 from shared.api.pagination import StandardPagination, get_paginated_response
 from shared.api.permissions import Requires
 from shared.api.serializers import ErrorResponseSerializer
@@ -25,6 +27,12 @@ from trainers.selectors.assignments import (
     assignment_facts,
     assignment_get,
     assignment_list,
+)
+from trainers.selectors.contract_document import (
+    TEMPLATE_NAME,
+    contract_document_context,
+    contract_document_filename,
+    contract_get,
 )
 from trainers.services.assignments import (
     assignment_activate,
@@ -258,6 +266,26 @@ class TrainerAssignmentCancelApi(APIView):
         serializer.is_valid(raise_exception=True)
         assignment_cancel(user=request.user, assignment_id=assignment_id, **serializer.validated_data)
         return _workspace(request, assignment_id, status.HTTP_200_OK)
+
+
+class ContractDocumentApi(APIView):
+    """The contract filled in from the data, as DOCX (proof of concept: generated on request, not stored).
+
+    Spec 10 later adds stored, versioned GeneratedDocuments and PDF; this is the preview step.
+    """
+
+    permission_classes = [Requires(Perm.TRAINER_READ)]
+
+    @extend_schema(operation_id='contracts_document', tags=TAGS,
+                   responses={(200, DOCX_MIME): OpenApiTypes.BINARY, 404: ErrorResponseSerializer, **ERRORS})
+    def get(self, request, contract_id):
+        contract = contract_get(user=request.user, contract_id=contract_id)
+        if contract is None:
+            raise NotFound()
+        content = docx_render(template_name=TEMPLATE_NAME, context=contract_document_context(contract=contract))
+        response = HttpResponse(content, content_type=DOCX_MIME)
+        response['Content-Disposition'] = f'attachment; filename="{contract_document_filename(contract=contract)}"'
+        return response
 
 
 def assignment_detail_data(assignment, *, user) -> dict:

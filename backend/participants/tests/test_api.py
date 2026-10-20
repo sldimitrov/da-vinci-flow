@@ -163,3 +163,34 @@ class PaymentApiTests(TestCase):
                                                             'received_on': '2026-10-01'}).status_code, 201)
         self.assertNotIn('close', self.client.get(self.url).json()['allowed_actions'])
         self.assertEqual(self.post(f'{self.url}/close').status_code, 403)
+
+
+class EnrollmentListFilterTests(TestCase):
+    """The Записвания list: search and the derived payment filters."""
+
+    def setUp(self):
+        self.admin = make_admin()
+        self.client.force_login(self.admin)
+        course = make_open_course(self.admin)
+        self.codes = {}
+        for first_name in ('Иван', 'Мария'):
+            created = self.client.post('/api/v1/enrollments', {
+                'course_id': str(course.id),
+                'participant_id': str(make_participant(self.admin, first_name=first_name).id),
+            }, content_type='application/json').json()
+            self.codes[first_name] = created['code']
+
+    def codes_for(self, **query):
+        response = self.client.get('/api/v1/enrollments', query)
+        self.assertEqual(response.status_code, 200)
+        return {e['code'] for e in response.json()['items']}
+
+    def test_search_by_participant_name(self):
+        self.assertEqual(self.codes_for(q='мария'), {self.codes['Мария']})
+
+    def test_derived_payment_filters(self):
+        # Drafts have no plan yet: unpaid and not overdue.
+        self.assertEqual(self.codes_for(payment_status='UNPAID'), set(self.codes.values()))
+        self.assertEqual(self.codes_for(overdue='true'), set())
+        self.assertEqual(self.codes_for(overdue='false'), set(self.codes.values()))
+        self.assertEqual(self.client.get('/api/v1/enrollments', {'payment_status': 'X'}).status_code, 422)

@@ -75,6 +75,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/contracts/{contract_id}/document:
+    get:
+      operationId: contracts_document
+      description: |-
+        The contract filled in from the data, as DOCX (proof of concept: generated on request, not stored).
+
+        Spec 10 later adds stored, versioned GeneratedDocuments and PDF; this is the preview step.
+      parameters:
+      - in: path
+        name: contract_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/contracts/{contract_id}/sign:
     post:
       operationId: contracts_sign
@@ -607,6 +651,11 @@ paths:
           type: string
           format: uuid
       - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: Only enrollments with (true) or without (false) overdue installments
+      - in: query
         name: page
         schema:
           type: integer
@@ -619,6 +668,19 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+          enum:
+          - PAID
+          - PARTIAL
+          - UNPAID
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Enrollment code, participant name/code, course code/name
       - in: query
         name: status
         schema:
@@ -638,6 +700,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedEnrollmentList'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -1066,6 +1134,26 @@ paths:
                 $ref: '#/components/schemas/ReadyResponse'
           description: ''
         '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/home/action-queues:
+    get:
+      operationId: home_action_queues
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeActionQueues'
+          description: ''
+        '401':
           content:
             application/json:
               schema:
@@ -2248,6 +2336,62 @@ components:
         * `COMPLETED` - Completed
         * `CANCELLED` - Cancelled
         * `ARCHIVED` - Archived
+    DashboardAssignmentQueues:
+      type: object
+      properties:
+        contract_to_sign_count:
+          type: integer
+        to_activate_count:
+          type: integer
+        to_complete_count:
+          type: integer
+        active_count:
+          type: integer
+      required:
+      - active_count
+      - contract_to_sign_count
+      - to_activate_count
+      - to_complete_count
+    DashboardCourseQueues:
+      type: object
+      properties:
+        open_count:
+          type: integer
+        active_count:
+          type: integer
+      required:
+      - active_count
+      - open_count
+    DashboardEnrollmentQueues:
+      type: object
+      properties:
+        overdue_count:
+          type: integer
+        overdue_amounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardMoney'
+        draft_count:
+          type: integer
+        active_count:
+          type: integer
+      required:
+      - active_count
+      - draft_count
+      - overdue_amounts
+      - overdue_count
+    DashboardMoney:
+      type: object
+      properties:
+        currency:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - currency
     Enrollment:
       type: object
       description: An enrollment in lists.
@@ -2519,6 +2663,29 @@ components:
       - ok
       type: string
       description: '* `ok` - ok'
+    HomeActionQueues:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        enrollments:
+          allOf:
+          - $ref: '#/components/schemas/DashboardEnrollmentQueues'
+          nullable: true
+        assignments:
+          allOf:
+          - $ref: '#/components/schemas/DashboardAssignmentQueues'
+          nullable: true
+        courses:
+          allOf:
+          - $ref: '#/components/schemas/DashboardCourseQueues'
+          nullable: true
+      required:
+      - as_of
+      - assignments
+      - courses
+      - enrollments
     Installment:
       type: object
       properties:

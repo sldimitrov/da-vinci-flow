@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useHasPermission } from "@/lib/auth/permissions";
@@ -8,8 +9,9 @@ import { useHasPermission } from "@/lib/auth/permissions";
 import { AssignmentTable } from "./AssignmentTable";
 import { ASSIGNMENT_STATUS_LABELS, type AssignmentStatus } from "./status";
 
+/** ?status= sets the starting filter (e.g. from a dashboard card). */
 export function AssignmentList() {
-  const [status, setStatus] = useState<AssignmentStatus | "">("");
+  const [status, setStatus] = useState<AssignmentStatus | "">((useSearchParams().get("status") as AssignmentStatus) ?? "");
   const canCreate = useHasPermission("ASSIGNMENT_WRITE");
 
   return (

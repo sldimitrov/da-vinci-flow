@@ -164,3 +164,14 @@ class ConfirmPaymentsSerializer(serializers.Serializer):
 
 class ReversePaymentSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=1000)
+
+
+class EnrollmentFilterSerializer(serializers.Serializer):
+    """Query parameters of the enrollment list (spec 08 §12)."""
+
+    course_id = serializers.UUIDField(required=False)
+    participant_id = serializers.UUIDField(required=False)
+    status = serializers.ChoiceField(choices=EnrollmentStatus.choices, required=False)
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    payment_status = serializers.ChoiceField(choices=['UNPAID', 'PARTIAL', 'PAID'], required=False)
+    overdue = serializers.BooleanField(required=False, allow_null=True, default=None)

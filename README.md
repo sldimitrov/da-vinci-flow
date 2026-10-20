@@ -305,6 +305,7 @@ query strings are never logged.
 | Run backend tests            | `python manage.py test`                        |
 | System check                 | `python manage.py check`                       |
 | Give a user roles            | `python manage.py assign_roles <email> ADMIN ACCOUNTANT` |
+| Load the demo data (DEBUG only, once per DB) | `python manage.py seed_demo` (then sign in as `demo@example.test`) |
 | Run frontend                 | `npm --prefix frontend run dev`                |
 | Lint frontend                | `npm --prefix frontend run lint`               |
 | Production build (frontend)  | `npm --prefix frontend run build`              |

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { api } from "@/lib/api-client/client";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDate, formatMoney } from "@/lib/formatting";
@@ -12,8 +14,9 @@ import { STATUS_LABELS, type CourseStatus } from "./status";
 
 const PAGE_SIZE = 50;
 
+/** ?status= sets the starting filter (e.g. from a dashboard card). */
 export function CourseList() {
-  const [status, setStatus] = useState<CourseStatus | "">("");
+  const [status, setStatus] = useState<CourseStatus | "">((useSearchParams().get("status") as CourseStatus) ?? "");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   // Typing doesn't fire a request per keystroke while the previous one is running.
@@ -81,10 +84,10 @@ export function CourseList() {
               <th scope="col" className="px-3 py-2">Статус</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="animate-fade-in">
             {data?.items.map((course) => (
               <tr key={course.id} className="border-b border-border last:border-0 hover:bg-canvas">
-                <td className="px-3 py-2 font-mono text-xs">
+                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                   <Link href={`/courses/${course.id}`} className="text-primary hover:underline">{course.code}</Link>
                 </td>
                 <td className="px-3 py-2">
@@ -98,7 +101,7 @@ export function CourseList() {
             ))}
           </tbody>
         </table>
-        {isPending && <p className="p-4 text-muted" role="status">Зареждане…</p>}
+        {isPending && <Loading className="p-4" />}
         {error && <p className="p-4 text-danger" role="alert">Курсовете не можаха да се заредят.</p>}
         {data && data.items.length === 0 && (
           <p className="p-4 text-muted">

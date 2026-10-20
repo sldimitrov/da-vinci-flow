@@ -28,6 +28,8 @@ assignment_patterns = [
 
 contract_patterns = [
     path('contracts/<uuid:contract_id>/sign', assignment_views.ContractSignApi.as_view(), name='contract-sign'),
+    path('contracts/<uuid:contract_id>/document', assignment_views.ContractDocumentApi.as_view(),
+         name='contract-document'),
 ]
 
 urlpatterns = [

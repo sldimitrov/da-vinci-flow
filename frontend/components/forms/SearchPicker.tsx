@@ -1,5 +1,7 @@
 "use client";
 
+import { Loading } from "@/components/feedback/Loading";
+
 export type Option = { id: string; label: string; hint?: string | null };
 
 /** Search box with a short result list; shows the chosen item with a "change" link. */
@@ -28,7 +30,7 @@ export function SearchPicker({ id, label, options, search, onSearch, selected, o
         className={`w-full rounded-md border bg-surface px-3 py-2 ${error ? "border-danger" : "border-border"}`} />
       {error && <p className="text-sm text-danger">{error}</p>}
       <ul className="max-h-48 overflow-y-auto rounded-md border border-border bg-surface" aria-label={`${label}: резултати`}>
-        {isPending && <li className="px-3 py-2 text-sm text-muted">Зареждане…</li>}
+        {isPending && <li className="px-3 py-2"><Loading /></li>}
         {!isPending && options.length === 0 && <li className="px-3 py-2 text-sm text-muted">Няма резултати.</li>}
         {options.map((option) => (
           <li key={option.id}>

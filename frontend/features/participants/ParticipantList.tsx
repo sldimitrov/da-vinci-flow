@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { api } from "@/lib/api-client/client";
 import { useHasPermission } from "@/lib/auth/permissions";
 
@@ -43,10 +44,10 @@ export function ParticipantList() {
               <th scope="col" className="px-3 py-2">Телефон</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="animate-fade-in">
             {data?.items.map((p) => (
               <tr key={p.id} className="border-b border-border last:border-0 hover:bg-canvas">
-                <td className="px-3 py-2 font-mono text-xs">
+                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                   <Link href={`/participants/${p.id}`} className="text-primary hover:underline">{p.code}</Link>
                 </td>
                 <td className="px-3 py-2"><Link href={`/participants/${p.id}`} className="hover:underline">{p.full_name}</Link></td>
@@ -56,7 +57,7 @@ export function ParticipantList() {
             ))}
           </tbody>
         </table>
-        {isPending && <p className="p-4 text-muted" role="status">Зареждане…</p>}
+        {isPending && <Loading className="p-4" />}
         {error && <p className="p-4 text-danger" role="alert">Курсистите не можаха да се заредят.</p>}
         {data && data.items.length === 0 && (
           <p className="p-4 text-muted">{search ? "Няма курсисти, отговарящи на търсенето." : "Все още няма курсисти."}</p>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { Loading } from "@/components/feedback/Loading";
 import { api } from "@/lib/api-client/client";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
@@ -31,10 +32,10 @@ export function AssignmentTable({ trainerId, courseId, status }: {
             <th scope="col" className="px-3 py-2">Статус</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="animate-fade-in">
           {data?.items.map((a) => (
             <tr key={a.id} className="border-b border-border last:border-0 hover:bg-canvas">
-              <td className="px-3 py-2 font-mono text-xs">
+              <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                 <Link href={`/trainer-assignments/${a.id}`} className="text-primary hover:underline">{a.code}</Link>
               </td>
               {showTrainer && <td className="px-3 py-2">{a.trainer.full_name}</td>}
@@ -48,7 +49,7 @@ export function AssignmentTable({ trainerId, courseId, status }: {
           ))}
         </tbody>
       </table>
-      {isPending && <p className="p-4 text-muted" role="status">Зареждане…</p>}
+      {isPending && <Loading className="p-4" />}
       {error && <p className="p-4 text-danger" role="alert">Възлаганията не можаха да се заредят.</p>}
       {data && data.items.length === 0 && <p className="p-4 text-muted">Няма възлагания.</p>}
     </div>

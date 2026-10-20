@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/feedback/Loading";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { EnrollmentTable } from "@/features/enrollments/EnrollmentTable";
 import { api } from "@/lib/api-client/client";
@@ -10,7 +11,7 @@ export function ParticipantDetail({ participantId }: { participantId: string }) 
     params: { path: { participant_id: participantId } },
   });
 
-  if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
+  if (isPending) return <Loading page />;
   if (error || !participant) {
     return <p className="text-danger" role="alert">
       {apiError(error)?.code === "NOT_FOUND" ? "Курсистът не е намерен." : "Курсистът не можа да се зареди."}
