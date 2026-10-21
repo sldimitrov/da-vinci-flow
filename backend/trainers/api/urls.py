@@ -1,7 +1,7 @@
 from django.urls import path
 
 from shared.api.routing import method_router
-from trainers.api import assignment_views, views
+from trainers.api import assignment_views, declaration_views, views
 
 # Spec 08 paths have no trailing slash, so each group lists full paths instead of include('trainers/').
 trainer_patterns = [
@@ -24,6 +24,17 @@ assignment_patterns = [
          name='trainer-assignment-complete'),
     path('trainer-assignments/<uuid:assignment_id>/cancel', assignment_views.TrainerAssignmentCancelApi.as_view(),
          name='trainer-assignment-cancel'),
+    path('trainer-assignments/<uuid:assignment_id>/insurance-declarations',
+         declaration_views.DeclarationCreateApi.as_view(), name='trainer-assignment-declarations'),
+]
+
+declaration_patterns = [
+    path('insurance-declarations/<uuid:declaration_id>', declaration_views.DeclarationUpdateApi.as_view(),
+         name='insurance-declaration-detail'),
+    path('insurance-declarations/<uuid:declaration_id>/confirm', declaration_views.DeclarationConfirmApi.as_view(),
+         name='insurance-declaration-confirm'),
+    path('insurance-declarations/<uuid:declaration_id>/document', declaration_views.DeclarationDocumentApi.as_view(),
+         name='insurance-declaration-document'),
 ]
 
 contract_patterns = [
@@ -36,4 +47,5 @@ urlpatterns = [
     *trainer_patterns,
     *assignment_patterns,
     *contract_patterns,
+    *declaration_patterns,
 ]

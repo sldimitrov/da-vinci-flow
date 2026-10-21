@@ -29,6 +29,7 @@ from trainers.services.assignments import (
     assignment_create,
     contract_sign,
 )
+from trainers.services.declarations import declaration_confirm, declaration_create, declaration_update
 from trainers.services.trainers import trainer_create
 
 DEMO_EIK = '999000777'  # synthetic; marks the demo company
@@ -122,12 +123,14 @@ def demo_seed(*, admin_email: str, admin_password: str, today: datetime.date | N
                                email=f'{_latin(f)}.{_latin(l)}@example.test')
                 for f, l, a in TRAINERS]
     anna, dimitar, svetla, hristo, milena = trainers
-    _assign(admin, anna, python, fee='1800.00', steps='active', today=today)
-    _assign(admin, dimitar, robotics, fee='1500.00', steps='signed', today=today)       # → "За активиране"
+    anna_python = _assign(admin, anna, python, fee='1800.00', steps='active', today=today)
+    dimitar_robotics = _assign(admin, dimitar, robotics, fee='1500.00', steps='signed', today=today)  # "За активиране"
     _assign(admin, svetla, scratch, fee='1200.00', steps='contract', today=today)      # → "Договор за подпис"
     _assign(admin, hristo, web, fee='2000.00', steps='completed', today=today)
     _assign(admin, milena, web, fee='600.00', steps='active', today=today, label='Гост лектор')  # → "За приключване"
     _assign(admin, milena, maths, fee='1400.00', steps='draft', today=today)
+    _declare(admin, anna_python, today, confirm=True)
+    _declare(admin, dimitar_robotics, today, confirm=False)  # a draft still missing answers
 
     return DemoSummary(company=company, admin=admin, courses=len(courses), participants=len(people),
                        enrollments=enrollments, trainers=len(trainers), assignments=6)
@@ -193,18 +196,38 @@ def _enroll(user, course, participant, payer, today, *, monthly, behind, discoun
 def _assign(user, trainer, course, *, fee, steps, today, label=None):
     assignment = assignment_create(user=user, trainer_id=trainer.id, course_id=course.id, assignment_label=label)
     if steps == 'draft':
-        return
+        return assignment
     contract = assignment_contract_prepare(user=user, assignment_id=assignment.id, gross_fee=D(fee),
                                            payment_due_days=14)
     if steps == 'contract':
-        return
+        return assignment
     contract_sign(user=user, contract_id=contract.id,
                   signed_on=min(course.start_date - datetime.timedelta(days=7), today))
     if steps == 'signed':
-        return
+        return assignment
     assignment_activate(user=user, assignment_id=assignment.id)
     if steps == 'completed':
         assignment_complete(user=user, assignment_id=assignment.id)
+    return assignment
+
+
+def _declare(user, assignment, today, *, confirm):
+    """The trainer's declaration: insured elsewhere (employment contract) in the first month only."""
+    declaration = declaration_create(user=user, assignment_id=assignment.id)
+    months = [m.period_month for m in declaration.months.all()]
+    if confirm:
+        declaration_update(user=user, declaration_id=declaration.id, data={
+            'declared_at': min(assignment.service_start_date, today), 'declared_place': 'София',
+            'self_insured': False, 'pensioner': False, 'q4_withholding_requested': True,
+        }, months=[{'period_month': month, 'insured_on_other_ground': index == 0,
+                    'other_ground_basis': 'трудов договор' if index == 0 else None,
+                    'other_insurable_income': D('1450.00') if index == 0 else None,
+                    'max_income_declared_reached': False if index == 0 else None}
+                   for index, month in enumerate(months)])
+        declaration_confirm(user=user, declaration_id=declaration.id)
+    else:
+        declaration_update(user=user, declaration_id=declaration.id, data={'self_insured': False},
+                           months=[{'period_month': months[0], 'insured_on_other_ground': False}])
 
 
 _LATIN = dict(zip('абвгдежзийклмнопрстуфхцчшщъьюя',

@@ -14,6 +14,7 @@ import type { components } from "@/lib/api-client/schema";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
 import { AssignmentStatusBadge } from "./AssignmentStatusBadge";
+import { DeclarationSection } from "./DeclarationSection";
 import {
   ASSIGNMENT_BLOCKER_LABELS,
   ASSIGNMENT_STATUS_LABELS,
@@ -138,6 +139,7 @@ function Workspace({ assignment, queryParams }: { assignment: Assignment; queryP
       </dl>
 
       <ContractSection assignment={assignment} onSaved={saved} />
+      <DeclarationSection assignment={assignment} onSaved={saved} />
     </>
   );
 }
@@ -211,7 +213,7 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
           prepare.mutate({ params: { path: { assignment_id: assignment.id } },
             body: { gross_fee: fee.trim().replace(",", "."), payment_due_days: Number(dueDays) } }, { onSuccess: onSaved });
         }}>
-          <p className="text-xs text-muted">Без генериране на документ в тази версия: въведете договорените условия и отбележете подписването.</p>
+          <p className="text-xs text-muted">Въведете договорените условия и отбележете подписването.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="gross_fee" label={`Хонорар бруто (${currency})`} error={errors.gross_fee}>
               <input id="gross_fee" inputMode="decimal" placeholder="0.00" value={fee} onChange={(e) => setFee(e.target.value)}

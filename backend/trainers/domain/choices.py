@@ -36,3 +36,11 @@ class ContractStatus(models.TextChoices):
 
 class PaymentEvent(models.TextChoices):
     AFTER_ACCEPTANCE = 'AFTER_ACCEPTANCE', 'After acceptance'   # the only one in the MVP (spec 07 §6.3)
+
+
+class DeclarationStatus(models.TextChoices):
+    """Spec 07 §6.4: a confirmed declaration is locked; a change is a new version."""
+
+    DRAFT = 'DRAFT', 'Draft'
+    CONFIRMED = 'CONFIRMED', 'Confirmed'
+    SUPERSEDED = 'SUPERSEDED', 'Superseded'

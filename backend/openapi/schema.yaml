@@ -1159,6 +1159,163 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/insurance-declarations/{declaration_id}:
+    patch:
+      operationId: insurance_declarations_partial_update
+      parameters:
+      - in: path
+        name: declaration_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - insurance-declarations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInsuranceDeclarationUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInsuranceDeclarationUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInsuranceDeclarationUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/insurance-declarations/{declaration_id}/confirm:
+    post:
+      operationId: insurance_declarations_confirm
+      description: 'B-CMD-06: lock the complete draft; the previous confirmed version
+        is superseded.'
+      parameters:
+      - in: path
+        name: declaration_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - insurance-declarations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/insurance-declarations/{declaration_id}/document:
+    get:
+      operationId: insurance_declarations_document
+      description: 'Form 02 filled from the data, as DOCX (proof of concept: generated
+        on request, not stored).'
+      parameters:
+      - in: path
+        name: declaration_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - insurance-declarations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/participants:
     get:
       operationId: participants_list
@@ -1880,6 +2037,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/trainer-assignments/{assignment_id}/insurance-declarations:
+    post:
+      operationId: trainer_assignments_insurance_declarations_create
+      description: 'B-CMD-06 (start): a new draft, pre-filled from the confirmed version
+        if there is one.'
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - insurance-declarations
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/trainers:
     get:
       operationId: trainers_list
@@ -2392,6 +2602,16 @@ components:
       required:
       - amount
       - currency
+    DeclarationActionsEnum:
+      enum:
+      - create_declaration
+      - update_declaration
+      - confirm_declaration
+      type: string
+      description: |-
+        * `create_declaration` - create_declaration
+        * `update_declaration` - update_declaration
+        * `confirm_declaration` - confirm_declaration
     Enrollment:
       type: object
       description: An enrollment in lists.
@@ -2746,6 +2966,148 @@ components:
         * `PAID` - PAID
         * `DUE` - DUE
         * `OVERDUE` - OVERDUE
+    InsuranceDeclaration:
+      type: object
+      description: The trainer's insurance and tax status declaration (form 02). Null
+        answers are "not answered".
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+        status:
+          $ref: '#/components/schemas/InsuranceDeclarationStatusEnum'
+        declared_at:
+          type: string
+          format: date
+          nullable: true
+        declared_place:
+          type: string
+          nullable: true
+        self_insured:
+          type: boolean
+          nullable: true
+        self_insured_basis:
+          type: string
+          nullable: true
+        self_insured_from:
+          type: string
+          format: date
+          nullable: true
+        pensioner:
+          type: boolean
+          nullable: true
+        pension_granted_on:
+          type: string
+          format: date
+          nullable: true
+        pensioner_insurance_opt_in:
+          type: boolean
+          nullable: true
+        q4_withholding_requested:
+          type: boolean
+          nullable: true
+        reduced_work_capacity:
+          type: boolean
+          nullable: true
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsuranceDeclarationMonth'
+      required:
+      - declared_at
+      - declared_place
+      - id
+      - months
+      - pension_granted_on
+      - pensioner
+      - pensioner_insurance_opt_in
+      - q4_withholding_requested
+      - reduced_work_capacity
+      - self_insured
+      - self_insured_basis
+      - self_insured_from
+      - status
+      - version_no
+    InsuranceDeclarationBlocker:
+      type: object
+      properties:
+        code:
+          type: string
+        month:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - code
+      - month
+    InsuranceDeclarationMonth:
+      type: object
+      properties:
+        period_month:
+          type: string
+          format: date
+        insured_on_other_ground:
+          type: boolean
+          nullable: true
+        other_ground_basis:
+          type: string
+          nullable: true
+        other_income_known:
+          type: boolean
+          nullable: true
+        other_insurable_income:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        max_income_declared_reached:
+          type: boolean
+          nullable: true
+      required:
+      - insured_on_other_ground
+      - max_income_declared_reached
+      - other_ground_basis
+      - other_income_known
+      - other_insurable_income
+      - period_month
+    InsuranceDeclarationMonthUpdateRequest:
+      type: object
+      properties:
+        period_month:
+          type: string
+          format: date
+        insured_on_other_ground:
+          type: boolean
+          nullable: true
+        other_ground_basis:
+          type: string
+          nullable: true
+          maxLength: 255
+        other_income_known:
+          type: boolean
+          nullable: true
+        other_insurable_income:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        max_income_declared_reached:
+          type: boolean
+          nullable: true
+      required:
+      - period_month
+    InsuranceDeclarationStatusEnum:
+      enum:
+      - DRAFT
+      - CONFIRMED
+      - SUPERSEDED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `CONFIRMED` - Confirmed
+        * `SUPERSEDED` - Superseded
     LiveResponse:
       type: object
       properties:
@@ -3018,6 +3380,48 @@ components:
       description: |-
         * `ACTIVE` - Active
         * `ARCHIVED` - Archived
+    PatchedInsuranceDeclarationUpdateRequest:
+      type: object
+      properties:
+        declared_at:
+          type: string
+          format: date
+          nullable: true
+        declared_place:
+          type: string
+          nullable: true
+          maxLength: 100
+        self_insured:
+          type: boolean
+          nullable: true
+        self_insured_basis:
+          type: string
+          nullable: true
+          maxLength: 255
+        self_insured_from:
+          type: string
+          format: date
+          nullable: true
+        pensioner:
+          type: boolean
+          nullable: true
+        pension_granted_on:
+          type: string
+          format: date
+          nullable: true
+        pensioner_insurance_opt_in:
+          type: boolean
+          nullable: true
+        q4_withholding_requested:
+          type: boolean
+          nullable: true
+        reduced_work_capacity:
+          type: boolean
+          nullable: true
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsuranceDeclarationMonthUpdateRequest'
     PatchedTrainerUpdateRequest:
       type: object
       properties:
@@ -3270,6 +3674,18 @@ components:
           type: array
           items:
             type: string
+        declaration:
+          allOf:
+          - $ref: '#/components/schemas/InsuranceDeclaration'
+          nullable: true
+        declaration_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeclarationActionsEnum'
+        declaration_blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsuranceDeclarationBlocker'
       required:
       - allowed_actions
       - assignment_label
@@ -3279,6 +3695,9 @@ components:
       - contract
       - course
       - created_at
+      - declaration
+      - declaration_actions
+      - declaration_blockers
       - id
       - lock_version
       - notes

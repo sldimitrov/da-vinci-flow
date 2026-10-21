@@ -5,7 +5,7 @@ from django.test import TestCase
 from dashboard.selectors.action_queues import action_queues_get
 from demo_data.services.seed import DemoAlreadySeeded, demo_seed
 from participants.models import Enrollment
-from trainers.models import TrainerAssignment
+from trainers.models import InsuranceDeclaration, TrainerAssignment
 
 TODAY = datetime.date(2026, 10, 20)
 
@@ -21,6 +21,11 @@ class DemoSeedTests(TestCase):
         self.assertEqual(statuses, {'DRAFT', 'ACTIVE', 'CLOSED'})
         steps = set(TrainerAssignment.objects.filter(company=company).values_list('status', flat=True))
         self.assertEqual(steps, {'DRAFT', 'CONTRACT_READY', 'CONTRACTED', 'ACTIVE', 'COMPLETED'})
+
+    def test_one_confirmed_and_one_draft_declaration(self):
+        statuses = sorted(InsuranceDeclaration.objects.filter(assignment__company=self.summary.company)
+                          .values_list('status', flat=True))
+        self.assertEqual(statuses, ['CONFIRMED', 'DRAFT'])
 
     def test_every_dashboard_queue_has_something(self):
         queues = action_queues_get(user=self.summary.admin, today=TODAY)

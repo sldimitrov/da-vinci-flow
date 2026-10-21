@@ -274,6 +274,8 @@
 | GET        | /contracts/{id}/document                         | TRAINER_READ        | No         | 200         | Proof of concept: the contract DOCX filled from the data, generated on request and not stored (added 2026-10-20; spec 10 §15 replaces it) |
 | POST       | /trainer-assignments/{id}/insurance-declarations | ASSIGNMENT_WRITE    | Req.       | 201         | Create declaration version + service months  |
 | POST       | /insurance-declarations/{id}/confirm             | COMPLIANCE_WRITE    | Req.       | 200         | Confirm/lock declaration                     |
+| PATCH      | /insurance-declarations/{id}                     | ASSIGNMENT_WRITE    | No         | 200         | Save answers on a DRAFT (declaration fields + months by period_month) (added 2026-10-21) |
+| GET        | /insurance-declarations/{id}/document            | COMPLIANCE_READ     | No         | 200         | Proof of concept: form 02 filled from the data as DOCX, not stored (added 2026-10-21) |
 | POST       | /trainer-assignments/{id}/tax-instructions       | COMPLIANCE_WRITE    | Req.       | 201         | Create tax instruction                       |
 | POST       | /tax-instructions/{id}/confirm                   | COMPLIANCE_WRITE    | Req.       | 200         | Confirm instruction                          |
 | POST       | /trainer-assignments/{id}/activate               | ASSIGNMENT_WRITE    | Req.       | 200         | CONTRACTED→ACTIVE                            |

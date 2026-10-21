@@ -7,7 +7,7 @@ placeholders live in `backend/documents/docx_templates/` and are versioned there
 | File | Document type (spec 10 §8–10) | Process step | Status |
 |---|---|---|---|
 | `01_DOGOVOR_OBUCHITEL_FINAL_SHKOLA.docx` | `TRAINER_CONTRACT` | Assignment → prepare / sign contract | ✅ template `trainer_contract_v1.docx`, download on the assignment page |
-| `02_DEKLARACIA_OSIGURITELEN_DANACHEN_STATUS_FINAL.docx` | `INSURANCE_DECLARATION` (+ tax instruction) | Before the fee calculation (#40) | next |
+| `02_DEKLARACIA_OSIGURITELEN_DANACHEN_STATUS_FINAL.docx` | `INSURANCE_DECLARATION` (+ tax instruction) | Once a contract exists, before the fee calculation (#40) | ✅ template `insurance_declaration_v1.docx`, download on the assignment page |
 | `03_PROTOKOL_IZVARSHENA_PRIETA_RABOTA_FINAL.docx` | `ACCEPTANCE_PROTOCOL` | COMPLETED → ACCEPTED | later |
 | `04_SIS_2026_FINAL.docx` | Сметка за изплатени суми (чл. 45, ал. 4 ЗДДФЛ) | Payout | later (needs the calculation, #41) |
 | `05_D1_OFICIALEN_OBRAZEC_NAP.xlsx`, `05_D6_...` | Compliance D1 / D6 (spec 03 §11) | Monthly reporting | later |
@@ -24,7 +24,7 @@ placeholders live in `backend/documents/docx_templates/` and are versioned there
 - Per contract: **place of signing**, **format** (on site / online / mixed), **volume** (hours /
   sessions / modules), expected result, VAT treatment, recording consents (01, Annex 1).
 - The declaration's once-per-declaration answers (self-insured, pension, reduced work capacity,
-  Q4 advance tax) — agreed to be stored on the declaration (#40).
+  Q4 advance tax) are stored on the declaration (#40, done).
 
 ## Note on legal values
 
