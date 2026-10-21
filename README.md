@@ -280,8 +280,9 @@ All backend configuration is read from `backend/.env` (see
 | `POSTGRES_DB`          | no       | `da_vinci_flow` | Database name                     |
 | `POSTGRES_USER`        | no       | `postgres`      | Database user                     |
 | `POSTGRES_PASSWORD`    | yes      | —               | Database password                 |
-| `POSTGRES_HOST`        | no       | `localhost`     | Database host                     |
+| `POSTGRES_HOST`        | no       | `127.0.0.1`     | Database host. Prefer `127.0.0.1` over `localhost`: on Windows `localhost` tries IPv6 first and every connection waits ~2 s |
 | `POSTGRES_PORT`        | no       | `5432`          | Database port                     |
+| `POSTGRES_CONN_MAX_AGE` | no     | `60`            | Seconds a database connection is reused between requests (`0` = reconnect every request) |
 | `APP_ENV`              | no       | `development`   | Environment name written into every log line |
 | `LOG_LEVEL`            | no       | `INFO`          | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 | `LOG_FORMAT`           | no       | `console` if `DJANGO_DEBUG=True`, else `json` | `console` (readable) or `json` (one JSON object per line) |
