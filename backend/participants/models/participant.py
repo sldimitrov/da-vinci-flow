@@ -9,7 +9,7 @@ from participants.domain.choices import ParticipantStatus
 class Participant(models.Model):
     """A course participant (spec 07 §7.1). No login, no ЕГН."""
 
-    Status = ParticipantStatus
+
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     company = models.ForeignKey('core.Company', on_delete=models.PROTECT, related_name='participants')
