@@ -61,6 +61,9 @@ INSTALLED_APPS = [
     'courses',
     'participants',
     'trainers',
+    'dashboard',
+    'demo_data',
+    'documents',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -124,8 +127,14 @@ DATABASES = {
         'NAME': env('POSTGRES_DB', 'da_vinci_flow'),
         'USER': env('POSTGRES_USER', 'postgres'),
         'PASSWORD': env('POSTGRES_PASSWORD'),
-        'HOST': env('POSTGRES_HOST', 'localhost'),
+        # 127.0.0.1, not "localhost": on Windows "localhost" tries IPv6 (::1) first, and Docker
+        # publishes Postgres on IPv4 only, so every new connection waited ~2 s before falling back.
+        'HOST': env('POSTGRES_HOST', '127.0.0.1'),
         'PORT': env('POSTGRES_PORT', '5432'),
+        # Keep a connection open between requests instead of reconnecting every time
+        # (0 = close after each request). Health checks drop a broken one before it is reused.
+        'CONN_MAX_AGE': int(env('POSTGRES_CONN_MAX_AGE', '60')),
+        'CONN_HEALTH_CHECKS': True,
         'OPTIONS': {
             # Fail fast when the database is down, so /health/ready reports it
             # quickly instead of hanging (spec 18 §7: "short timeout").

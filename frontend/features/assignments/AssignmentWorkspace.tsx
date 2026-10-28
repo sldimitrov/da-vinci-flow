@@ -1,9 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { Field, FormError, inputClass } from "@/components/forms/Field";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { api } from "@/lib/api-client/client";
@@ -12,6 +14,7 @@ import type { components } from "@/lib/api-client/schema";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
 import { AssignmentStatusBadge } from "./AssignmentStatusBadge";
+import { DeclarationSection } from "./DeclarationSection";
 import {
   ASSIGNMENT_BLOCKER_LABELS,
   ASSIGNMENT_STATUS_LABELS,
@@ -25,7 +28,7 @@ export function AssignmentWorkspace({ assignmentId }: { assignmentId: string }) 
   const params = { params: { path: { assignment_id: assignmentId } } };
   const { data: assignment, error, isPending } = api.useQuery("get", "/api/v1/trainer-assignments/{assignment_id}", params);
 
-  if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
+  if (isPending) return <Loading page />;
   if (error || !assignment) {
     return <p className="text-danger" role="alert">
       {apiError(error)?.code === "NOT_FOUND" ? "Възлагането не е намерено." : "Възлагането не можа да се зареди."}
@@ -136,6 +139,7 @@ function Workspace({ assignment, queryParams }: { assignment: Assignment; queryP
       </dl>
 
       <ContractSection assignment={assignment} onSaved={saved} />
+      <DeclarationSection assignment={assignment} onSaved={saved} />
     </>
   );
 }
@@ -178,7 +182,17 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
 
   return (
     <section className="max-w-3xl space-y-4 rounded-lg border border-border bg-surface p-6">
-      <h2 className="text-base font-semibold text-primary">Договор</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-primary">Договор</h2>
+        {contract && (
+          // A plain link: the browser downloads the DOCX the backend fills in from the data.
+          <a href={`/api/v1/contracts/${contract.id}/document`} download
+            className="inline-flex items-center gap-2 rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
+            <FileDown aria-hidden="true" className="size-4" />
+            Изтегли договор (DOCX)
+          </a>
+        )}
+      </div>
 
       {contract ? (
         <dl className="grid grid-cols-[12rem_1fr] gap-x-6 gap-y-2 text-sm">
@@ -199,7 +213,7 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
           prepare.mutate({ params: { path: { assignment_id: assignment.id } },
             body: { gross_fee: fee.trim().replace(",", "."), payment_due_days: Number(dueDays) } }, { onSuccess: onSaved });
         }}>
-          <p className="text-xs text-muted">Без генериране на документ в тази версия: въведете договорените условия и отбележете подписването.</p>
+          <p className="text-xs text-muted">Въведете договорените условия и отбележете подписването.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="gross_fee" label={`Хонорар бруто (${currency})`} error={errors.gross_fee}>
               <input id="gross_fee" inputMode="decimal" placeholder="0.00" value={fee} onChange={(e) => setFee(e.target.value)}

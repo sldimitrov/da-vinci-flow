@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { Field, FormError, inputClass } from "@/components/forms/Field";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { api } from "@/lib/api-client/client";
@@ -23,7 +24,7 @@ export function EnrollmentWorkspace({ enrollmentId }: { enrollmentId: string }) 
   const params = { params: { path: { enrollment_id: enrollmentId } } };
   const { data: enrollment, error, isPending } = api.useQuery("get", "/api/v1/enrollments/{enrollment_id}", params);
 
-  if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
+  if (isPending) return <Loading page />;
   if (error || !enrollment) {
     return <p className="text-danger" role="alert">
       {apiError(error)?.code === "NOT_FOUND" ? "Записването не е намерено." : "Записването не можа да се зареди."}

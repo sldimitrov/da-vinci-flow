@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { api } from "@/lib/api-client/client";
 import { useHasPermission } from "@/lib/auth/permissions";
 
@@ -56,10 +57,10 @@ export function TrainerList() {
               <th scope="col" className="px-3 py-2">Статус</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="animate-fade-in">
             {data?.items.map((t) => (
               <tr key={t.id} className="border-b border-border last:border-0 hover:bg-canvas">
-                <td className="px-3 py-2 font-mono text-xs">
+                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                   <Link href={`/trainers/${t.id}`} className="text-primary hover:underline">{t.code}</Link>
                 </td>
                 <td className="px-3 py-2"><Link href={`/trainers/${t.id}`} className="hover:underline">{t.full_name}</Link></td>
@@ -70,7 +71,7 @@ export function TrainerList() {
             ))}
           </tbody>
         </table>
-        {isPending && <p className="p-4 text-muted" role="status">Зареждане…</p>}
+        {isPending && <Loading className="p-4" />}
         {error && <p className="p-4 text-danger" role="alert">Обучителите не можаха да се заредят.</p>}
         {data && data.items.length === 0 && (
           <p className="p-4 text-muted">{search || status ? "Няма обучители, отговарящи на филтъра." : "Все още няма обучители."}</p>

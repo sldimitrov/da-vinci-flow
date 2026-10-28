@@ -1,0 +1,33 @@
+# Document forms (reference)
+
+The blank forms the system has to produce, as received from the professor on 2026-10-15. They are
+**reference copies**: never edited here and they contain no personal data. Working templates with
+placeholders live in `backend/documents/docx_templates/` and are versioned there (spec 10 §4).
+
+| File | Document type (spec 10 §8–10) | Process step | Status |
+|---|---|---|---|
+| `01_DOGOVOR_OBUCHITEL_FINAL_SHKOLA.docx` | `TRAINER_CONTRACT` | Assignment → prepare / sign contract | ✅ template `trainer_contract_v1.docx`, download on the assignment page |
+| `02_DEKLARACIA_OSIGURITELEN_DANACHEN_STATUS_FINAL.docx` | `INSURANCE_DECLARATION` (+ tax instruction) | Once a contract exists, before the fee calculation (#40) | ✅ template `insurance_declaration_v1.docx`, download on the assignment page |
+| `03_PROTOKOL_IZVARSHENA_PRIETA_RABOTA_FINAL.docx` | `ACCEPTANCE_PROTOCOL` | COMPLETED → ACCEPTED | later |
+| `04_SIS_2026_FINAL.docx` | Сметка за изплатени суми (чл. 45, ал. 4 ЗДДФЛ) | Payout | later (needs the calculation, #41) |
+| `05_D1_OFICIALEN_OBRAZEC_NAP.xlsx`, `05_D6_...` | Compliance D1 / D6 (spec 03 §11) | Monthly reporting | later |
+| `06-1.декларация чл. 55_201/` (PDF) | Declaration under чл. 55 ЗДДФЛ | Quarterly reporting | later |
+| `07-Справка_73+ал.1+2025.doc` | Annual report under чл. 73, ал. 1 ЗДДФЛ | Yearly | later (convert to .docx first) |
+| `08_DEKLARACIA_RODITEL_NASTOYNIK_FINAL.docx` | Parent / guardian declaration | Enrollment of a minor (Process A) | later |
+| `08_PRILOZHENIE_1_USLOVIA_SOFTWARE_LICHNI_DANNI_SAGLASIA.docx` | Annex 1: terms, software, personal data, consents | Enrollment of a minor (Process A) | later |
+
+## What the forms need that the system doesn't hold yet
+
+- **ЕГН / ЛНЧ and IBAN** of the trainer (01, 02, 03, 04, D1, чл. 73): blocked on field-level
+  encryption (ADR-0001 open decision 5, spec 09).
+- The company's **signatory** ("Представляван от", "Длъжност") and **notification e-mail** (01, 03).
+- Per contract: **place of signing**, **format** (on site / online / mixed), **volume** (hours /
+  sessions / modules), expected result, VAT treatment, recording consents (01, Annex 1).
+- The declaration's once-per-declaration answers (self-insured, pension, reduced work capacity,
+  Q4 advance tax) are stored on the declaration (#40, done).
+
+## Note on legal values
+
+`04_SIS_2026_FINAL.docx` prints 2026 thresholds (e.g. 4 049,43 EUR; 2 111,64 / 2 300,00 EUR maximum
+insurable income). Templates must take such values from the versioned legal rule set (spec 11), never
+from code or a fixed template text.

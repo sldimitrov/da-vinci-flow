@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { AssignmentTable } from "@/features/assignments/AssignmentTable";
 import { EnrollmentTable } from "@/features/enrollments/EnrollmentTable";
@@ -66,7 +67,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
     );
   }
 
-  if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
+  if (isPending) return <Loading page />;
   if (error || !course) {
     const notFound = apiError(error)?.code === "NOT_FOUND";
     return <p className="text-danger" role="alert">{notFound ? "Курсът не е намерен." : "Курсът не можа да се зареди."}</p>;

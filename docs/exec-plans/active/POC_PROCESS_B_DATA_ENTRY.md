@@ -19,13 +19,17 @@ to COMPLETED, and every change is visible as an **audit event**.
 | 2 | #18 | Courses: list + create | 2 | done |
 | 3 | #38 | Trainers: list + create + detail | 3 | done (PR #51) |
 | 4 | #39 | Assignment with statuses and allowed actions | 3 | done (simplified contract, flow to COMPLETED + cancel) |
-| 5 | #40 | Insurance declaration, monthly table, confirm | 3 | next |
+| 5 | #40 | Insurance declaration, monthly table, confirm | 3 | done (+ DOCX of forms 01 and 02) |
 
 Also built along the way (not in the original steps): Process A participants, enrollments and
 payment tracking (PRs #49, #50).
 
 Next goal after this plan: fee calculation preview and approval (#41), blocked on the
 accountant's verified worked examples (#14).
+
+Decided for #41 (2026-10-21): the trainer's **gross** fee is suggested as **50% of the course's total
+revenue**, as an editable suggestion when the contract is prepared; the 50% is a company setting, not
+code. The net amount is then calculated from the gross fee and the confirmed declaration.
 
 ## Kept even in the proof of concept
 

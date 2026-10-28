@@ -1,11 +1,20 @@
 """Enrollment read queries, limited to the user's company."""
+from django.db.models import Q
+
 from participants.domain.enrollment_flow import activation_blockers
 from participants.domain.payments import AllocationRow, InstallmentRow, payment_state
 from participants.models import Enrollment, PaymentPlan
 from shared.domain.dates import business_today
 
 
-def list_enrollments(user, *, course_id=None, participant_id=None, status=None):
+def list_enrollments(user, *, course_id=None, participant_id=None, status=None, q=None,
+                     payment_status=None, overdue=None):
+    """Enrollments of the company, newest first.
+
+    q: every word must match the enrollment code, the participant's name/code or the course's code/name.
+    payment_status / overdue are derived from the payment plan (spec 08 §12, "derived filter"), so
+    with either of them the result is a list filtered in Python rather than a queryset.
+    """
     enrollments = (Enrollment.objects.filter(company=user.company)
                    .select_related('course', 'participant', 'payer', 'payment_plan')
                    # Payment state is computed per row: load everything it needs in bulk.
@@ -16,7 +25,25 @@ def list_enrollments(user, *, course_id=None, participant_id=None, status=None):
         enrollments = enrollments.filter(participant_id=participant_id)
     if status:
         enrollments = enrollments.filter(status=status)
-    return enrollments.order_by('-created_at', 'code')
+    for word in (q or '').split():
+        enrollments = enrollments.filter(
+            Q(code__icontains=word) | Q(participant__first_name__icontains=word)
+            | Q(participant__last_name__icontains=word) | Q(participant__code__icontains=word)
+            | Q(course__code__icontains=word) | Q(course__name__icontains=word)
+        )
+    enrollments = enrollments.order_by('-created_at', 'code')
+    if payment_status is None and overdue is None:
+        return enrollments
+    today = business_today()
+    rows = []
+    for enrollment in enrollments:
+        payments = get_payments(enrollment, today)
+        if payment_status and payments.status != payment_status:
+            continue
+        if overdue is not None and payments.is_overdue != overdue:
+            continue
+        rows.append(enrollment)
+    return rows
 
 
 def get_enrollment(user, enrollment_id):

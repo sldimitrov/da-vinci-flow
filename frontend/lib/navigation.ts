@@ -28,7 +28,12 @@ export type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Proof of concept: the screen works with real data (green dot) or is still a placeholder (red). */
+  ready: boolean;
 };
+
+/** Show the green/red build-status dots in the sidebar (everywhere except production). */
+export const showBuildStatus = process.env.NEXT_PUBLIC_APP_ENV !== "production";
 
 export type NavGroup = {
   label: string;
@@ -40,55 +45,55 @@ export const navigation: NavGroup[] = [
   {
     label: "Начало",
     hidden: false,
-    items: [{ label: "Табло", href: "/", icon: LayoutDashboard }],
+    items: [{ label: "Табло", href: "/", icon: LayoutDashboard, ready: true }],
   },
   {
     label: "Курсове",
     hidden: false,
-    items: [{ label: "Курсове", href: "/courses", icon: BookOpen }],
+    items: [{ label: "Курсове", href: "/courses", icon: BookOpen, ready: true }],
   },
   {
     label: "Курсисти и приходи",
     hidden: false,
     items: [
-      { label: "Курсисти", href: "/participants", icon: Users },
-      { label: "Записвания", href: "/enrollments", icon: ClipboardList },
-      // { label: "Банков импорт", href: "/bank-imports", icon: FileUp },
-      // { label: "Съпоставяне на плащания", href: "/bank-reconciliation", icon: GitCompareArrows },
-      // { label: "Документи за продажба", href: "/sales-documents", icon: Receipt },
-      // { label: "Възстановявания и анулации", href: "/refunds", icon: Undo2 },
+      { label: "Курсисти", href: "/participants", icon: Users, ready: true },
+      { label: "Записвания", href: "/enrollments", icon: ClipboardList, ready: true },
+      // { label: "Банков импорт", href: "/bank-imports", icon: FileUp, ready: false },
+      // { label: "Съпоставяне на плащания", href: "/bank-reconciliation", icon: GitCompareArrows, ready: false },
+      // { label: "Документи за продажба", href: "/sales-documents", icon: Receipt, ready: false },
+      // { label: "Възстановявания и анулации", href: "/refunds", icon: Undo2, ready: false },
     ],
   },
   {
     label: "Обучители и хонорари",
     hidden: false,
     items: [
-      { label: "Обучители", href: "/trainers", icon: GraduationCap },
-      { label: "Възлагания", href: "/trainer-assignments", icon: Handshake },
-      { label: "Плащания", href: "/trainer-payouts", icon: Wallet },
-      { label: "Отчетност", href: "/compliance", icon: FileCheck },
+      { label: "Обучители", href: "/trainers", icon: GraduationCap, ready: true },
+      { label: "Възлагания", href: "/trainer-assignments", icon: Handshake, ready: true },
+      { label: "Плащания", href: "/trainer-payouts", icon: Wallet, ready: false },
+      { label: "Отчетност", href: "/compliance", icon: FileCheck, ready: false },
     ],
   },
   {
     label: "Фирмени отчети",
     hidden: true,
     items: [
-      { label: "Табло на фирмата", href: "/company-reports", icon: ChartColumn },
-      { label: "Отчетни периоди", href: "/company-reports/periods", icon: CalendarRange },
-      { label: "Център за съпоставяне", href: "/company-reports/reconciliation", icon: Scale },
-      { label: "Експорти", href: "/company-reports/exports", icon: FileOutput },
-      { label: "Годишен пакет", href: "/company-reports/annual-pack", icon: Archive },
+      { label: "Табло на фирмата", href: "/company-reports", icon: ChartColumn, ready: false },
+      { label: "Отчетни периоди", href: "/company-reports/periods", icon: CalendarRange, ready: false },
+      { label: "Център за съпоставяне", href: "/company-reports/reconciliation", icon: Scale, ready: false },
+      { label: "Експорти", href: "/company-reports/exports", icon: FileOutput, ready: false },
+      { label: "Годишен пакет", href: "/company-reports/annual-pack", icon: Archive, ready: false },
     ],
   },
   {
     label: "Система",
     hidden: false,
     items: [
-      { label: "Документи", href: "/documents", icon: FileText },
-      // { label: "Фонови задачи", href: "/jobs", icon: ListTodo },
-      { label: "Одит", href: "/audit", icon: ScrollText },
-      { label: "Потребители и настройки", href: "/settings", icon: Settings },
-      { label: "Правни правила", href: "/legal-rules", icon: Landmark },
+      { label: "Документи", href: "/documents", icon: FileText, ready: false },
+      // { label: "Фонови задачи", href: "/jobs", icon: ListTodo, ready: false },
+      { label: "Одит", href: "/audit", icon: ScrollText, ready: false },
+      { label: "Потребители и настройки", href: "/settings", icon: Settings, ready: false },
+      { label: "Правни правила", href: "/legal-rules", icon: Landmark, ready: false },
     ],
   },
 ];

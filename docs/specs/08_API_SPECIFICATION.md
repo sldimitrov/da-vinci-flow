@@ -271,8 +271,11 @@
 | POST       | /trainer-assignments/{id}/contracts              | ASSIGNMENT_WRITE    | Req.       | 201         | Create DRAFT contract version                |
 | POST       | /contracts/{id}/generate                         | ASSIGNMENT_WRITE    | Req.       | 202         | Generate contract document job               |
 | POST       | /contracts/{id}/sign                             | CONTRACT_APPROVE    | Req.       | 200         | Lock signed contract; assignment→CONTRACTED  |
+| GET        | /contracts/{id}/document                         | TRAINER_READ        | No         | 200         | Proof of concept: the contract DOCX filled from the data, generated on request and not stored (added 2026-10-20; spec 10 §15 replaces it) |
 | POST       | /trainer-assignments/{id}/insurance-declarations | ASSIGNMENT_WRITE    | Req.       | 201         | Create declaration version + service months  |
 | POST       | /insurance-declarations/{id}/confirm             | COMPLIANCE_WRITE    | Req.       | 200         | Confirm/lock declaration                     |
+| PATCH      | /insurance-declarations/{id}                     | ASSIGNMENT_WRITE    | No         | 200         | Save answers on a DRAFT (declaration fields + months by period_month) (added 2026-10-21) |
+| GET        | /insurance-declarations/{id}/document            | COMPLIANCE_READ     | No         | 200         | Proof of concept: form 02 filled from the data as DOCX, not stored (added 2026-10-21) |
 | POST       | /trainer-assignments/{id}/tax-instructions       | COMPLIANCE_WRITE    | Req.       | 201         | Create tax instruction                       |
 | POST       | /tax-instructions/{id}/confirm                   | COMPLIANCE_WRITE    | Req.       | 200         | Confirm instruction                          |
 | POST       | /trainer-assignments/{id}/activate               | ASSIGNMENT_WRITE    | Req.       | 200         | CONTRACTED→ACTIVE                            |
@@ -321,7 +324,7 @@
 | POST       | /payers                             | PARTICIPANT_WRITE | Rec.       | 201         | Create external payer                    |
 | GET        | /payers/{id}                        | PARTICIPANT_READ  | No         | 200         | Payer detail                             |
 | PATCH      | /payers/{id}                        | PARTICIPANT_WRITE | No         | 200         | Update payer                             |
-| GET        | /enrollments                        | PARTICIPANT_READ  | No         | 200         | List; filter course_id/participant_id/status (added 2026-10-11) |
+| GET        | /enrollments                        | PARTICIPANT_READ  | No         | 200         | List; filter course_id/participant_id/status (added 2026-10-11); q, payment_status, overdue (added 2026-10-20) |
 | POST       | /enrollments                        | PARTICIPANT_WRITE | Req.       | 201         | Create DRAFT enrollment                  |
 | GET        | /enrollments/{id}                   | PARTICIPANT_READ  | No         | 200         | Enrollment workspace payload             |
 | POST       | /enrollments/{id}/price             | PARTICIPANT_WRITE | Req.       | 200         | Set price snapshot                       |
@@ -365,6 +368,7 @@
 | **Method** | **Path**                               | **Permission**         | **Idemp.** | **Success** | **Purpose**                         |
 |------------|----------------------------------------|------------------------|------------|-------------|-------------------------------------|
 | GET        | /company/dashboard                     | REPORT_VIEW            | No         | 200         | Operational KPI projection          |
+| GET        | /home/action-queues                    | signed in              | No         | 200         | Home dashboard (spec 12 §7.1): counts of work needing a person; each block only for areas the user may read (added 2026-10-20) |
 | GET        | /company/reports/courses               | REPORT_VIEW            | No         | 200         | Course operational summary          |
 | GET        | /company/reports/reconciliation        | REPORT_VIEW            | No         | 200         | Reconciliation projection           |
 | POST       | /reporting-periods                     | REPORT_PERIOD_CREATE   | Req.       | 201         | Create OPEN period                  |

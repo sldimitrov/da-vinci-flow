@@ -52,6 +52,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contracts/{contract_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The contract filled in from the data, as DOCX (proof of concept: generated on request, not stored).
+         *
+         *     Spec 10 later adds stored, versioned GeneratedDocuments and PDF; this is the preview step.
+         */
+        get: operations["contracts_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts/{contract_id}/sign": {
         parameters: {
             query?: never;
@@ -350,6 +371,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home/action-queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["home_action_queues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance-declarations/{declaration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["insurance_declarations_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/insurance-declarations/{declaration_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description B-CMD-06: lock the complete draft; the previous confirmed version is superseded. */
+        post: operations["insurance_declarations_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance-declarations/{declaration_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Form 02 filled from the data, as DOCX (proof of concept: generated on request, not stored). */
+        get: operations["insurance_declarations_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/participants": {
         parameters: {
             query?: never;
@@ -532,6 +619,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trainer-assignments/{assignment_id}/insurance-declarations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description B-CMD-06 (start): a new draft, pre-filled from the confirmed version if there is one. */
+        post: operations["trainer_assignments_insurance_declarations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trainers": {
         parameters: {
             query?: never;
@@ -672,6 +776,34 @@ export interface components {
          * @enum {string}
          */
         CourseStatusEnum: "DRAFT" | "OPEN" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
+        DashboardAssignmentQueues: {
+            contract_to_sign_count: number;
+            to_activate_count: number;
+            to_complete_count: number;
+            active_count: number;
+        };
+        DashboardCourseQueues: {
+            open_count: number;
+            active_count: number;
+        };
+        DashboardEnrollmentQueues: {
+            overdue_count: number;
+            overdue_amounts: components["schemas"]["DashboardMoney"][];
+            draft_count: number;
+            active_count: number;
+        };
+        DashboardMoney: {
+            currency: string;
+            /** Format: decimal */
+            amount: string;
+        };
+        /**
+         * @description * `create_declaration` - create_declaration
+         *     * `update_declaration` - update_declaration
+         *     * `confirm_declaration` - confirm_declaration
+         * @enum {string}
+         */
+        DeclarationActionsEnum: "create_declaration" | "update_declaration" | "confirm_declaration";
         /** @description An enrollment in lists. */
         Enrollment: {
             /** Format: uuid */
@@ -790,6 +922,13 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok";
+        HomeActionQueues: {
+            /** Format: date */
+            as_of: string;
+            enrollments: components["schemas"]["DashboardEnrollmentQueues"] | null;
+            assignments: components["schemas"]["DashboardAssignmentQueues"] | null;
+            courses: components["schemas"]["DashboardCourseQueues"] | null;
+        };
         Installment: {
             sequence_no: number;
             /** Format: date */
@@ -817,6 +956,59 @@ export interface components {
          * @enum {string}
          */
         InstallmentStateEnum: "PAID" | "DUE" | "OVERDUE";
+        /** @description The trainer's insurance and tax status declaration (form 02). Null answers are "not answered". */
+        InsuranceDeclaration: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            status: components["schemas"]["InsuranceDeclarationStatusEnum"];
+            /** Format: date */
+            declared_at: string | null;
+            declared_place: string | null;
+            self_insured: boolean | null;
+            self_insured_basis: string | null;
+            /** Format: date */
+            self_insured_from: string | null;
+            pensioner: boolean | null;
+            /** Format: date */
+            pension_granted_on: string | null;
+            pensioner_insurance_opt_in: boolean | null;
+            q4_withholding_requested: boolean | null;
+            reduced_work_capacity: boolean | null;
+            months: components["schemas"]["InsuranceDeclarationMonth"][];
+        };
+        InsuranceDeclarationBlocker: {
+            code: string;
+            /** Format: date */
+            month: string | null;
+        };
+        InsuranceDeclarationMonth: {
+            /** Format: date */
+            period_month: string;
+            insured_on_other_ground: boolean | null;
+            other_ground_basis: string | null;
+            other_income_known: boolean | null;
+            /** Format: decimal */
+            other_insurable_income: string | null;
+            max_income_declared_reached: boolean | null;
+        };
+        InsuranceDeclarationMonthUpdateRequest: {
+            /** Format: date */
+            period_month: string;
+            insured_on_other_ground?: boolean | null;
+            other_ground_basis?: string | null;
+            other_income_known?: boolean | null;
+            /** Format: decimal */
+            other_insurable_income?: string | null;
+            max_income_declared_reached?: boolean | null;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `CONFIRMED` - Confirmed
+         *     * `SUPERSEDED` - Superseded
+         * @enum {string}
+         */
+        InsuranceDeclarationStatusEnum: "DRAFT" | "CONFIRMED" | "SUPERSEDED";
         LiveResponse: {
             status: components["schemas"]["HealthStatusEnum"];
         };
@@ -918,6 +1110,22 @@ export interface components {
          * @enum {string}
          */
         ParticipantStatusEnum: "ACTIVE" | "ARCHIVED";
+        PatchedInsuranceDeclarationUpdateRequest: {
+            /** Format: date */
+            declared_at?: string | null;
+            declared_place?: string | null;
+            self_insured?: boolean | null;
+            self_insured_basis?: string | null;
+            /** Format: date */
+            self_insured_from?: string | null;
+            pensioner?: boolean | null;
+            /** Format: date */
+            pension_granted_on?: string | null;
+            pensioner_insurance_opt_in?: boolean | null;
+            q4_withholding_requested?: boolean | null;
+            reduced_work_capacity?: boolean | null;
+            months?: components["schemas"]["InsuranceDeclarationMonthUpdateRequest"][];
+        };
         PatchedTrainerUpdateRequest: {
             first_name?: string;
             middle_name?: string | null;
@@ -1023,6 +1231,9 @@ export interface components {
             contract: components["schemas"]["TrainerContract"] | null;
             allowed_actions: components["schemas"]["TrainerAssignmentDetailAllowedActionsEnum"][];
             blockers: string[];
+            declaration: components["schemas"]["InsuranceDeclaration"] | null;
+            declaration_actions: components["schemas"]["DeclarationActionsEnum"][];
+            declaration_blockers: components["schemas"]["InsuranceDeclarationBlocker"][];
         };
         /**
          * @description * `activate` - activate
@@ -1250,6 +1461,51 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contracts_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1802,9 +2058,14 @@ export interface operations {
         parameters: {
             query?: {
                 course_id?: string;
+                /** @description Only enrollments with (true) or without (false) overdue installments */
+                overdue?: boolean;
                 page?: number;
                 page_size?: number;
                 participant_id?: string;
+                payment_status?: "PAID" | "PARTIAL" | "UNPAID";
+                /** @description Enrollment code, participant name/code, course code/name */
+                q?: string;
                 status?: "ACTIVE" | "CANCELLED" | "CLOSED" | "DRAFT";
             };
             header?: never;
@@ -1830,6 +2091,14 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2309,6 +2578,206 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    home_action_queues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeActionQueues"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    insurance_declarations_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                declaration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedInsuranceDeclarationUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedInsuranceDeclarationUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedInsuranceDeclarationUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    insurance_declarations_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                declaration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    insurance_declarations_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                declaration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3030,6 +3499,67 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["TrainerContractPrepareRequest"];
             };
         };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_insurance_declarations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             201: {
                 headers: {

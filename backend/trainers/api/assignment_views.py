@@ -5,6 +5,7 @@ the whole page (status, contract, allowed_actions) from one response.
 """
 import datetime
 
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import serializers, status
@@ -14,18 +15,27 @@ from rest_framework.views import APIView
 
 from core.rbac import Perm
 from core.selectors.rbac import get_permission_codes
+from documents.services.render import DOCX_MIME, docx_render
 from shared.api.pagination import StandardPagination, get_paginated_response
 from shared.api.permissions import Requires
 from shared.api.serializers import ErrorResponseSerializer
 from shared.domain.dates import business_date
 from trainers.domain.assignment_flow import TRANSITIONS, allowed_actions, blockers
-from trainers.domain.choices import AssignmentStatus, ContractStatus, TrainerStatus
+from trainers.domain.choices import AssignmentStatus, ContractStatus, DeclarationStatus, TrainerStatus
+from trainers.domain.declaration_rules import declaration_actions
 from trainers.selectors.assignments import (
     assignment_contract_current,
     assignment_facts,
     assignment_get,
     assignment_list,
 )
+from trainers.selectors.contract_document import (
+    TEMPLATE_NAME,
+    contract_document_context,
+    contract_document_filename,
+    contract_get,
+)
+from trainers.selectors.declarations import declaration_blockers, declaration_current
 from trainers.services.assignments import (
     assignment_activate,
     assignment_cancel,
@@ -91,6 +101,52 @@ class ContractSerializer(serializers.Serializer):
         return business_date(contract.signed_at) if contract.signed_at else None
 
 
+class DeclarationMonthSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = 'InsuranceDeclarationMonth'
+
+    period_month = serializers.DateField()
+    insured_on_other_ground = serializers.BooleanField(allow_null=True)
+    other_ground_basis = serializers.CharField(allow_null=True)
+    # false = the trainer answered "unknown"; null = not answered yet.
+    other_income_known = serializers.BooleanField(allow_null=True)
+    other_insurable_income = money(allow_null=True)
+    max_income_declared_reached = serializers.BooleanField(allow_null=True)
+
+
+class DeclarationSerializer(serializers.Serializer):
+    """The trainer's insurance and tax status declaration (form 02). Null answers are "not answered"."""
+
+    class Meta:
+        ref_name = 'InsuranceDeclaration'
+
+    id = serializers.UUIDField()
+    version_no = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=DeclarationStatus.choices)
+    declared_at = serializers.DateField(allow_null=True)
+    declared_place = serializers.CharField(allow_null=True)
+    self_insured = serializers.BooleanField(allow_null=True)
+    self_insured_basis = serializers.CharField(allow_null=True)
+    self_insured_from = serializers.DateField(allow_null=True)
+    pensioner = serializers.BooleanField(allow_null=True)
+    pension_granted_on = serializers.DateField(allow_null=True)
+    pensioner_insurance_opt_in = serializers.BooleanField(allow_null=True)
+    q4_withholding_requested = serializers.BooleanField(allow_null=True)
+    reduced_work_capacity = serializers.BooleanField(allow_null=True)
+    months = DeclarationMonthSerializer(many=True)
+
+
+class DeclarationBlockerSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = 'InsuranceDeclarationBlocker'
+
+    code = serializers.CharField()
+    month = serializers.DateField(allow_null=True)
+
+
+DECLARATION_ACTIONS = ['create_declaration', 'update_declaration', 'confirm_declaration']
+
+
 class TrainerAssignmentListApi(APIView):
     permission_classes = [Requires(Perm.TRAINER_READ)]
     pagination_class = StandardPagination
@@ -151,6 +207,11 @@ class TrainerAssignmentDetailApi(APIView):
         allowed_actions = serializers.ListField(child=serializers.ChoiceField(choices=sorted(TRANSITIONS)))
         # Why an action the status offers can't run yet, e.g. SERVICE_NOT_STARTED.
         blockers = serializers.ListField(child=serializers.CharField())
+        # The latest declaration version; null if there is none or the user may not read compliance data.
+        declaration = DeclarationSerializer(allow_null=True)
+        declaration_actions = serializers.ListField(child=serializers.ChoiceField(choices=DECLARATION_ACTIONS))
+        # What is still missing before the draft declaration can be confirmed.
+        declaration_blockers = DeclarationBlockerSerializer(many=True)
 
     @extend_schema(operation_id='trainer_assignments_retrieve', tags=TAGS,
                    responses={200: OutputSerializer, 404: ErrorResponseSerializer, **ERRORS})
@@ -182,7 +243,7 @@ class TrainerAssignmentCreateApi(APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         assignment = assignment_create(user=request.user, **serializer.validated_data)
-        return _workspace(request, assignment.id, status.HTTP_201_CREATED)
+        return assignment_workspace_response(request, assignment.id, status.HTTP_201_CREATED)
 
 
 class TrainerAssignmentContractPrepareApi(APIView):
@@ -201,7 +262,7 @@ class TrainerAssignmentContractPrepareApi(APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         assignment_contract_prepare(user=request.user, assignment_id=assignment_id, **serializer.validated_data)
-        return _workspace(request, assignment_id, status.HTTP_201_CREATED)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_201_CREATED)
 
 
 class ContractSignApi(APIView):
@@ -219,7 +280,7 @@ class ContractSignApi(APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         contract = contract_sign(user=request.user, contract_id=contract_id, **serializer.validated_data)
-        return _workspace(request, contract.assignment_id, status.HTTP_200_OK)
+        return assignment_workspace_response(request, contract.assignment_id, status.HTTP_200_OK)
 
 
 class TrainerAssignmentActivateApi(APIView):
@@ -229,7 +290,7 @@ class TrainerAssignmentActivateApi(APIView):
                    responses={200: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
     def post(self, request, assignment_id):
         assignment_activate(user=request.user, assignment_id=assignment_id)
-        return _workspace(request, assignment_id, status.HTTP_200_OK)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
 
 
 class TrainerAssignmentCompleteApi(APIView):
@@ -239,7 +300,7 @@ class TrainerAssignmentCompleteApi(APIView):
                    responses={200: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
     def post(self, request, assignment_id):
         assignment_complete(user=request.user, assignment_id=assignment_id)
-        return _workspace(request, assignment_id, status.HTTP_200_OK)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
 
 
 class TrainerAssignmentCancelApi(APIView):
@@ -257,23 +318,52 @@ class TrainerAssignmentCancelApi(APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         assignment_cancel(user=request.user, assignment_id=assignment_id, **serializer.validated_data)
-        return _workspace(request, assignment_id, status.HTTP_200_OK)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
+
+
+class ContractDocumentApi(APIView):
+    """The contract filled in from the data, as DOCX (proof of concept: generated on request, not stored).
+
+    Spec 10 later adds stored, versioned GeneratedDocuments and PDF; this is the preview step.
+    """
+
+    permission_classes = [Requires(Perm.TRAINER_READ)]
+
+    @extend_schema(operation_id='contracts_document', tags=TAGS,
+                   responses={(200, DOCX_MIME): OpenApiTypes.BINARY, 404: ErrorResponseSerializer, **ERRORS})
+    def get(self, request, contract_id):
+        contract = contract_get(user=request.user, contract_id=contract_id)
+        if contract is None:
+            raise NotFound()
+        content = docx_render(template_name=TEMPLATE_NAME, context=contract_document_context(contract=contract))
+        response = HttpResponse(content, content_type=DOCX_MIME)
+        response['Content-Disposition'] = f'attachment; filename="{contract_document_filename(contract=contract)}"'
+        return response
 
 
 def assignment_detail_data(assignment, *, user) -> dict:
     """The assignment workspace payload (spec 08 §11): core, refs, current contract, actions, blockers."""
     facts = assignment_facts(assignment=assignment)
+    codes = get_permission_codes(user)
+    declaration = declaration_current(assignment=assignment)
+    missing = declaration_blockers(declaration=declaration)         if declaration and declaration.status == DeclarationStatus.DRAFT else []
+    can_read_declaration = Perm.COMPLIANCE_READ in codes
     return TrainerAssignmentDetailApi.OutputSerializer({
         **{field: getattr(assignment, field) for field in (
             'id', 'code', 'status', 'trainer', 'course', 'assignment_label', 'service_start_date',
             'service_end_date', 'completed_at', 'notes', 'created_at', 'lock_version')},
         'contract': assignment_contract_current(assignment=assignment),
-        'allowed_actions': allowed_actions(facts, get_permission_codes(user)),
+        'allowed_actions': allowed_actions(facts, codes),
         'blockers': blockers(facts),
+        'declaration': declaration if can_read_declaration else None,
+        'declaration_actions': declaration_actions(
+            assignment_status=assignment.status, latest_status=declaration.status if declaration else None,
+            ready=not missing, permission_codes=codes) if can_read_declaration else [],
+        'declaration_blockers': missing if can_read_declaration else [],
     }).data
 
 
-def _workspace(request, assignment_id, http_status):
+def assignment_workspace_response(request, assignment_id, http_status):
     """Re-read the assignment after a command and return its workspace payload."""
     assignment = assignment_get(user=request.user, assignment_id=assignment_id)
     return Response(assignment_detail_data(assignment, user=request.user), status=http_status)

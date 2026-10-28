@@ -2,12 +2,23 @@
 
 The rules themselves are tested in tests/domain and tests/services.
 """
+from io import BytesIO
+
 from django.test import TestCase
+from docx import Document
 
 from core.rbac import RoleCode
 from core.services.rbac import assign_roles
 from core.tests.helpers import make_user
-from trainers.tests.helpers import DURING_COURSE, make_admin, make_assignment, make_course, make_trainer, on_day
+from trainers.tests.helpers import (
+    DURING_COURSE,
+    make_admin,
+    make_assignment,
+    make_contract_ready,
+    make_course,
+    make_trainer,
+    on_day,
+)
 
 
 @on_day(DURING_COURSE)
@@ -70,3 +81,24 @@ class AssignmentApisTests(TestCase):
         self.assertEqual((detail.status_code, detail.json()['allowed_actions']), (200, []))
         self.assertEqual(self.post(f'/api/v1/trainer-assignments/{assignment.id}/cancel',
                                    {'reason': 'x'}).status_code, 403)
+
+
+class ContractDocumentApiTests(TestCase):
+    def test_download_the_filled_contract(self):
+        admin = make_admin()
+        self.client.force_login(admin)
+        assignment, contract = make_contract_ready(admin)
+
+        response = self.client.get(f'/api/v1/contracts/{contract.id}/document')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Disposition'], f'attachment; filename="CONTRACT_{assignment.code}_v1.docx"')
+        text = '\n'.join(p.text for p in Document(BytesIO(response.content)).paragraphs)
+        self.assertIn(f'№ {contract.contract_number} / __.__.20__ г.', text)  # a draft has no date yet
+        self.assertIn('Брутно възнаграждение: 1 200,00 EUR.', text)
+
+    def test_other_company_is_404(self):
+        _, contract = make_contract_ready(make_admin())
+        self.client.force_login(make_admin())
+
+        self.assertEqual(self.client.get(f'/api/v1/contracts/{contract.id}/document').status_code, 404)

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Loading } from "@/components/feedback/Loading";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { AssignmentTable } from "@/features/assignments/AssignmentTable";
 import { api } from "@/lib/api-client/client";
@@ -22,7 +23,7 @@ export function TrainerDetail({ trainerId }: { trainerId: string }) {
   const [editing, setEditing] = useState(false);
   const canAssign = useHasPermission("ASSIGNMENT_WRITE");
 
-  if (isPending) return <p className="text-muted" role="status">Зареждане…</p>;
+  if (isPending) return <Loading page />;
   if (error || !trainer) {
     return <p className="text-danger" role="alert">
       {apiError(error)?.code === "NOT_FOUND" ? "Обучителят не е намерен." : "Обучителят не можа да се зареди."}

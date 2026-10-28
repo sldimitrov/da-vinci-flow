@@ -12,6 +12,7 @@ from participants.api.serializers import (
     ConfirmPaymentsSerializer,
     EnrollmentCreateSerializer,
     EnrollmentDetailSerializer,
+    EnrollmentFilterSerializer,
     EnrollmentPaymentPlanSerializer,
     EnrollmentPriceSerializer,
     EnrollmentSerializer,
@@ -174,12 +175,16 @@ def _enrollment_row(enrollment, payments=None):
 class EnrollmentListCreateView(ReadWriteView):
     @extend_schema(operation_id='enrollments_list', tags=['enrollments'], parameters=[
         OpenApiParameter('course_id', OpenApiTypes.UUID), OpenApiParameter('participant_id', OpenApiTypes.UUID),
-        OpenApiParameter('status', OpenApiTypes.STR, enum=EnrollmentStatus.values), *PAGING,
-    ], responses={200: EnrollmentSerializer(many=True), **ERRORS})
+        OpenApiParameter('status', OpenApiTypes.STR, enum=EnrollmentStatus.values),
+        OpenApiParameter('q', OpenApiTypes.STR, description='Enrollment code, participant name/code, course code/name'),
+        OpenApiParameter('payment_status', OpenApiTypes.STR, enum=['UNPAID', 'PARTIAL', 'PAID']),
+        OpenApiParameter('overdue', OpenApiTypes.BOOL, description='Only enrollments with (true) or without (false) overdue installments'),
+        *PAGING,
+    ], responses={200: EnrollmentSerializer(many=True), 422: ErrorResponseSerializer, **ERRORS})
     def get(self, request):
-        q = request.query_params
-        enrollments = list_enrollments(request.user, course_id=q.get('course_id'),
-                                       participant_id=q.get('participant_id'), status=q.get('status'))
+        filters = EnrollmentFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        enrollments = list_enrollments(request.user, **filters.validated_data)
         paginator = StandardPagination()
         page = paginator.paginate_queryset(enrollments, request, view=self)
         return paginator.get_paginated_response(EnrollmentSerializer([_enrollment_row(e) for e in page], many=True).data)
