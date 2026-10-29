@@ -10,6 +10,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.views import APIView
 
 from core.rbac import Perm
+from documents.services.downloads import document_download_record
 from documents.services.render import DOCX_MIME, docx_render
 from shared.api.permissions import Requires
 from shared.api.serializers import ErrorResponseSerializer
@@ -113,6 +114,8 @@ class DeclarationDocumentApi(APIView):
             raise NotFound()
         content = docx_render(template_name=TEMPLATE_NAME,
                               context=declaration_document_context(declaration=declaration))
+        document_download_record(user=request.user, resource=declaration, document_type='INSURANCE_DECLARATION',
+                                 template_name=TEMPLATE_NAME)
         response = HttpResponse(content, content_type=DOCX_MIME)
         response['Content-Disposition'] = (
             f'attachment; filename="{declaration_document_filename(declaration=declaration)}"')

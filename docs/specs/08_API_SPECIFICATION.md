@@ -127,6 +127,8 @@
 | POST       | /api/v1/auth/login   | Public inside VPN | 200         | Create application session.                         |
 | POST       | /api/v1/auth/logout  | Authenticated     | 204         | Revoke current session server-side.                 |
 | GET        | /api/v1/auth/me      | Authenticated     | 200         | Current user + roles + permissions + company scope. |
+| GET        | /api/v1/company      | Authenticated     | 200         | The user's company + document signatory settings (added 2026-10-24). |
+| PATCH      | /api/v1/company      | SETTINGS_WRITE    | 200         | Change the signatory, title, place of signing, notification e-mail (added 2026-10-24). |
 | POST       | /api/v1/auth/refresh | Authenticated     | 200         | Само ако избраният session adapter го изисква.      |
 
 <table>

@@ -3,6 +3,7 @@ import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 BLANK_DATE = '__.__.20__'  # what the paper form shows when the date isn't known yet
+BLANK_LINE = '_' * 26      # a blank to fill in by hand, when the system doesn't hold the value
 
 
 def document_date(value: datetime.date | None) -> str:

@@ -143,6 +143,8 @@ Status values са application constants (Django `TextChoices`) + DB CHECK const
 
 Юридическото лице и коренът на company scope.
 
+> **Добавено 2026-10-24 (migration core 0005):** `representative_name`, `representative_title`, `signing_place`, `notification_email` (nullable) — кой подписва документите от името на фирмата и къде (договор 01, протокол 03). Въвеждат се в приложението (`PATCH /company`, `SETTINGS_WRITE`).
+
 | **Колона**         | **SQL тип**  | **NULL?** | **Правило / значение** |
 |--------------------|--------------|-----------|------------------------|
 | id                 | uuid         | Не        | PK                     |
@@ -428,7 +430,7 @@ Concurrency-safe human-readable numbering (Course, Trainer, Assignment, Enrollme
 
 Master профил на обучител, scoped към Company.
 
-> **Proof of concept (2026-10-14, migration trainers 0001):** таблицата е създадена **без** `personal_id_*` и `payout_iban_*` колоните и без UNIQUE(company_id, personal_id_fingerprint), докато не се реши field-level encryption (ADR-0001 open decision 5, spec 09). Добавят се с отделна миграция преди първото реално използване; дотогава се въвеждат само синтетични данни.
+> **Proof of concept (2026-10-24, migration trainers 0004, ADR-0001 решение 5):** ЕГН/ЛНЧ и IBAN се пазят **без криптиране** в `personal_id_type` (EGN/LNCH), `personal_id` (10 цифри) и `payout_iban` (компактен, главни букви), вместо `*_encrypted`/`*_fingerprint`/`*_last4`. Дубликатите се проверяват с partial UNIQUE(company_id, personal_id). Задължителни са при създаване (контролна цифра на ЕГН/ЛНЧ, mod-97 на IBAN); nullable са само заради обучителите отпреди 2026-10-24, за които договор не може да се подготви без тях. API-то връща само маскирани стойности; пълните се четат единствено от контекста на документите (договор 01, декларация 02), а всяко изтегляне се одитира (`DOCUMENT_DOWNLOADED`). Преди реални лични данни в споделена или продукционна среда — криптиране по spec 09 §7.
 
 | **Колона**              | **SQL тип**      | **NULL?** | **Правило / значение**          |
 |-------------------------|------------------|-----------|---------------------------------|

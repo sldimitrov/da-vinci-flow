@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 from core.rbac import Perm
 from core.selectors.rbac import get_permission_codes
+from documents.services.downloads import document_download_record
 from documents.services.render import DOCX_MIME, docx_render
 from shared.api.pagination import StandardPagination, get_paginated_response
 from shared.api.permissions import Requires
@@ -336,6 +337,8 @@ class ContractDocumentApi(APIView):
         if contract is None:
             raise NotFound()
         content = docx_render(template_name=TEMPLATE_NAME, context=contract_document_context(contract=contract))
+        document_download_record(user=request.user, resource=contract, document_type='TRAINER_CONTRACT',
+                                 template_name=TEMPLATE_NAME)
         response = HttpResponse(content, content_type=DOCX_MIME)
         response['Content-Disposition'] = f'attachment; filename="{contract_document_filename(contract=contract)}"'
         return response

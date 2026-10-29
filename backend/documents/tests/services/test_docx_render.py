@@ -8,12 +8,16 @@ from shared.domain.errors import DomainError
 from trainers.selectors.contract_document import TEMPLATE_NAME
 
 CONTEXT = {
-    'company': {'legal_name': 'Тест & Син ЕООД', 'eik': '999000111', 'registered_address': 'ул. Тестова 1'},
-    'trainer': {'full_name': 'Анна Белчева', 'address': 'ул. Шипка 12', 'contact': 'a@example.test'},
+    'company': {'legal_name': 'Тест & Син ЕООД', 'eik': '999000111', 'registered_address': 'ул. Тестова 1',
+                'representative': 'Демо Представител', 'representative_title': 'Управител',
+                'notification_email': 'office@example.test'},
+    'trainer': {'full_name': 'Анна Белчева', 'address': 'ул. Шипка 12', 'contact': 'a@example.test',
+                'personal_id': '8001020011', 'iban': 'BG97 TEST 9661 1100 0000 01'},
     'course': {'code': 'CRS-2026-0001', 'name': 'Python за деца'},
     'assignment': {'label': '—'},
     'period': {'start': '02.11.2026', 'end': '26.02.2027'},
-    'contract': {'number': 'TAS-2026-0001/1', 'date': '__.__.20__', 'gross_fee': '1 200,00', 'currency': 'EUR',
+    'contract': {'number': 'TAS-2026-0001/1', 'date': '__.__.20__', 'place': 'София', 'gross_fee': '1 200,00',
+                 'currency': 'EUR',
                  'payment_due_days': '14'},
 }
 
@@ -29,7 +33,9 @@ class DocxRenderTests(SimpleTestCase):
         text = text_of(docx_render(template_name=TEMPLATE_NAME, context=CONTEXT))
 
         for expected in ('№ TAS-2026-0001/1', 'Анна Белчева', 'CRS-2026-0001', 'от 02.11.2026 г. до 26.02.2027 г.',
-                         'Брутно възнаграждение: 1 200,00 EUR.', '14 календарни дни'):
+                         'Брутно възнаграждение: 1 200,00 EUR.', '14 календарни дни', '8001020011',
+                         'BG97 TEST 9661 1100 0000 01', 'Демо Представител', 'Длъжност: Управител',
+                         'г., в София, между:'):
             self.assertIn(expected, text)
         self.assertNotIn('{{', text)
 

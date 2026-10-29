@@ -177,7 +177,10 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
   const prepare = api.useMutation("post", "/api/v1/trainer-assignments/{assignment_id}/contracts");
   const sign = api.useMutation("post", "/api/v1/contracts/{contract_id}/sign");
   const errors = fieldErrors(prepare.error);
-  const failure = prepare.error && Object.keys(errors).length === 0 ? apiError(prepare.error)?.message ?? "Договорът не можа да бъде запазен." : null;
+  const prepareError = apiError(prepare.error);
+  const missingIdentity = prepareError?.code === "CONTRACT_INPUT_INCOMPLETE";
+  const failure = prepare.error && !missingIdentity && Object.keys(errors).length === 0
+    ? prepareError?.message ?? "Договорът не можа да бъде запазен." : null;
   const signFailure = sign.error ? apiError(sign.error)?.message ?? "Договорът не можа да бъде подписан." : null;
 
   return (
@@ -225,6 +228,13 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
             </Field>
           </div>
           <FormError message={failure} />
+          {missingIdentity && (
+            <p role="alert" className="text-sm text-danger">
+              Липсват ЕГН / IBAN на обучителя.{" "}
+              <Link href={`/trainers/${assignment.trainer.id}`} className="underline">Попълнете ги при обучителя</Link>
+              {" "}и опитайте отново.
+            </p>
+          )}
           <button type="submit" disabled={prepare.isPending || !fee.trim() || dueDays === ""}
             className="rounded-md border border-primary px-4 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft disabled:opacity-60">
             {prepare.isPending ? "Запазване…" : contract?.status === "DRAFT" ? "Запази промените" : "Подготви договор"}

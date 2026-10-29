@@ -9,7 +9,7 @@ from shared.domain.dates import business_date
 from trainers.models import InsuranceDeclaration
 from trainers.selectors.assignments import assignment_contract_current
 
-TEMPLATE_NAME = 'insurance_declaration_v1.docx'
+TEMPLATE_NAME = 'insurance_declaration_v2.docx'
 DOTS = '·' * 24
 CHECKED, EMPTY = '☒', '☐'
 
@@ -29,7 +29,9 @@ def declaration_document_context(*, declaration: InsuranceDeclaration) -> dict:
         'course': {'code': course.code, 'name': course.name},
         'period': {'start': document_date(assignment.service_start_date),
                    'end': document_date(assignment.service_end_date)},
-        'trainer': {'full_name': trainer.full_name, 'address': trainer.address, 'contact': contact or DOTS},
+        'trainer': {'full_name': trainer.full_name, 'address': trainer.address, 'contact': contact or DOTS,
+                    # RESTRICTED: the full personal number is printed only on the document (spec 09).
+                    'personal_id': trainer.personal_id or DOTS},
         'd': {
             'self_insured_basis': d.self_insured_basis or DOTS,
             'self_insured_from': document_date(d.self_insured_from) if d.self_insured_from else DOTS,

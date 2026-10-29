@@ -6,8 +6,8 @@ placeholders live in `backend/documents/docx_templates/` and are versioned there
 
 | File | Document type (spec 10 §8–10) | Process step | Status |
 |---|---|---|---|
-| `01_DOGOVOR_OBUCHITEL_FINAL_SHKOLA.docx` | `TRAINER_CONTRACT` | Assignment → prepare / sign contract | ✅ template `trainer_contract_v1.docx`, download on the assignment page |
-| `02_DEKLARACIA_OSIGURITELEN_DANACHEN_STATUS_FINAL.docx` | `INSURANCE_DECLARATION` (+ tax instruction) | Once a contract exists, before the fee calculation (#40) | ✅ template `insurance_declaration_v1.docx`, download on the assignment page |
+| `01_DOGOVOR_OBUCHITEL_FINAL_SHKOLA.docx` | `TRAINER_CONTRACT` | Assignment → prepare / sign contract | ✅ template `trainer_contract_v2.docx` (with ЕГН, IBAN, signatory, place), download on the assignment page |
+| `02_DEKLARACIA_OSIGURITELEN_DANACHEN_STATUS_FINAL.docx` | `INSURANCE_DECLARATION` (+ tax instruction) | Once a contract exists, before the fee calculation (#40) | ✅ template `insurance_declaration_v2.docx` (with ЕГН), download on the assignment page |
 | `03_PROTOKOL_IZVARSHENA_PRIETA_RABOTA_FINAL.docx` | `ACCEPTANCE_PROTOCOL` | COMPLETED → ACCEPTED | later |
 | `04_SIS_2026_FINAL.docx` | Сметка за изплатени суми (чл. 45, ал. 4 ЗДДФЛ) | Payout | later (needs the calculation, #41) |
 | `05_D1_OFICIALEN_OBRAZEC_NAP.xlsx`, `05_D6_...` | Compliance D1 / D6 (spec 03 §11) | Monthly reporting | later |
@@ -18,9 +18,10 @@ placeholders live in `backend/documents/docx_templates/` and are versioned there
 
 ## What the forms need that the system doesn't hold yet
 
-- **ЕГН / ЛНЧ and IBAN** of the trainer (01, 02, 03, 04, D1, чл. 73): blocked on field-level
-  encryption (ADR-0001 open decision 5, spec 09).
-- The company's **signatory** ("Представляван от", "Длъжност") and **notification e-mail** (01, 03).
+- ~~ЕГН / ЛНЧ and IBAN of the trainer~~: added 2026-10-24 (required on the trainer, plain text for
+  now, ADR-0001 decision 5); printed on 01 and 02.
+- ~~The company's signatory, title, place of signing and notification e-mail~~: added 2026-10-24
+  (company settings); printed on 01. The bank name is still a blank line.
 - Per contract: **place of signing**, **format** (on site / online / mixed), **volume** (hours /
   sessions / modules), expected result, VAT treatment, recording consents (01, Annex 1).
 - The declaration's once-per-declaration answers (self-insured, pension, reduced work capacity,
