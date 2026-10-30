@@ -42,7 +42,7 @@ export function Sidebar() {
                       className={[
                         "mx-2 flex items-center gap-3 rounded-md px-2.5 py-1.5 text-sm",
                         isActive
-                          ? "bg-primary-soft font-semibold text-primary"
+                          ? "bg-primary-soft font-semibold text-primary shadow-[inset_3px_0_0_var(--color-accent)]"
                           : "text-text hover:bg-canvas",
                       ].join(" ")}
                     >

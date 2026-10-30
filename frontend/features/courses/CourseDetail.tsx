@@ -91,7 +91,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
                 onClick={() => run(action)}
                 // One primary action per area (spec 12 §4.1).
                 className={index === 0
-                  ? "rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+                  ? "btn-accent px-4 py-2"
                   : "rounded-md border border-border bg-surface px-4 py-2 disabled:opacity-60"}
               >
                 {running === action ? "…" : ACTION_LABELS[action]}

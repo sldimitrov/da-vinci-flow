@@ -30,6 +30,8 @@ class DeclarationCreateTests(TestCase):
         self.assertEqual((declaration.version_no, declaration.status), (1, 'DRAFT'))
         self.assertEqual([m.period_month for m in declaration.months.all()], MONTHS)
         self.assertTrue(all(m.insured_on_other_ground is None for m in declaration.months.all()))  # no guessing
+        # Not asked on screen since 2026-10-29: stored as "Не".
+        self.assertEqual((declaration.pensioner, declaration.reduced_work_capacity), (False, False))
 
     def test_only_once_a_contract_exists(self):
         draft_assignment = make_assignment(self.user)
@@ -61,7 +63,7 @@ class DeclarationUpdateAndConfirmTests(TestCase):
         with self.assertRaises(DomainError) as error:
             declaration_confirm(user=self.user, declaration_id=self.declaration.id)
         codes = {b['code'] for b in error.exception.details['blockers']}
-        self.assertEqual(codes, {'DECLARED_AT_MISSING', 'PENSIONER_MISSING', 'MONTH_INSURED_MISSING'})
+        self.assertEqual(codes, {'DECLARED_AT_MISSING', 'MONTH_INSURED_MISSING'})
         self.assertEqual(error.exception.http_status, 422)
 
     def test_answers_are_normalised(self):

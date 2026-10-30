@@ -138,7 +138,7 @@ export function PaymentsPanel({ enrollment, onSaved, onFailed }: {
               className="rounded-md border border-border px-2 py-1" />
           </label>
           <button type="button" onClick={doConfirm} disabled={busy || selected.length === 0 || !receivedOn}
-            className="ml-auto rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+            className="ml-auto btn-accent px-4 py-2 text-sm">
             {confirm.isPending ? "Потвърждаване…" : selected.length === 0 ? "Изберете вноски"
               : `Потвърди плащане (${selected.length} ${selected.length === 1 ? "вноска" : "вноски"}, ${formatMoney(selectedTotal, currency)})`}
           </button>

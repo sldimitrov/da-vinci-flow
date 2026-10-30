@@ -116,13 +116,13 @@ function Workspace({ enrollment, queryParams }: { enrollment: Enrollment; queryP
         actions={<>
           {canActivate && (
             <button type="button" onClick={doActivate} disabled={busy}
-              className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+              className="btn-accent px-4 py-2">
               {activate.isPending ? "Активиране…" : "Активирай записването"}
             </button>
           )}
           {canClose && (
             <button type="button" onClick={doClose} disabled={busy}
-              className="rounded-md bg-success px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-60">
+              className="btn-accent px-4 py-2">
               {close.isPending ? "Финализиране…" : "Финализирай записването"}
             </button>
           )}

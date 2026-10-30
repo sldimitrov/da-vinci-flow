@@ -564,6 +564,7 @@ Aggregate root и state machine за Process B.
 
 > **Implementation (2026-10-21, migration trainers 0003), агреирано отклонение:**
 > - Въпросите, които образец 02 задава веднъж (самоосигуряващо се лице + основание + в сила от, пенсия + дата + избор за ДОО, авансов данък за IV тримесечие, намалена работоспособност ≥50%), се пазят в `insurance_declarations`. При confirm `self_insured`, `pensioner` и `pensioner_insurance_opt_in` се копират във всеки месечен ред, за да остане моделът от 6.5 верен. Q4 изборът е тук, докато не се въведе `trainer_tax_instructions` (6.6).
+> - **2026-10-29 (migration trainers 0005):** `pensioner` и `reduced_work_capacity` вече не се питат; при създаване са `false`, а съществуващите NULL станаха `false`. Не блокират потвърждаването.
 > - `insurance_declarations` има още `declared_place`, `updated_at/by` и partial UNIQUE(assignment_id) WHERE status='DRAFT' (една чернова наведнъж); CHECK: CONFIRMED ⇒ `declared_at` NOT NULL.
 > - В `insurance_month_statuses` колоните `insured_on_other_ground` и `other_income_known` са nullable: NULL = „неотговорено“ в чернова (no guessing, spec 03 §8.2); confirm изисква отговор. Добавена е `other_ground_basis` (колона „Основание“ от образеца).
 

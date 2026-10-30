@@ -26,6 +26,8 @@ DECLARATION_FIELDS = [
     'declared_at', 'declared_place', 'self_insured', 'self_insured_basis', 'self_insured_from', 'pensioner',
     'pension_granted_on', 'pensioner_insurance_opt_in', 'q4_withholding_requested', 'reduced_work_capacity',
 ]
+# Questions the team dropped from the screen on 2026-10-29: always "Не" (pension, reduced work capacity).
+NOT_ASKED_FIELDS = ['pensioner', 'reduced_work_capacity']
 MONTH_FIELDS = [
     'insured_on_other_ground', 'other_ground_basis', 'other_income_known', 'other_insurable_income',
     'max_income_declared_reached', 'notes',
@@ -42,11 +44,16 @@ def declaration_create(*, user: User, assignment_id: UUID) -> InsuranceDeclarati
                           details={'declaration_id': str(latest.id)})
 
     previous = latest if latest is not None and latest.status == DeclarationStatus.CONFIRMED else None
+    answers = {field: getattr(previous, field) for field in DECLARATION_FIELDS} if previous else {}
+    # Not asked on screen since 2026-10-29: stored as "Не" (printed "☒ Не" on form 02).
+    for field in NOT_ASKED_FIELDS:
+        if answers.get(field) is None:
+            answers[field] = False
     declaration = InsuranceDeclaration.objects.create(
         assignment=assignment,
         version_no=(latest.version_no + 1) if latest else 1,
         created_by=user,
-        **({field: getattr(previous, field) for field in DECLARATION_FIELDS} if previous else {}),
+        **answers,
     )
     previous_months = {m.period_month: m for m in previous.months.all()} if previous else {}
     InsuranceMonthStatus.objects.bulk_create([

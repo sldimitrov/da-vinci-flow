@@ -187,13 +187,17 @@ We use **Tailwind CSS v4**. The design tokens are defined once in `app/globals.c
 
 | Token | Meaning | Use as |
 |---|---|---|
-| `primary`, `primary-hover`, `primary-soft` | Navigation, headings, main actions | `bg-primary`, `text-primary`, `bg-primary-soft` |
+| `primary`, `primary-hover`, `primary-soft` | Brand blue `#003A9C`: navigation, headings, form submits | `bg-primary`, `text-primary`, `bg-primary-soft` |
+| `accent`, `accent-hover`, `accent-ink` | Brand gold `#F8B820`: **actions that move a process forward**, the active menu item, the current step | `btn-accent`, `bg-accent text-accent-ink` |
 | `success` | Completed, validated, **paid** only | `text-success`, `bg-success/5` |
 | `warning` | Needs review, not blocking | `text-warning` |
 | `danger` | Blockers, destructive actions, overdue | `text-danger`, `border-danger/30` |
 | `neutral`, `muted` | Secondary text, inactive states | `text-muted` |
 | `canvas`, `surface`, `border`, `text` | Page background, cards, lines, body text | `bg-surface`, `border-border` |
 
+- **Gold means "next step of the process"**: use `btn-accent` only for the button that moves a workflow
+  forward (Активирай, Потвърди плащане, Потвърди декларацията …). Ordinary saves and "Нов …" buttons stay
+  blue, so gold keeps its meaning. (Brand colours decided 2026-10-29, `docs/meetings/`.)
 - **Use the semantic tokens, never raw colours** (`text-danger`, not `text-red-700`).
   *Why: one place to change the palette, and colours keep their meaning across screens.*
 - Spacing and type use Tailwind's default scale (`gap-3`, `px-4`, `text-sm`); the base font size is 14px.

@@ -28,7 +28,6 @@ def service_months(start: datetime.date, end: datetime.date) -> list[datetime.da
 class DeclarationAnswers:
     declared_at: datetime.date | None
     self_insured: bool | None
-    pensioner: bool | None
 
 
 @dataclass(frozen=True)
@@ -52,8 +51,6 @@ def confirm_blockers(answers: DeclarationAnswers, months: list[MonthAnswers]) ->
         blockers.append(Blocker('DECLARED_AT_MISSING'))
     if answers.self_insured is None:
         blockers.append(Blocker('SELF_INSURED_MISSING'))
-    if answers.pensioner is None:
-        blockers.append(Blocker('PENSIONER_MISSING'))
     for month in months:
         if month.insured_on_other_ground is None:
             blockers.append(Blocker('MONTH_INSURED_MISSING', month.period_month))

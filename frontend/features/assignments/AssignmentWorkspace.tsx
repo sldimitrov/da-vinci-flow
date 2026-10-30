@@ -75,14 +75,14 @@ function Workspace({ assignment, queryParams }: { assignment: Assignment; queryP
           {can("activate") && (
             <button type="button" disabled={busy} onClick={() => run(() => activate.mutateAsync({ params: { path } }),
               "Възлагането не можа да бъде активирано.")}
-              className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+              className="btn-accent px-4 py-2">
               {activate.isPending ? "Активиране…" : "Активирай"}
             </button>
           )}
           {can("complete") && (
             <button type="button" disabled={busy} onClick={() => run(() => complete.mutateAsync({ params: { path } }),
               "Възлагането не можа да бъде приключено.")}
-              className="rounded-md bg-success px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-60">
+              className="btn-accent px-4 py-2">
               {complete.isPending ? "Приключване…" : "Потвърди приключване"}
             </button>
           )}
@@ -153,7 +153,7 @@ function Progress({ status }: { status: Assignment["status"] }) {
       {ASSIGNMENT_STEPS.map((step, index) => {
         const tone = cancelled ? "border-border bg-canvas text-muted line-through"
           : index < current ? "border-success/30 bg-success/5 text-success"
-            : index === current ? "border-primary bg-primary text-white"
+            : index === current ? "border-accent bg-accent font-semibold text-accent-ink"
               : "border-border bg-surface text-muted";
         return (
           <li key={step} aria-current={index === current ? "step" : undefined}
@@ -251,7 +251,7 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
           </label>
           <button type="button" disabled={sign.isPending || !signedOn}
             onClick={() => sign.mutate({ params: { path: { contract_id: contract.id } }, body: { signed_on: signedOn } }, { onSuccess: onSaved })}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+            className="btn-accent px-4 py-2 text-sm">
             {sign.isPending ? "Записване…" : "Отбележи като подписан"}
           </button>
           <FormError message={signFailure} />
