@@ -7,6 +7,7 @@ from io import BytesIO
 from django.test import TestCase
 from docx import Document
 
+from audit.models import AuditEvent
 from core.rbac import RoleCode
 from core.services.rbac import assign_roles
 from core.tests.helpers import make_user
@@ -102,3 +103,26 @@ class ContractDocumentApiTests(TestCase):
         self.client.force_login(make_admin())
 
         self.assertEqual(self.client.get(f'/api/v1/contracts/{contract.id}/document').status_code, 404)
+
+
+class ContractDocumentIdentityTests(TestCase):
+    def test_the_document_has_the_full_identity_and_the_download_is_audited(self):
+        admin = make_admin()
+        self.client.force_login(admin)
+        self.client.patch('/api/v1/company', {'representative_name': 'Демо Представител',
+                                              'representative_title': 'Управител', 'signing_place': 'Пловдив'},
+                          content_type='application/json')
+        assignment, contract = make_contract_ready(admin)
+
+        response = self.client.get(f'/api/v1/contracts/{contract.id}/document')
+
+        document = Document(BytesIO(response.content))
+        text = '\n'.join([p.text for p in document.paragraphs]
+                         + [c.text for t in document.tables for r in t.rows for c in r.cells])
+        trainer = assignment.trainer
+        for expected in (trainer.personal_id, 'Демо Представител', 'Длъжност: Управител', 'в Пловдив, между:'):
+            self.assertIn(expected, text)
+        self.assertIn(' '.join(trainer.payout_iban[i:i + 4] for i in range(0, 22, 4)), text)
+        event = AuditEvent.objects.get(action='DOCUMENT_DOWNLOADED')
+        self.assertEqual(event.metadata_json['document_type'], 'TRAINER_CONTRACT')
+        self.assertNotIn(trainer.personal_id, str(event.metadata_json))

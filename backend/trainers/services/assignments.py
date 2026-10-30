@@ -25,7 +25,7 @@ from trainers.domain.assignment_flow import LIVE_STATUSES, TRANSITIONS, action_b
 from trainers.domain.choices import AssignmentStatus, ContractStatus, TrainerStatus
 from trainers.models import TrainerAssignment, TrainerContract
 from trainers.selectors.assignments import assignment_contract_current, assignment_facts
-from trainers.selectors.trainers import trainer_get
+from trainers.selectors.trainers import trainer_get, trainer_missing_identity
 
 ASSIGNMENT_AUDIT_FIELDS = ['code', 'status', 'service_start_date', 'service_end_date']
 CONTRACT_AUDIT_FIELDS = ['contract_number', 'version_no', 'status', 'gross_fee', 'currency', 'payment_due_days']
@@ -97,6 +97,11 @@ def assignment_contract_prepare(
 ) -> TrainerContract:
     """Create the draft contract (version 1), or change it until it is signed. → CONTRACT_READY."""
     assignment = _lock_for(user=user, assignment_id=assignment_id, action='prepare_contract')
+    missing = trainer_missing_identity(trainer=assignment.trainer)
+    if missing:
+        # The contract (form 01) needs the trainer's personal number and IBAN (spec 03 §5.1).
+        raise DomainError('CONTRACT_INPUT_INCOMPLETE', "Fill in the trainer's personal number and IBAN first.",
+                          details={'missing': missing, 'trainer_id': str(assignment.trainer_id)}, http_status=422)
     contract = assignment.contracts.filter(status=ContractStatus.DRAFT).first()
     terms = _terms_snapshot(assignment, gross_fee=gross_fee, payment_due_days=payment_due_days)
 

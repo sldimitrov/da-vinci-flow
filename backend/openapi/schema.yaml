@@ -75,6 +75,68 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/company:
+    get:
+      operationId: company_retrieve
+      tags:
+      - company
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: company_partial_update
+      tags:
+      - company
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompanyUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCompanyUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCompanyUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/contracts/{contract_id}/document:
     get:
       operationId: contracts_document
@@ -2351,6 +2413,47 @@ components:
       - full_name
       - id
       - status
+    CompanyDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        legal_name:
+          type: string
+        eik:
+          type: string
+        registered_address:
+          type: string
+        default_currency:
+          type: string
+        representative_name:
+          type: string
+          nullable: true
+        representative_title:
+          type: string
+          nullable: true
+        signing_place:
+          type: string
+          nullable: true
+        notification_email:
+          type: string
+          format: email
+          nullable: true
+        can_update:
+          type: boolean
+          readOnly: true
+      required:
+      - can_update
+      - default_currency
+      - eik
+      - id
+      - legal_name
+      - notification_email
+      - registered_address
+      - representative_name
+      - representative_title
+      - signing_place
     ConfirmPaymentsRequest:
       type: object
       properties:
@@ -3167,6 +3270,17 @@ components:
       required:
       - id
       - legal_name
+    MissingIdentityEnum:
+      enum:
+      - personal_id
+      - payout_iban
+      type: string
+      description: |-
+        * `personal_id` - personal_id
+        * `payout_iban` - payout_iban
+    NullEnum:
+      enum:
+      - null
     OptionEnum:
       enum:
       - ONE_TIME
@@ -3380,6 +3494,24 @@ components:
       description: |-
         * `ACTIVE` - Active
         * `ARCHIVED` - Archived
+    PatchedCompanyUpdateRequest:
+      type: object
+      properties:
+        representative_name:
+          type: string
+          maxLength: 255
+        representative_title:
+          type: string
+          maxLength: 100
+        signing_place:
+          type: string
+          maxLength: 100
+        notification_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
     PatchedInsuranceDeclarationUpdateRequest:
       type: object
       properties:
@@ -3451,6 +3583,14 @@ components:
           type: string
           nullable: true
           maxLength: 32
+        personal_id_type:
+          $ref: '#/components/schemas/PersonalIdTypeEnum'
+        personal_id:
+          type: string
+          maxLength: 20
+        payout_iban:
+          type: string
+          maxLength: 42
     Payer:
       type: object
       properties:
@@ -3554,6 +3694,14 @@ components:
         * `UNPAID` - UNPAID
         * `PARTIAL` - PARTIAL
         * `PAID` - PAID
+    PersonalIdTypeEnum:
+      enum:
+      - EGN
+      - LNCH
+      type: string
+      description: |-
+        * `EGN` - ЕГН
+        * `LNCH` - ЛНЧ
     PlanTypeEnum:
       enum:
       - ONE_TIME
@@ -3893,10 +4041,23 @@ components:
           type: string
           nullable: true
           maxLength: 32
+        personal_id_type:
+          $ref: '#/components/schemas/PersonalIdTypeEnum'
+        personal_id:
+          type: string
+          minLength: 1
+          maxLength: 20
+        payout_iban:
+          type: string
+          minLength: 1
+          maxLength: 42
       required:
       - address
       - first_name
       - last_name
+      - payout_iban
+      - personal_id
+      - personal_id_type
     TrainerDetail:
       type: object
       properties:
@@ -3925,6 +4086,24 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/TrainerStatusEnum'
+        personal_id_type:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PersonalIdTypeEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        personal_id_masked:
+          type: string
+          nullable: true
+          readOnly: true
+        payout_iban_masked:
+          type: string
+          nullable: true
+          readOnly: true
+        missing_identity:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissingIdentityEnum'
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -3951,6 +4130,10 @@ components:
       - last_name
       - lock_version
       - middle_name
+      - missing_identity
+      - payout_iban_masked
+      - personal_id_masked
+      - personal_id_type
       - phone
       - status
       - updated_at

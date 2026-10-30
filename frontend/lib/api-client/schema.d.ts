@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["company_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["company_partial_update"];
+        trace?: never;
+    };
     "/api/v1/contracts/{contract_id}/document": {
         parameters: {
             query?: never;
@@ -691,6 +707,20 @@ export interface components {
             full_name: string;
             status: components["schemas"]["TrainerStatusEnum"];
         };
+        CompanyDetail: {
+            /** Format: uuid */
+            id: string;
+            legal_name: string;
+            eik: string;
+            registered_address: string;
+            default_currency: string;
+            representative_name: string | null;
+            representative_title: string | null;
+            signing_place: string | null;
+            /** Format: email */
+            notification_email: string | null;
+            readonly can_update: boolean;
+        };
         ConfirmPaymentsRequest: {
             installments: number[];
             /** Format: date */
@@ -1033,6 +1063,14 @@ export interface components {
             legal_name: string;
         };
         /**
+         * @description * `personal_id` - personal_id
+         *     * `payout_iban` - payout_iban
+         * @enum {string}
+         */
+        MissingIdentityEnum: "personal_id" | "payout_iban";
+        /** @enum {unknown} */
+        NullEnum: null;
+        /**
          * @description * `ONE_TIME` - One-time payment
          *     * `INSTALLMENTS` - Monthly installments
          * @enum {string}
@@ -1110,6 +1148,12 @@ export interface components {
          * @enum {string}
          */
         ParticipantStatusEnum: "ACTIVE" | "ARCHIVED";
+        PatchedCompanyUpdateRequest: {
+            representative_name?: string;
+            representative_title?: string;
+            signing_place?: string;
+            notification_email?: string;
+        };
         PatchedInsuranceDeclarationUpdateRequest: {
             /** Format: date */
             declared_at?: string | null;
@@ -1133,6 +1177,9 @@ export interface components {
             address?: string;
             email?: (string) | null;
             phone?: string | null;
+            personal_id_type?: components["schemas"]["PersonalIdTypeEnum"];
+            personal_id?: string;
+            payout_iban?: string;
         };
         Payer: {
             /** Format: uuid */
@@ -1177,6 +1224,12 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "UNPAID" | "PARTIAL" | "PAID";
+        /**
+         * @description * `EGN` - ЕГН
+         *     * `LNCH` - ЛНЧ
+         * @enum {string}
+         */
+        PersonalIdTypeEnum: "EGN" | "LNCH";
         /**
          * @description * `ONE_TIME` - One-time payment
          *     * `FIXED_INSTALLMENTS` - Equal installments
@@ -1318,6 +1371,9 @@ export interface components {
             address: string;
             email?: (string) | null;
             phone?: string | null;
+            personal_id_type: components["schemas"]["PersonalIdTypeEnum"];
+            personal_id: string;
+            payout_iban: string;
         };
         TrainerDetail: {
             /** Format: uuid */
@@ -1332,6 +1388,10 @@ export interface components {
             email: string | null;
             phone: string | null;
             status: components["schemas"]["TrainerStatusEnum"];
+            personal_id_type: (components["schemas"]["PersonalIdTypeEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly personal_id_masked: string | null;
+            readonly payout_iban_masked: string | null;
+            readonly missing_identity: components["schemas"]["MissingIdentityEnum"][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -1461,6 +1521,82 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCompanyUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCompanyUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCompanyUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

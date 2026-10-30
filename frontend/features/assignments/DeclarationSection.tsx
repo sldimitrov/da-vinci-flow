@@ -22,7 +22,6 @@ const STATUS_LABELS: Record<Declaration["status"], string> = {
 const BLOCKER_LABELS: Record<string, string> = {
   DECLARED_AT_MISSING: "Липсва дата на декларацията.",
   SELF_INSURED_MISSING: "Не е отговорено дали е самоосигуряващо се лице.",
-  PENSIONER_MISSING: "Не е отговорено дали има отпусната пенсия.",
   MONTH_INSURED_MISSING: "Не е отговорено дали е осигурен/а на друго основание",
   MONTH_INCOME_MISSING: "Липсва осигурителният доход от друго основание (или „неизвестен“)",
 };
@@ -110,12 +109,18 @@ function DeclarationForm({ declaration, onSaved }: { declaration: Declaration; o
     setForm({ ...form, months: form.months.map((m, i) => (i === index ? { ...m, ...patch } : m)) });
 
   function submit() {
-    const { months, ...answers } = form;
+    // Only the questions asked on screen; pension and reduced work capacity are no longer asked
+    // (2026-10-29) and the server keeps them as "Не".
     save.mutate({
       params: { path: { declaration_id: declaration.id } },
       body: {
-        ...answers,
-        months: months.map((m) => ({
+        declared_at: form.declared_at,
+        declared_place: form.declared_place,
+        self_insured: form.self_insured,
+        self_insured_basis: form.self_insured_basis,
+        self_insured_from: form.self_insured_from,
+        q4_withholding_requested: form.q4_withholding_requested,
+        months: form.months.map((m) => ({
           period_month: m.period_month,
           insured_on_other_ground: m.insured_on_other_ground,
           other_ground_basis: m.other_ground_basis,
@@ -202,27 +207,9 @@ function DeclarationForm({ declaration, onSaved }: { declaration: Declaration; o
         </div>
       </div>
 
-      <Question title="5. Отпусната пенсия" value={form.pensioner} onChange={(v) => set("pensioner", v)}>
-        {form.pensioner && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Labeled label="Дата на отпускане (ако е нужна)">
-              <input type="date" value={form.pension_granted_on ?? ""} onChange={(e) => set("pension_granted_on", e.target.value || null)} className={INPUT} />
-            </Labeled>
-            <Labeled label="Желае осигуряване за ДОО (когато законът допуска избор)">
-              <TriState value={form.pensioner_insurance_opt_in} label="Осигуряване за ДОО" unknownLabel="Не е приложимо"
-                onChange={(v) => set("pensioner_insurance_opt_in", v)} />
-            </Labeled>
-          </div>
-        )}
-      </Question>
-
       <Question title="6. Авансов данък за доход през IV тримесечие (само когато е приложимо)"
         value={form.q4_withholding_requested} onChange={(v) => set("q4_withholding_requested", v)}
         yesLabel="Желае удържане" noLabel="Не желае" unknownLabel="Не е приложимо" />
-
-      <Question title="7. Намалена работоспособност 50% и над 50% (без диагноза)"
-        value={form.reduced_work_capacity} onChange={(v) => set("reduced_work_capacity", v)}
-        yesLabel="Декларира" noLabel="Не декларира" unknownLabel="Не е попълнено" />
 
       <FormError message={save.error ? apiError(save.error)?.message ?? "Декларацията не можа да бъде запазена." : null} />
       <button type="button" onClick={submit} disabled={save.isPending}
@@ -239,9 +226,7 @@ function DeclarationSummary({ declaration: d }: { declaration: Declaration }) {
       <dl className="grid grid-cols-[16rem_1fr] gap-x-6 gap-y-2">
         <dt className="text-muted">Дата / място</dt><dd>{formatDate(d.declared_at)} · {d.declared_place ?? "—"}</dd>
         <dt className="text-muted">Самоосигуряващо се лице</dt><dd>{yesNo(d.self_insured)}{d.self_insured && d.self_insured_basis ? ` — ${d.self_insured_basis}` : ""}</dd>
-        <dt className="text-muted">Отпусната пенсия</dt><dd>{yesNo(d.pensioner)}{d.pensioner ? `; ДОО: ${yesNo(d.pensioner_insurance_opt_in, "не е приложимо")}` : ""}</dd>
         <dt className="text-muted">Авансов данък IV трим.</dt><dd>{yesNo(d.q4_withholding_requested, "не е приложимо")}</dd>
-        <dt className="text-muted">Намалена работоспособност</dt><dd>{yesNo(d.reduced_work_capacity, "не е декларирана")}</dd>
       </dl>
       <table className="w-full">
         <thead className="text-left text-xs uppercase tracking-wide text-muted">

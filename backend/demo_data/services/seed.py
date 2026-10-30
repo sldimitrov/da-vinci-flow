@@ -16,6 +16,7 @@ from core.models import Company, User
 from core.rbac import RoleCode
 from core.services.rbac import assign_roles
 from courses.services.courses import change_status, create_course
+from demo_data.synthetic import synthetic_egn, synthetic_iban
 from participants.domain.choices import PayerMode
 from participants.selectors.enrollments import get_payments
 from participants.services.enrollments import activate, create_enrollment, set_payment_plan, set_price
@@ -86,7 +87,9 @@ def demo_seed(*, admin_email: str, admin_password: str, today: datetime.date | N
         raise DemoAlreadySeeded('The demo company already exists; nothing was changed.')
 
     company = Company.objects.create(legal_name='Демо Школа Да Винчи ЕООД', eik=DEMO_EIK,
-                                     registered_address='ул. Демо 1, 1000 София', default_currency='EUR')
+                                     registered_address='ул. Демо 1, 1000 София', default_currency='EUR',
+                                     representative_name='Демо Представител', representative_title='Управител',
+                                     signing_place='София', notification_email='office@example.test')
     admin = User.objects.create_user(email=admin_email, full_name='Демо Администратор', company=company,
                                      password=admin_password)
     assign_roles(admin, [RoleCode.ADMIN, RoleCode.ACCOUNTANT])
@@ -120,8 +123,10 @@ def demo_seed(*, admin_email: str, admin_password: str, today: datetime.date | N
     change_status(user=admin, course_id=web.id, action='complete')
 
     trainers = [trainer_create(user=admin, first_name=f, last_name=l, address=a,
-                               email=f'{_latin(f)}.{_latin(l)}@example.test')
-                for f, l, a in TRAINERS]
+                               email=f'{_latin(f)}.{_latin(l)}@example.test',
+                               personal_id_type='EGN', personal_id=synthetic_egn(500 + n),
+                               payout_iban=synthetic_iban(500 + n))
+                for n, (f, l, a) in enumerate(TRAINERS)]
     anna, dimitar, svetla, hristo, milena = trainers
     anna_python = _assign(admin, anna, python, fee='1800.00', steps='active', today=today)
     dimitar_robotics = _assign(admin, dimitar, robotics, fee='1500.00', steps='signed', today=today)  # "За активиране"

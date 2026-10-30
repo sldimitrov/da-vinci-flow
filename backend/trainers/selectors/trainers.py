@@ -31,3 +31,11 @@ def trainer_list(*, user: User, filters: dict | None = None) -> QuerySet[Trainer
 def trainer_get(*, user: User, trainer_id: UUID) -> Trainer | None:
     """The trainer, or None if it doesn't exist in the user's company (no information leak)."""
     return Trainer.objects.filter(company=user.company, pk=trainer_id).first()
+
+
+IDENTITY_FIELDS = ['personal_id', 'payout_iban']
+
+
+def trainer_missing_identity(*, trainer: Trainer) -> list[str]:
+    """Which of the personal number and IBAN are still empty (trainers created before they were required)."""
+    return [field for field in IDENTITY_FIELDS if not getattr(trainer, field)]

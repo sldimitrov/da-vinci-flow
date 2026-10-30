@@ -1,9 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #1e3a8a; /* deep blue: navigation, headings, primary actions */
-  --color-primary-hover: #1e40af;
-  --color-primary-soft: #e0e7ff;
+  /* Brand colours from the logo and the marketing poster (team decision 2026-10-29). */
+  --color-primary: #003a9c; /* brand blue: navigation, headings, form submits */
+  --color-primary-hover: #002f80;
+  --color-primary-soft: #e3ebf9;
+  --color-accent: #f8b820; /* brand gold: actions that move a process forward, the active item, the current step */
+  --color-accent-hover: #e8a80f;
+  --color-accent-ink: #00266b; /* text on gold (contrast AA) */
   --color-success: #15803d; /* completed / validated / paid only */
   --color-warning: #b45309; /* review needed, non-blocking */
   --color-danger: #b91c1c; /* blockers, destructive actions, failed jobs */

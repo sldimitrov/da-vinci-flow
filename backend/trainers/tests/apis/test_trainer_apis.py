@@ -7,6 +7,8 @@ from django.test import TestCase
 from core.rbac import RoleCode
 from core.services.rbac import assign_roles
 from core.tests.helpers import make_user
+from demo_data.synthetic import synthetic_egn, synthetic_iban
+from trainers.domain.identity import group_iban
 from trainers.tests.helpers import make_admin, make_trainer
 
 
@@ -16,12 +18,20 @@ class TrainerApisTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_create_then_detail(self):
-        created = self.client.post('/api/v1/trainers', {'first_name': 'Георги', 'last_name': 'Иванов',
-                                                        'address': 'ул. Тестова 1'}, content_type='application/json')
+        egn, iban = synthetic_egn(900), synthetic_iban(900)
+        created = self.client.post('/api/v1/trainers', {
+            'first_name': 'Георги', 'last_name': 'Иванов', 'address': 'ул. Тестова 1',
+            'personal_id_type': 'EGN', 'personal_id': egn, 'payout_iban': group_iban(iban),  # spaces are fine
+        }, content_type='application/json')
 
         self.assertEqual(created.status_code, 201)
         body = created.json()
         self.assertEqual((body['code'], body['allowed_actions'], body['lock_version']), ('TRN-2026-0001', ['update'], 1))
+        self.assertEqual((body['personal_id_masked'], body['payout_iban_masked'], body['missing_identity']),
+                         (f'******{egn[-4:]}', f'BG** **** **** {iban[-4:]}', []))
+        # RESTRICTED: the full values never leave the server through the API.
+        self.assertNotIn(egn, created.content.decode())
+        self.assertNotIn(iban, created.content.decode())
         detail = self.client.get(f"/api/v1/trainers/{body['id']}")
         self.assertEqual(detail.json(), body)
 
@@ -30,7 +40,7 @@ class TrainerApisTests(TestCase):
 
         self.assertEqual(response.status_code, 422)
         fields = {e['field'] for e in response.json()['error']['field_errors']}
-        self.assertEqual(fields, {'last_name', 'address'})
+        self.assertEqual(fields, {'last_name', 'address', 'personal_id_type', 'personal_id', 'payout_iban'})
 
     def test_list_is_paginated_and_filtered(self):
         make_trainer(self.admin, first_name='Анна', last_name='Белчева')

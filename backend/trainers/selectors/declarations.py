@@ -20,8 +20,7 @@ def declaration_get(*, user: User, declaration_id: UUID) -> InsuranceDeclaration
 def declaration_blockers(*, declaration: InsuranceDeclaration) -> list[Blocker]:
     """What is still missing before this declaration can be confirmed."""
     return confirm_blockers(
-        DeclarationAnswers(declared_at=declaration.declared_at, self_insured=declaration.self_insured,
-                           pensioner=declaration.pensioner),
+        DeclarationAnswers(declared_at=declaration.declared_at, self_insured=declaration.self_insured),
         [MonthAnswers(period_month=m.period_month, insured_on_other_ground=m.insured_on_other_ground,
                       other_income_known=m.other_income_known, other_insurable_income=m.other_insurable_income)
          for m in declaration.months.all()],

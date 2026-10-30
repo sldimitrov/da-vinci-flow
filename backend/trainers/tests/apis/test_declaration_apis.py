@@ -43,7 +43,7 @@ class DeclarationApisTests(TestCase):
                    'other_ground_basis': 'трудов договор' if i == 0 else '', 'other_income_known': False if i == 0 else None}
                   for i, m in enumerate(declaration['months'])]
         filled = self.patch(declaration['id'], {'declared_at': '2026-10-20', 'declared_place': 'София',
-                                                'self_insured': False, 'pensioner': False, 'months': months})
+                                                'self_insured': False, 'months': months})
         self.assertEqual(filled.status_code, 200)
         self.assertEqual(filled.json()['declaration_actions'], ['update_declaration', 'confirm_declaration'])
 
@@ -54,6 +54,9 @@ class DeclarationApisTests(TestCase):
         self.assertEqual(document.status_code, 200)
         text = document_text(document.content)
         self.assertIn('☒ Не съм самоосигуряващо се лице', text)
+        # Not asked on screen since 2026-10-29: printed as "Не".
+        self.assertIn('☒ Не ми е отпусната пенсия', text)
+        self.assertIn('☒ Не декларирам', text)
         self.assertIn('11.2026', text)
         self.assertIn('☒ Да   ☐ Не', text)            # November: insured elsewhere
         self.assertIn('неизвестен', text)               # ... with an unknown income

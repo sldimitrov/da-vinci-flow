@@ -22,6 +22,11 @@ class Company(models.Model):
     registered_address = models.TextField()
     # ISO 4217 code, e.g. EUR.
     default_currency = models.CharField(max_length=3)
+    # Who signs documents for the company, and where (contract 01, protocol 03). Entered in the app.
+    representative_name = models.CharField(max_length=255, null=True, blank=True)
+    representative_title = models.CharField(max_length=100, null=True, blank=True)
+    signing_place = models.CharField(max_length=100, null=True, blank=True)
+    notification_email = models.EmailField(max_length=254, null=True, blank=True)
     status = models.CharField(max_length=32, choices=CompanyStatus.choices, default=CompanyStatus.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     # Set on change only, so it stays empty until the first update.

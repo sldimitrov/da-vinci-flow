@@ -13,7 +13,7 @@ from trainers.domain.declaration_rules import (
 )
 
 D = datetime.date
-ANSWERED = DeclarationAnswers(declared_at=D(2026, 10, 20), self_insured=False, pensioner=False)
+ANSWERED = DeclarationAnswers(declared_at=D(2026, 10, 20), self_insured=False)
 
 
 class ServiceMonthsTests(SimpleTestCase):
@@ -34,8 +34,8 @@ class ConfirmBlockersTests(SimpleTestCase):
     def test_nothing_answered(self):
         months = [MonthAnswers(D(2026, 10, 1), None, None, None)]
 
-        self.assertEqual(self.codes(DeclarationAnswers(None, None, None), months), [
-            ('DECLARED_AT_MISSING', None), ('SELF_INSURED_MISSING', None), ('PENSIONER_MISSING', None),
+        self.assertEqual(self.codes(DeclarationAnswers(None, None), months), [
+            ('DECLARED_AT_MISSING', None), ('SELF_INSURED_MISSING', None),
             ('MONTH_INSURED_MISSING', D(2026, 10, 1)),
         ])
 

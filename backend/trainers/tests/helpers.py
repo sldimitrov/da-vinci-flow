@@ -1,9 +1,11 @@
 """Test data helpers for trainers. Synthetic values only."""
 import datetime
+import itertools
 from decimal import Decimal
 from unittest import mock
 
 from courses.tests.helpers import make_admin, make_course
+from demo_data.synthetic import synthetic_egn, synthetic_iban
 from trainers.services.assignments import assignment_contract_prepare, assignment_create
 from trainers.services.trainers import trainer_create
 
@@ -11,8 +13,15 @@ from trainers.services.trainers import trainer_create
 DURING_COURSE = datetime.date(2026, 12, 1)
 
 
+_identity_counter = itertools.count(1)
+
+
 def make_trainer(user, first_name='Георги', last_name='Иванов', address='ул. Тестова 1, София', **extra):
-    return trainer_create(user=user, first_name=first_name, last_name=last_name, address=address, **extra)
+    """A trainer with a synthetic ЕГН and IBAN, unique per call (demo_data.synthetic)."""
+    n = next(_identity_counter)
+    identity = {'personal_id_type': 'EGN', 'personal_id': synthetic_egn(n), 'payout_iban': synthetic_iban(n)}
+    return trainer_create(user=user, first_name=first_name, last_name=last_name, address=address,
+                          **{**identity, **extra})
 
 
 def make_assignment(user, *, trainer=None, course=None, **extra):

@@ -12,7 +12,7 @@ import { apiError } from "@/lib/api-client/errors";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/formatting";
 
-import { TrainerForm, toTrainerBody } from "./TrainerForm";
+import { TrainerForm, toTrainerUpdateBody } from "./TrainerForm";
 import { TrainerStatusBadge } from "./TrainerStatusBadge";
 
 export function TrainerDetail({ trainerId }: { trainerId: string }) {
@@ -45,12 +45,19 @@ export function TrainerDetail({ trainerId }: { trainerId: string }) {
         )}
       />
 
+      {trainer.missing_identity.length > 0 && (
+        <p role="alert" className="mb-4 max-w-3xl rounded-md border border-warning/30 bg-warning/5 px-4 py-3 text-sm text-warning">
+          Липсва {trainer.missing_identity.map((f) => (f === "personal_id" ? "ЕГН / ЛНЧ" : "IBAN")).join(" и ")}.
+          Попълнете {trainer.missing_identity.length > 1 ? "ги" : "го"} с „Редактирай“ — без тях не може да се подготви договор.
+        </p>
+      )}
+
       {editing ? (
         <TrainerForm
           initial={trainer}
           submitLabel="Запази" pendingLabel="Запазване…" fallbackError="Промените не можаха да бъдат запазени."
           isPending={update.isPending} error={update.error} onCancel={() => setEditing(false)}
-          onSubmit={(values) => update.mutate({ ...params, body: toTrainerBody(values) }, {
+          onSubmit={(values) => update.mutate({ ...params, body: toTrainerUpdateBody(values) }, {
             onSuccess: (updated) => {
               queryClient.setQueryData(["get", "/api/v1/trainers/{trainer_id}", params], updated);
               queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/trainers"] });
@@ -65,6 +72,9 @@ export function TrainerDetail({ trainerId }: { trainerId: string }) {
           <dt className="text-muted">Адрес</dt><dd className="whitespace-pre-line">{trainer.address}</dd>
           <dt className="text-muted">Имейл</dt><dd>{trainer.email ?? "—"}</dd>
           <dt className="text-muted">Телефон</dt><dd>{trainer.phone ?? "—"}</dd>
+          <dt className="text-muted">{trainer.personal_id_type === "LNCH" ? "ЛНЧ" : "ЕГН"}</dt>
+          <dd className="font-mono">{trainer.personal_id_masked ?? "—"}</dd>
+          <dt className="text-muted">IBAN</dt><dd className="font-mono">{trainer.payout_iban_masked ?? "—"}</dd>
           <dt className="text-muted">Създаден</dt><dd>{formatDate(trainer.created_at)}</dd>
         </dl>
       )}

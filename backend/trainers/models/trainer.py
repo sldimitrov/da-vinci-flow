@@ -4,13 +4,16 @@ from django.db import models
 from django.db.models import Q
 
 from trainers.domain.choices import TrainerStatus
+from trainers.domain.identity import PersonalIdType
 
 
 class Trainer(models.Model):
     """A trainer's master profile (spec 07 §6.1).
 
-    Proof of concept: the personal ID (ЕГН) and payout IBAN columns are left out
-    until field-level encryption is decided (ADR-0001 open decision 5, spec 09).
+    The personal number (ЕГН / ЛНЧ) and payout IBAN are RESTRICTED (spec 09): the API only
+    returns them masked, they never enter the audit trail, and only the document context reads
+    them in full. Proof of concept: stored as plain text (ADR-0001 decision 5, 2026-10-24); they
+    are nullable only for trainers created before 2026-10-24 — new ones must have both.
     """
 
     Status = TrainerStatus
@@ -24,6 +27,9 @@ class Trainer(models.Model):
     address = models.TextField()
     email = models.EmailField(max_length=254, null=True, blank=True)
     phone = models.CharField(max_length=32, null=True, blank=True)
+    personal_id_type = models.CharField(max_length=8, choices=PersonalIdType.choices, null=True, blank=True)
+    personal_id = models.CharField(max_length=10, null=True, blank=True)     # 10 digits, no spaces
+    payout_iban = models.CharField(max_length=34, null=True, blank=True)     # compact, upper-case
     status = models.CharField(max_length=32, choices=TrainerStatus.choices, default=TrainerStatus.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey('core.User', on_delete=models.PROTECT, related_name='+')
@@ -36,6 +42,13 @@ class Trainer(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['company', 'code'], name='uq_trainers__company_code'),
             models.CheckConstraint(condition=Q(status__in=TrainerStatus.values), name='ck_trainers__status_valid'),
+            # One trainer per personal number in a company (spec 07 §6.1; 409 TRAINER_DUPLICATE).
+            models.UniqueConstraint(fields=['company', 'personal_id'], condition=Q(personal_id__isnull=False),
+                                    name='uq_trainers__company_personal_id'),
+            models.CheckConstraint(condition=Q(personal_id_type__isnull=True) | Q(personal_id_type__in=PersonalIdType.values),
+                                   name='ck_trainers__personal_id_type'),
+            models.CheckConstraint(condition=Q(personal_id__isnull=True) | Q(personal_id__regex=r'^[0-9]{10}$'),
+                                   name='ck_trainers__personal_id_format'),
         ]
         indexes = [
             models.Index(fields=['company', 'status'], name='ix_trainers__company_status'),
