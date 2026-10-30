@@ -23,13 +23,14 @@ from participants.services.enrollments import activate, create_enrollment, set_p
 from participants.services.participants import create_participant, create_payer
 from participants.services.payments import close_enrollment, confirm_payments
 from shared.domain.dates import business_today
+from trainers.services.acceptances import acceptance_finalize, acceptance_start
 from trainers.services.assignments import (
     assignment_activate,
     assignment_complete,
     assignment_contract_prepare,
     assignment_create,
-    contract_sign,
 )
+from trainers.services.calculations import calculation_approve, calculation_create
 from trainers.services.declarations import declaration_confirm, declaration_create, declaration_update
 from trainers.services.trainers import trainer_create
 
@@ -128,17 +129,23 @@ def demo_seed(*, admin_email: str, admin_password: str, today: datetime.date | N
                                payout_iban=synthetic_iban(500 + n))
                 for n, (f, l, a) in enumerate(TRAINERS)]
     anna, dimitar, svetla, hristo, milena = trainers
-    anna_python = _assign(admin, anna, python, fee='1800.00', steps='active', today=today)
-    dimitar_robotics = _assign(admin, dimitar, robotics, fee='1500.00', steps='signed', today=today)  # "За активиране"
-    _assign(admin, svetla, scratch, fee='1200.00', steps='contract', today=today)      # → "Договор за подпис"
-    _assign(admin, hristo, web, fee='2000.00', steps='completed', today=today)
-    _assign(admin, milena, web, fee='600.00', steps='active', today=today, label='Гост лектор')  # → "За приключване"
-    _assign(admin, milena, maths, fee='1400.00', steps='draft', today=today)
-    _declare(admin, anna_python, today, confirm=True)
-    _declare(admin, dimitar_robotics, today, confirm=False)  # a draft still missing answers
+    # ADR-0002 order: run the course → complete → accept → calculate → contract. Each step is on the
+    # dashboard once. Modules have their own service period inside the course; shares add up to 100%.
+    _assign(admin, anna, python, steps='active', share='80', today=today, declare='confirmed')
+    _assign(admin, svetla, python, steps='completed', share='20', today=today, label='Модул 1: Основи',
+            period=(0, 40))                                                                  # → "За приемане"
+    _assign(admin, dimitar, robotics, steps='draft', share='75', today=today, declare='draft')  # → "За активиране"
+    _assign(admin, hristo, robotics, steps='active', share='25', today=today, label='Модул: Сензори',
+            period=(0, 35))                                                                  # → "За приключване"
+    # Both web trainers exist before the fee is calculated, so their shares add up to 100%.
+    _assign(admin, milena, web, steps='accepted', share='30', today=today, label='Гост лектор',
+            declare='confirmed')                                                             # → "За изчисляване"
+    _assign(admin, hristo, web, steps='contract', share='70', today=today, declare='confirmed')  # → "Договор за подпис"
+    _assign(admin, svetla, scratch, steps='draft', share='100', today=today)
+    _assign(admin, milena, maths, steps='draft', share='100', today=today)
 
     return DemoSummary(company=company, admin=admin, courses=len(courses), participants=len(people),
-                       enrollments=enrollments, trainers=len(trainers), assignments=6)
+                       enrollments=enrollments, trainers=len(trainers), assignments=8)
 
 
 def _course(user, today, name, start, end, final):
@@ -198,21 +205,38 @@ def _enroll(user, course, participant, payer, today, *, monthly, behind, discoun
     return enrollment
 
 
-def _assign(user, trainer, course, *, fee, steps, today, label=None):
-    assignment = assignment_create(user=user, trainer_id=trainer.id, course_id=course.id, assignment_label=label)
-    if steps == 'draft':
-        return assignment
-    contract = assignment_contract_prepare(user=user, assignment_id=assignment.id, gross_fee=D(fee),
-                                           payment_due_days=14)
-    if steps == 'contract':
-        return assignment
-    contract_sign(user=user, contract_id=contract.id,
-                  signed_on=min(course.start_date - datetime.timedelta(days=7), today))
-    if steps == 'signed':
-        return assignment
-    assignment_activate(user=user, assignment_id=assignment.id)
-    if steps == 'completed':
+STEPS = ['draft', 'active', 'completed', 'accepted', 'contract']
+
+
+def _assign(user, trainer, course, *, steps, share, today, label=None, period=None, declare=None):
+    """An assignment taken up to `steps` through the real commands (the admin also has the accountant role).
+
+    period: (first day, last day) offsets from the course start, for a module shorter than the course.
+    declare: 'confirmed' or 'draft' insurance declaration.
+    """
+    start, end = course.start_date, course.end_date
+    if period:
+        start, end = (course.start_date + datetime.timedelta(days=offset) for offset in period)
+    assignment = assignment_create(user=user, trainer_id=trainer.id, course_id=course.id, assignment_label=label,
+                                   service_start_date=start, service_end_date=end, fee_share_percent=D(share))
+    if declare:
+        _declare(user, assignment, today, confirm=declare == 'confirmed')
+    reached = STEPS.index(steps)
+    if reached >= 1:
+        assignment_activate(user=user, assignment_id=assignment.id)
+    if reached >= 2:
         assignment_complete(user=user, assignment_id=assignment.id)
+    if reached >= 3:
+        acceptance = acceptance_start(user=user, assignment_id=assignment.id)
+        acceptance_finalize(user=user, acceptance_id=acceptance.id, result='ACCEPTED',
+                            acceptance_date=min(end + datetime.timedelta(days=3), today),
+                            delivered_volume='32 учебни часа, 16 занятия',
+                            activities='Проведени занятия по програмата; финален проект на курсистите.')
+    if reached >= 4:
+        # 50% of what the participants paid, times this trainer's share.
+        calculation = calculation_create(user=user, assignment_id=assignment.id)
+        calculation_approve(user=user, calculation_id=calculation.id)
+        assignment_contract_prepare(user=user, assignment_id=assignment.id, payment_due_days=14)
     return assignment
 
 
@@ -223,7 +247,7 @@ def _declare(user, assignment, today, *, confirm):
     if confirm:
         declaration_update(user=user, declaration_id=declaration.id, data={
             'declared_at': min(assignment.service_start_date, today), 'declared_place': 'София',
-            'self_insured': False, 'pensioner': False, 'q4_withholding_requested': True,
+            'self_insured': False, 'q4_withholding_requested': True,
         }, months=[{'period_month': month, 'insured_on_other_ground': index == 0,
                     'other_ground_basis': 'трудов договор' if index == 0 else None,
                     'other_insurable_income': D('1450.00') if index == 0 else None,

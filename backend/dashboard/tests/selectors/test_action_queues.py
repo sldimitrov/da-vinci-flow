@@ -9,8 +9,14 @@ from core.tests.helpers import make_user
 from dashboard.selectors.action_queues import Money, action_queues_get
 from participants.services.enrollments import activate, create_enrollment, set_payment_plan, set_price
 from participants.tests.helpers import make_open_course, make_participant
-from trainers.services.assignments import contract_sign
-from trainers.tests.helpers import make_admin, make_contract_ready
+from trainers.tests.helpers import (
+    make_accepted,
+    make_admin,
+    make_assignment,
+    make_calculated,
+    make_completed,
+    make_contract_ready,
+)
 
 TODAY = datetime.date(2026, 12, 15)
 
@@ -39,15 +45,17 @@ class ActionQueuesTests(TestCase):
         self.assertEqual(queues.overdue_amounts, [Money('EUR', Decimal('158.00'))])
 
     def test_assignment_queues(self):
+        make_assignment(self.user)       # the default course started on 2026-11-02: can be activated
+        make_completed(self.user)
+        make_accepted(self.user)
+        make_calculated(self.user)
         make_contract_ready(self.user)
-        _, contract = make_contract_ready(self.user)
-        contract_sign(user=self.user, contract_id=contract.id, signed_on=datetime.date(2026, 10, 1))
 
         queues = action_queues_get(user=self.user, today=TODAY).assignments
 
-        # The default course started on 2026-11-02, so the signed one can be activated.
-        self.assertEqual((queues.contract_to_sign_count, queues.to_activate_count, queues.to_complete_count),
-                         (1, 1, 0))
+        self.assertEqual((queues.to_activate_count, queues.to_complete_count, queues.to_accept_count,
+                          queues.to_calculate_count, queues.contract_to_prepare_count, queues.contract_to_sign_count),
+                         (1, 0, 1, 1, 1, 1))
 
     def test_blocks_follow_permissions(self):
         reader = make_user(company=self.user.company)

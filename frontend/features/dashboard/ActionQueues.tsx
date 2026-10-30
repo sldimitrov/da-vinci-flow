@@ -1,6 +1,18 @@
 "use client";
 
-import { AlertTriangle, BookOpen, CheckCircle2, ClipboardList, FilePen, Flag, Handshake, PlayCircle, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Calculator,
+  CheckCircle2,
+  ClipboardCheck,
+  ClipboardList,
+  FilePen,
+  Flag,
+  Handshake,
+  PlayCircle,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import { Loading } from "@/components/feedback/Loading";
@@ -19,7 +31,8 @@ export function ActionQueues() {
 
   const { enrollments, assignments, courses } = data;
   const todo = (enrollments ? enrollments.overdue_count + enrollments.draft_count : 0)
-    + (assignments ? assignments.contract_to_sign_count + assignments.to_activate_count + assignments.to_complete_count : 0);
+    + (assignments ? assignments.to_activate_count + assignments.to_complete_count + assignments.to_accept_count
+      + assignments.to_calculate_count + assignments.contract_to_prepare_count + assignments.contract_to_sign_count : 0);
 
   return (
     <div className="space-y-6">
@@ -45,13 +58,20 @@ export function ActionQueues() {
       )}
 
       {assignments && (
+        // In the ADR-0002 order: run the course, accept, calculate, then the contract.
         <Section title="Обучители">
-          <Card href="/trainer-assignments?status=CONTRACT_READY" icon={FilePen} tone="warning"
-            count={assignments.contract_to_sign_count} title="Договори за подпис" detail="Подготвени, чакат подпис" />
-          <Card href="/trainer-assignments?status=CONTRACTED" icon={PlayCircle} tone="warning"
-            count={assignments.to_activate_count} title="За активиране" detail="Подписани, периодът е започнал" />
+          <Card href="/trainer-assignments?status=DRAFT" icon={PlayCircle} tone="warning"
+            count={assignments.to_activate_count} title="За активиране" detail="Периодът на услугата е започнал" />
           <Card href="/trainer-assignments?status=ACTIVE" icon={Flag} tone="warning"
             count={assignments.to_complete_count} title="За приключване" detail="Периодът на услугата е изтекъл" />
+          <Card href="/trainer-assignments?status=COMPLETED" icon={ClipboardCheck} tone="warning"
+            count={assignments.to_accept_count} title="За приемане" detail="Протокол за приета работа" />
+          <Card href="/trainer-assignments?status=ACCEPTED" icon={Calculator} tone="warning"
+            count={assignments.to_calculate_count} title="За изчисляване" detail="Хонорар — счетоводител" />
+          <Card href="/trainer-assignments?status=CALCULATED" icon={FilePen} tone="warning"
+            count={assignments.contract_to_prepare_count} title="Договори за подготовка" detail="Хонорарът е одобрен" />
+          <Card href="/trainer-assignments?status=CONTRACT_READY" icon={FilePen} tone="warning"
+            count={assignments.contract_to_sign_count} title="Договори за подпис" detail="Подготвени, чакат подпис" />
           <Card href="/trainer-assignments?status=ACTIVE" icon={Handshake} count={assignments.active_count}
             title="Активни възлагания" detail="Обучители в момента" />
         </Section>

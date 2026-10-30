@@ -3,7 +3,14 @@ from decimal import Decimal
 from django.test import TestCase
 
 from trainers.selectors.assignments import assignment_list
-from trainers.tests.helpers import make_admin, make_assignment, make_contract_ready, make_course, make_trainer
+from trainers.tests.helpers import (
+    make_admin,
+    make_assignment,
+    make_calculated,
+    make_contract_ready,
+    make_course,
+    make_trainer,
+)
 
 
 class AssignmentListTests(TestCase):
@@ -25,6 +32,13 @@ class AssignmentListTests(TestCase):
         self.assertEqual((rows[self.with_contract.code].gross_fee, rows[self.with_contract.code].fee_currency),
                          (Decimal('1200.00'), 'EUR'))
         self.assertIsNone(rows[self.draft.code].gross_fee)
+
+    def test_the_approved_fee_shows_before_the_contract(self):
+        calculated = make_calculated(self.user, gross_override=Decimal('900.00'))
+
+        row = next(a for a in assignment_list(user=self.user) if a.code == calculated.code)
+
+        self.assertEqual((row.gross_fee, row.fee_currency), (Decimal('900.00'), 'EUR'))
 
     def test_filters(self):
         self.assertEqual(self.codes(trainer_id=self.trainer.id), {self.with_contract.code})

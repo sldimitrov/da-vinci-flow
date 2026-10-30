@@ -3,6 +3,111 @@ info:
   title: Da Vinci Flow API
   version: '1'
 paths:
+  /api/v1/acceptances/{acceptance_id}/document:
+    get:
+      operationId: acceptances_document
+      description: 'Protocol 03 filled from the data, as DOCX (proof of concept: generated
+        on request, not stored).'
+      parameters:
+      - in: path
+        name: acceptance_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acceptances
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/acceptances/{acceptance_id}/finalize:
+    post:
+      operationId: acceptances_finalize
+      parameters:
+      - in: path
+        name: acceptance_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acceptances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptanceFinalizeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcceptanceFinalizeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcceptanceFinalizeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/login:
     post:
       operationId: auth_login
@@ -70,6 +175,57 @@ paths:
                 $ref: '#/components/schemas/Me'
           description: ''
         '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/calculations/{calculation_id}/approve:
+    post:
+      operationId: calculations_approve
+      parameters:
+      - in: path
+        name: calculation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calculations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
           content:
             application/json:
               schema:
@@ -1871,6 +2027,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+    patch:
+      operationId: trainer_assignments_partial_update
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTrainerAssignmentUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTrainerAssignmentUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTrainerAssignmentUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/acceptances:
+    post:
+      operationId: trainer_assignments_acceptances_create
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acceptances
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/trainer-assignments/{assignment_id}/activate:
     post:
       operationId: trainer_assignments_activate
@@ -1887,6 +2155,68 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/calculations:
+    post:
+      operationId: trainer_assignments_calculations_create
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calculations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeCalculationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeeCalculationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeeCalculationCreateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
           content:
             application/json:
               schema:
@@ -2039,6 +2369,8 @@ paths:
   /api/v1/trainer-assignments/{assignment_id}/contracts:
     post:
       operationId: trainer_assignments_contracts_create
+      description: The draft contract; the gross fee comes from the approved calculation
+        (ADR-0002).
       parameters:
       - in: path
         name: assignment_id
@@ -2369,6 +2701,75 @@ paths:
           description: ''
 components:
   schemas:
+    Acceptance:
+      type: object
+      description: Acceptance of the completed work (protocol 03).
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+        status:
+          $ref: '#/components/schemas/AcceptanceStatusEnum'
+        delivered_volume:
+          type: string
+          nullable: true
+        activities:
+          type: string
+          nullable: true
+        acceptance_date:
+          type: string
+          format: date
+          nullable: true
+        remarks:
+          type: string
+          nullable: true
+      required:
+      - acceptance_date
+      - activities
+      - delivered_volume
+      - id
+      - remarks
+      - status
+      - version_no
+    AcceptanceFinalizeRequest:
+      type: object
+      properties:
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+        acceptance_date:
+          type: string
+          format: date
+        delivered_volume:
+          type: string
+          nullable: true
+          maxLength: 2000
+        activities:
+          type: string
+          nullable: true
+          maxLength: 4000
+        remarks:
+          type: string
+          nullable: true
+          maxLength: 4000
+      required:
+      - acceptance_date
+      - result
+    AcceptanceStatusEnum:
+      enum:
+      - DRAFT
+      - ACCEPTED
+      - ACCEPTED_WITH_REMARKS
+      - REJECTED
+      - SUPERSEDED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `ACCEPTED` - Accepted
+        * `ACCEPTED_WITH_REMARKS` - Accepted with remarks
+        * `REJECTED` - Rejected
+        * `SUPERSEDED` - Superseded
     AssignmentCourseRef:
       type: object
       properties:
@@ -2440,6 +2841,10 @@ components:
           type: string
           format: email
           nullable: true
+        trainer_fee_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         can_update:
           type: boolean
           readOnly: true
@@ -2454,6 +2859,7 @@ components:
       - representative_name
       - representative_title
       - signing_place
+      - trainer_fee_percent
     ConfirmPaymentsRequest:
       type: object
       properties:
@@ -2652,18 +3058,27 @@ components:
     DashboardAssignmentQueues:
       type: object
       properties:
-        contract_to_sign_count:
-          type: integer
         to_activate_count:
           type: integer
         to_complete_count:
+          type: integer
+        to_accept_count:
+          type: integer
+        to_calculate_count:
+          type: integer
+        contract_to_prepare_count:
+          type: integer
+        contract_to_sign_count:
           type: integer
         active_count:
           type: integer
       required:
       - active_count
+      - contract_to_prepare_count
       - contract_to_sign_count
+      - to_accept_count
       - to_activate_count
+      - to_calculate_count
       - to_complete_count
     DashboardCourseQueues:
       type: object
@@ -2968,6 +3383,123 @@ components:
           $ref: '#/components/schemas/ErrorObject'
       required:
       - error
+    FeeCalculation:
+      type: object
+      description: 'A stored fee calculation (gross only until the legal rule set
+        exists, #14).'
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+        status:
+          $ref: '#/components/schemas/FeeCalculationStatusEnum'
+        currency:
+          type: string
+        revenue_received:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        fee_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        share_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        suggested_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        gross_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        override_reason:
+          type: string
+          nullable: true
+        declaration_version:
+          type: integer
+        calculated_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - approved_at
+      - calculated_at
+      - currency
+      - declaration_version
+      - fee_percent
+      - gross_amount
+      - id
+      - override_reason
+      - revenue_received
+      - share_percent
+      - status
+      - suggested_gross
+      - version_no
+    FeeCalculationCreateRequest:
+      type: object
+      properties:
+        gross_override:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        override_reason:
+          type: string
+          nullable: true
+          maxLength: 1000
+    FeeCalculationStatusEnum:
+      enum:
+      - DRAFT
+      - APPROVED
+      - SUPERSEDED
+      - VOID
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `APPROVED` - Approved
+        * `SUPERSEDED` - Superseded
+        * `VOID` - Void
+    FeePreview:
+      type: object
+      description: 'What the fee would be if calculated now: nothing is stored.'
+      properties:
+        revenue_received:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        fee_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        share_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        course_shares_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        suggested_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        currency:
+          type: string
+      required:
+      - course_shares_total
+      - currency
+      - fee_percent
+      - revenue_received
+      - share_percent
+      - suggested_gross
     FieldError:
       type: object
       properties:
@@ -3512,6 +4044,10 @@ components:
             format: email
           - type: string
             maxLength: 0
+        trainer_fee_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
     PatchedInsuranceDeclarationUpdateRequest:
       type: object
       properties:
@@ -3554,6 +4090,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InsuranceDeclarationMonthUpdateRequest'
+    PatchedTrainerAssignmentUpdateRequest:
+      type: object
+      properties:
+        fee_share_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
     PatchedTrainerUpdateRequest:
       type: object
       properties:
@@ -3732,6 +4275,16 @@ components:
       required:
       - checks
       - status
+    ResultEnum:
+      enum:
+      - ACCEPTED
+      - ACCEPTED_WITH_REMARKS
+      - REJECTED
+      type: string
+      description: |-
+        * `ACCEPTED` - ACCEPTED
+        * `ACCEPTED_WITH_REMARKS` - ACCEPTED_WITH_REMARKS
+        * `REJECTED` - REJECTED
     ReversePaymentRequest:
       type: object
       properties:
@@ -3772,6 +4325,10 @@ components:
         notes:
           type: string
           nullable: true
+        fee_share_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
       required:
       - course_id
       - trainer_id
@@ -3798,6 +4355,10 @@ components:
         service_end_date:
           type: string
           format: date
+        fee_share_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         completed_at:
           type: string
           format: date-time
@@ -3813,6 +4374,18 @@ components:
         contract:
           allOf:
           - $ref: '#/components/schemas/TrainerContract'
+          nullable: true
+        acceptance:
+          allOf:
+          - $ref: '#/components/schemas/Acceptance'
+          nullable: true
+        calculation:
+          allOf:
+          - $ref: '#/components/schemas/FeeCalculation'
+          nullable: true
+        fee_preview:
+          allOf:
+          - $ref: '#/components/schemas/FeePreview'
           nullable: true
         allowed_actions:
           type: array
@@ -3835,9 +4408,11 @@ components:
           items:
             $ref: '#/components/schemas/InsuranceDeclarationBlocker'
       required:
+      - acceptance
       - allowed_actions
       - assignment_label
       - blockers
+      - calculation
       - code
       - completed_at
       - contract
@@ -3846,6 +4421,8 @@ components:
       - declaration
       - declaration_actions
       - declaration_blockers
+      - fee_preview
+      - fee_share_percent
       - id
       - lock_version
       - notes
@@ -3856,17 +4433,27 @@ components:
     TrainerAssignmentDetailAllowedActionsEnum:
       enum:
       - activate
+      - approve_calculation
+      - calculate
       - cancel
       - complete
+      - finalize_acceptance
       - prepare_contract
       - sign_contract
+      - start_acceptance
+      - update_fee_share
       type: string
       description: |-
         * `activate` - activate
+        * `approve_calculation` - approve_calculation
+        * `calculate` - calculate
         * `cancel` - cancel
         * `complete` - complete
+        * `finalize_acceptance` - finalize_acceptance
         * `prepare_contract` - prepare_contract
         * `sign_contract` - sign_contract
+        * `start_acceptance` - start_acceptance
+        * `update_fee_share` - update_fee_share
     TrainerAssignmentListItem:
       type: object
       properties:
@@ -3981,16 +4568,11 @@ components:
     TrainerContractPrepareRequest:
       type: object
       properties:
-        gross_fee:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
         payment_due_days:
           type: integer
           maximum: 365
           minimum: 0
       required:
-      - gross_fee
       - payment_due_days
     TrainerContractSignRequest:
       type: object

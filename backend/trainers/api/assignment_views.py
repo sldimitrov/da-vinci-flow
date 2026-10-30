@@ -4,6 +4,7 @@ Every command returns the assignment workspace payload, so the UI can redraw
 the whole page (status, contract, allowed_actions) from one response.
 """
 import datetime
+from decimal import Decimal
 
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
@@ -22,8 +23,16 @@ from shared.api.permissions import Requires
 from shared.api.serializers import ErrorResponseSerializer
 from shared.domain.dates import business_date
 from trainers.domain.assignment_flow import TRANSITIONS, allowed_actions, blockers
-from trainers.domain.choices import AssignmentStatus, ContractStatus, DeclarationStatus, TrainerStatus
+from trainers.domain.choices import (
+    AcceptanceStatus,
+    AssignmentStatus,
+    CalculationStatus,
+    ContractStatus,
+    DeclarationStatus,
+    TrainerStatus,
+)
 from trainers.domain.declaration_rules import declaration_actions
+from trainers.selectors.acceptances import acceptance_current
 from trainers.selectors.assignments import (
     assignment_contract_current,
     assignment_facts,
@@ -36,6 +45,7 @@ from trainers.selectors.contract_document import (
     contract_document_filename,
     contract_get,
 )
+from trainers.selectors.calculations import calculation_current, fee_preview
 from trainers.selectors.declarations import declaration_blockers, declaration_current
 from trainers.services.assignments import (
     assignment_activate,
@@ -43,6 +53,7 @@ from trainers.services.assignments import (
     assignment_complete,
     assignment_contract_prepare,
     assignment_create,
+    assignment_fee_share_update,
     contract_sign,
 )
 
@@ -145,7 +156,61 @@ class DeclarationBlockerSerializer(serializers.Serializer):
     month = serializers.DateField(allow_null=True)
 
 
+class AcceptanceSerializer(serializers.Serializer):
+    """Acceptance of the completed work (protocol 03)."""
+
+    class Meta:
+        ref_name = 'Acceptance'
+
+    id = serializers.UUIDField()
+    version_no = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=AcceptanceStatus.choices)
+    delivered_volume = serializers.CharField(allow_null=True)
+    activities = serializers.CharField(allow_null=True)
+    acceptance_date = serializers.DateField(allow_null=True)
+    remarks = serializers.CharField(allow_null=True)
+
+
+class FeeCalculationSerializer(serializers.Serializer):
+    """A stored fee calculation (gross only until the legal rule set exists, #14)."""
+
+    class Meta:
+        ref_name = 'FeeCalculation'
+
+    id = serializers.UUIDField()
+    version_no = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=CalculationStatus.choices)
+    currency = serializers.CharField()
+    revenue_received = money()
+    fee_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
+    share_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
+    suggested_gross = money()
+    gross_amount = money()
+    override_reason = serializers.CharField(allow_null=True)
+    declaration_version = serializers.IntegerField(source='insurance_declaration.version_no')
+    calculated_at = serializers.DateTimeField()
+    approved_at = serializers.DateTimeField(allow_null=True)
+
+
+class FeePreviewSerializer(serializers.Serializer):
+    """What the fee would be if calculated now: nothing is stored."""
+
+    class Meta:
+        ref_name = 'FeePreview'
+
+    revenue_received = money()
+    fee_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
+    share_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
+    # All live assignments on the course; must be 100 before the fee can be calculated.
+    course_shares_total = serializers.DecimalField(max_digits=7, decimal_places=2, coerce_to_string=True)
+    suggested_gross = money()
+    currency = serializers.CharField()
+
+
 DECLARATION_ACTIONS = ['create_declaration', 'update_declaration', 'confirm_declaration']
+# Statuses where the fee preview is shown: before the fee is approved (and not on a cancelled assignment).
+PREVIEW_STATUSES = {AssignmentStatus.DRAFT, AssignmentStatus.ACTIVE, AssignmentStatus.COMPLETED,
+                    AssignmentStatus.ACCEPTED}
 
 
 class TrainerAssignmentListApi(APIView):
@@ -199,12 +264,19 @@ class TrainerAssignmentDetailApi(APIView):
         assignment_label = serializers.CharField(allow_null=True)
         service_start_date = serializers.DateField()
         service_end_date = serializers.DateField()
+        fee_share_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
         completed_at = serializers.DateTimeField(allow_null=True)
         notes = serializers.CharField(allow_null=True)
         created_at = serializers.DateTimeField()
         lock_version = serializers.IntegerField()
         # The latest contract version; null until a contract is prepared.
         contract = ContractSerializer(allow_null=True)
+        # The latest acceptance version; null until the acceptance is started.
+        acceptance = AcceptanceSerializer(allow_null=True)
+        # The approved calculation, else the open draft; null before the first calculation.
+        calculation = FeeCalculationSerializer(allow_null=True)
+        # Live numbers until the fee is approved; null afterwards.
+        fee_preview = FeePreviewSerializer(allow_null=True)
         allowed_actions = serializers.ListField(child=serializers.ChoiceField(choices=sorted(TRANSITIONS)))
         # Why an action the status offers can't run yet, e.g. SERVICE_NOT_STARTED.
         blockers = serializers.ListField(child=serializers.CharField())
@@ -237,6 +309,9 @@ class TrainerAssignmentCreateApi(APIView):
         service_end_date = serializers.DateField(required=False)
         assignment_label = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
         notes = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+        # Defaults to 100 (one trainer on the course).
+        fee_share_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal('0.01'),
+                                                     max_value=100, required=False)
 
     @extend_schema(operation_id='trainer_assignments_create', tags=TAGS, request=InputSerializer,
                    responses={201: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
@@ -247,14 +322,36 @@ class TrainerAssignmentCreateApi(APIView):
         return assignment_workspace_response(request, assignment.id, status.HTTP_201_CREATED)
 
 
+class TrainerAssignmentUpdateApi(APIView):
+    """Change the trainer's fee share until the fee is approved (added 2026-10-30, ADR-0002)."""
+
+    permission_classes = [Requires(Perm.ASSIGNMENT_WRITE)]
+
+    class InputSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'TrainerAssignmentUpdate'
+
+        fee_share_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal('0.01'),
+                                                     max_value=100)
+
+    @extend_schema(operation_id='trainer_assignments_partial_update', tags=TAGS, request=InputSerializer,
+                   responses={200: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
+    def patch(self, request, assignment_id):
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        assignment_fee_share_update(user=request.user, assignment_id=assignment_id, **serializer.validated_data)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
+
+
 class TrainerAssignmentContractPrepareApi(APIView):
+    """The draft contract; the gross fee comes from the approved calculation (ADR-0002)."""
+
     permission_classes = [Requires(Perm.ASSIGNMENT_WRITE)]
 
     class InputSerializer(serializers.Serializer):
         class Meta:
             ref_name = 'TrainerContractPrepare'
 
-        gross_fee = money(min_value=0)
         payment_due_days = serializers.IntegerField(min_value=0, max_value=365)
 
     @extend_schema(operation_id='trainer_assignments_contracts_create', tags=TAGS, request=InputSerializer,
@@ -354,8 +451,11 @@ def assignment_detail_data(assignment, *, user) -> dict:
     return TrainerAssignmentDetailApi.OutputSerializer({
         **{field: getattr(assignment, field) for field in (
             'id', 'code', 'status', 'trainer', 'course', 'assignment_label', 'service_start_date',
-            'service_end_date', 'completed_at', 'notes', 'created_at', 'lock_version')},
+            'service_end_date', 'fee_share_percent', 'completed_at', 'notes', 'created_at', 'lock_version')},
         'contract': assignment_contract_current(assignment=assignment),
+        'acceptance': acceptance_current(assignment=assignment),
+        'calculation': calculation_current(assignment=assignment),
+        'fee_preview': fee_preview(assignment=assignment) if assignment.status in PREVIEW_STATUSES else None,
         'allowed_actions': allowed_actions(facts, codes),
         'blockers': blockers(facts),
         'declaration': declaration if can_read_declaration else None,

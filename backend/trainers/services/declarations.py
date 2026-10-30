@@ -138,7 +138,7 @@ def _lock_assignment(*, user: User, assignment_id: UUID) -> TrainerAssignment:
     if assignment is None:
         raise DomainError('NOT_FOUND', 'Not found.', http_status=404)
     if assignment.status not in OPEN_STATUSES:
-        raise DomainError('INVALID_STATE', 'The declaration is filled once a contract exists.',
+        raise DomainError('INVALID_STATE', 'The declaration can only be filled until the fee is approved.',
                           details={'current_state': assignment.status, 'allowed_from': sorted(OPEN_STATUSES)})
     return assignment
 

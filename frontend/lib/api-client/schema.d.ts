@@ -4,6 +4,39 @@
  */
 
 export interface paths {
+    "/api/v1/acceptances/{acceptance_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Protocol 03 filled from the data, as DOCX (proof of concept: generated on request, not stored). */
+        get: operations["acceptances_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acceptances/{acceptance_id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptances_finalize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -46,6 +79,22 @@ export interface paths {
         get: operations["auth_me"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calculations/{calculation_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["calculations_approve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -568,6 +617,22 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        patch: operations["trainer_assignments_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/acceptances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trainer_assignments_acceptances_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -581,6 +646,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["trainer_assignments_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trainer_assignments_calculations_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -628,6 +709,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description The draft contract; the gross fee comes from the approved calculation (ADR-0002). */
         post: operations["trainer_assignments_contracts_create"];
         delete?: never;
         options?: never;
@@ -688,6 +770,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Acceptance of the completed work (protocol 03). */
+        Acceptance: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            status: components["schemas"]["AcceptanceStatusEnum"];
+            delivered_volume: string | null;
+            activities: string | null;
+            /** Format: date */
+            acceptance_date: string | null;
+            remarks: string | null;
+        };
+        AcceptanceFinalizeRequest: {
+            result: components["schemas"]["ResultEnum"];
+            /** Format: date */
+            acceptance_date: string;
+            delivered_volume?: string | null;
+            activities?: string | null;
+            remarks?: string | null;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `ACCEPTED` - Accepted
+         *     * `ACCEPTED_WITH_REMARKS` - Accepted with remarks
+         *     * `REJECTED` - Rejected
+         *     * `SUPERSEDED` - Superseded
+         * @enum {string}
+         */
+        AcceptanceStatusEnum: "DRAFT" | "ACCEPTED" | "ACCEPTED_WITH_REMARKS" | "REJECTED" | "SUPERSEDED";
         AssignmentCourseRef: {
             /** Format: uuid */
             id: string;
@@ -719,6 +830,8 @@ export interface components {
             signing_place: string | null;
             /** Format: email */
             notification_email: string | null;
+            /** Format: decimal */
+            trainer_fee_percent: string;
             readonly can_update: boolean;
         };
         ConfirmPaymentsRequest: {
@@ -807,9 +920,12 @@ export interface components {
          */
         CourseStatusEnum: "DRAFT" | "OPEN" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "ARCHIVED";
         DashboardAssignmentQueues: {
-            contract_to_sign_count: number;
             to_activate_count: number;
             to_complete_count: number;
+            to_accept_count: number;
+            to_calculate_count: number;
+            contract_to_prepare_count: number;
+            contract_to_sign_count: number;
             active_count: number;
         };
         DashboardCourseQueues: {
@@ -941,6 +1057,57 @@ export interface components {
         /** @description The spec 06 §6.2 error envelope: {"error": {...}}. */
         ErrorResponse: {
             error: components["schemas"]["ErrorObject"];
+        };
+        /** @description A stored fee calculation (gross only until the legal rule set exists, #14). */
+        FeeCalculation: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            status: components["schemas"]["FeeCalculationStatusEnum"];
+            currency: string;
+            /** Format: decimal */
+            revenue_received: string;
+            /** Format: decimal */
+            fee_percent: string;
+            /** Format: decimal */
+            share_percent: string;
+            /** Format: decimal */
+            suggested_gross: string;
+            /** Format: decimal */
+            gross_amount: string;
+            override_reason: string | null;
+            declaration_version: number;
+            /** Format: date-time */
+            calculated_at: string;
+            /** Format: date-time */
+            approved_at: string | null;
+        };
+        FeeCalculationCreateRequest: {
+            /** Format: decimal */
+            gross_override?: string | null;
+            override_reason?: string | null;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `APPROVED` - Approved
+         *     * `SUPERSEDED` - Superseded
+         *     * `VOID` - Void
+         * @enum {string}
+         */
+        FeeCalculationStatusEnum: "DRAFT" | "APPROVED" | "SUPERSEDED" | "VOID";
+        /** @description What the fee would be if calculated now: nothing is stored. */
+        FeePreview: {
+            /** Format: decimal */
+            revenue_received: string;
+            /** Format: decimal */
+            fee_percent: string;
+            /** Format: decimal */
+            share_percent: string;
+            /** Format: decimal */
+            course_shares_total: string;
+            /** Format: decimal */
+            suggested_gross: string;
+            currency: string;
         };
         FieldError: {
             field: string;
@@ -1153,6 +1320,8 @@ export interface components {
             representative_title?: string;
             signing_place?: string;
             notification_email?: string;
+            /** Format: decimal */
+            trainer_fee_percent?: string;
         };
         PatchedInsuranceDeclarationUpdateRequest: {
             /** Format: date */
@@ -1169,6 +1338,10 @@ export interface components {
             q4_withholding_requested?: boolean | null;
             reduced_work_capacity?: boolean | null;
             months?: components["schemas"]["InsuranceDeclarationMonthUpdateRequest"][];
+        };
+        PatchedTrainerAssignmentUpdateRequest: {
+            /** Format: decimal */
+            fee_share_percent?: string;
         };
         PatchedTrainerUpdateRequest: {
             first_name?: string;
@@ -1245,6 +1418,13 @@ export interface components {
             status: components["schemas"]["HealthStatusEnum"];
             checks: components["schemas"]["ReadyChecks"];
         };
+        /**
+         * @description * `ACCEPTED` - ACCEPTED
+         *     * `ACCEPTED_WITH_REMARKS` - ACCEPTED_WITH_REMARKS
+         *     * `REJECTED` - REJECTED
+         * @enum {string}
+         */
+        ResultEnum: "ACCEPTED" | "ACCEPTED_WITH_REMARKS" | "REJECTED";
         ReversePaymentRequest: {
             reason: string;
         };
@@ -1262,6 +1442,8 @@ export interface components {
             service_end_date?: string;
             assignment_label?: string | null;
             notes?: string | null;
+            /** Format: decimal */
+            fee_share_percent?: string;
         };
         TrainerAssignmentDetail: {
             /** Format: uuid */
@@ -1275,6 +1457,8 @@ export interface components {
             service_start_date: string;
             /** Format: date */
             service_end_date: string;
+            /** Format: decimal */
+            fee_share_percent: string;
             /** Format: date-time */
             completed_at: string | null;
             notes: string | null;
@@ -1282,6 +1466,9 @@ export interface components {
             created_at: string;
             lock_version: number;
             contract: components["schemas"]["TrainerContract"] | null;
+            acceptance: components["schemas"]["Acceptance"] | null;
+            calculation: components["schemas"]["FeeCalculation"] | null;
+            fee_preview: components["schemas"]["FeePreview"] | null;
             allowed_actions: components["schemas"]["TrainerAssignmentDetailAllowedActionsEnum"][];
             blockers: string[];
             declaration: components["schemas"]["InsuranceDeclaration"] | null;
@@ -1290,13 +1477,18 @@ export interface components {
         };
         /**
          * @description * `activate` - activate
+         *     * `approve_calculation` - approve_calculation
+         *     * `calculate` - calculate
          *     * `cancel` - cancel
          *     * `complete` - complete
+         *     * `finalize_acceptance` - finalize_acceptance
          *     * `prepare_contract` - prepare_contract
          *     * `sign_contract` - sign_contract
+         *     * `start_acceptance` - start_acceptance
+         *     * `update_fee_share` - update_fee_share
          * @enum {string}
          */
-        TrainerAssignmentDetailAllowedActionsEnum: "activate" | "cancel" | "complete" | "prepare_contract" | "sign_contract";
+        TrainerAssignmentDetailAllowedActionsEnum: "activate" | "approve_calculation" | "calculate" | "cancel" | "complete" | "finalize_acceptance" | "prepare_contract" | "sign_contract" | "start_acceptance" | "update_fee_share";
         TrainerAssignmentListItem: {
             /** Format: uuid */
             id: string;
@@ -1347,8 +1539,6 @@ export interface components {
             readonly signed_on: string | null;
         };
         TrainerContractPrepareRequest: {
-            /** Format: decimal */
-            gross_fee: string;
             payment_due_days: number;
         };
         TrainerContractSignRequest: {
@@ -1436,6 +1626,118 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    acceptances_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acceptance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    acceptances_finalize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acceptance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptanceFinalizeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AcceptanceFinalizeRequest"];
+                "multipart/form-data": components["schemas"]["AcceptanceFinalizeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     auth_login: {
         parameters: {
             query?: never;
@@ -1521,6 +1823,67 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    calculations_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3430,6 +3793,134 @@ export interface operations {
             };
         };
     };
+    trainer_assignments_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTrainerAssignmentUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTrainerAssignmentUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedTrainerAssignmentUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_acceptances_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     trainer_assignments_activate: {
         parameters: {
             query?: never;
@@ -3442,6 +3933,73 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_calculations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FeeCalculationCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FeeCalculationCreateRequest"];
+                "multipart/form-data": components["schemas"]["FeeCalculationCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

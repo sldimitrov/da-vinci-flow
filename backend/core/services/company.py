@@ -1,4 +1,5 @@
-"""Company settings: who signs documents for the company, and where (contract 01, protocol 03)."""
+"""Company settings: who signs documents for the company, and where (contract 01, protocol 03), and the
+trainers' part of course revenue (ADR-0002)."""
 from django.db import transaction
 
 from audit.services.record import record_audit
@@ -7,7 +8,8 @@ from shared.services.model_update import model_update
 
 # What the company's admin may change in the app. Legal name, ЕИК and address come from the
 # company's registration and are set when the company is created.
-COMPANY_SETTINGS_FIELDS = ['representative_name', 'representative_title', 'signing_place', 'notification_email']
+COMPANY_SETTINGS_FIELDS = ['representative_name', 'representative_title', 'signing_place', 'notification_email',
+                           'trainer_fee_percent']
 
 
 @transaction.atomic

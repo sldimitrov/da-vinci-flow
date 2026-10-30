@@ -32,9 +32,12 @@ class AssignmentQueuesSerializer(serializers.Serializer):
     class Meta:
         ref_name = 'DashboardAssignmentQueues'
 
-    contract_to_sign_count = serializers.IntegerField()
     to_activate_count = serializers.IntegerField()
     to_complete_count = serializers.IntegerField()
+    to_accept_count = serializers.IntegerField()
+    to_calculate_count = serializers.IntegerField()
+    contract_to_prepare_count = serializers.IntegerField()
+    contract_to_sign_count = serializers.IntegerField()
     active_count = serializers.IntegerField()
 
 

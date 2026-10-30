@@ -32,6 +32,14 @@ class CompanyApisTests(TestCase):
 
         self.assertIsNone(self.patch({'signing_place': ''}).json()['signing_place'])
 
+    def test_trainer_fee_percent_defaults_to_50_and_stays_within_0_100(self):
+        self.assertEqual(self.client.get('/api/v1/company').json()['trainer_fee_percent'], '50.00')
+
+        self.assertEqual(self.patch({'trainer_fee_percent': '45'}).json()['trainer_fee_percent'], '45.00')
+        self.assertEqual(self.patch({'trainer_fee_percent': '101'}).status_code, 422)
+        self.assertEqual(AuditEvent.objects.get(action='COMPANY_UPDATED').metadata_json['changed_fields'],
+                         ['trainer_fee_percent'])
+
     def test_accountant_reads_but_cannot_change(self):
         accountant = make_user(company=self.admin.company)
         assign_roles(accountant, [RoleCode.ACCOUNTANT])

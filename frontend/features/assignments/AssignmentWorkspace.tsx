@@ -13,8 +13,10 @@ import { apiError, fieldErrors } from "@/lib/api-client/errors";
 import type { components } from "@/lib/api-client/schema";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
+import { AcceptanceSection } from "./AcceptanceSection";
 import { AssignmentStatusBadge } from "./AssignmentStatusBadge";
 import { DeclarationSection } from "./DeclarationSection";
+import { FeeSection } from "./FeeSection";
 import {
   ASSIGNMENT_BLOCKER_LABELS,
   ASSIGNMENT_STATUS_LABELS,
@@ -112,7 +114,7 @@ function Workspace({ assignment, queryParams }: { assignment: Assignment; queryP
             <input id="cancel_reason" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000}
               className={inputClass(fieldErrors(cancel.error).reason)} />
           </Field>
-          <p className="text-xs text-muted">Подписан договор се прекратява, чернова на договор се анулира. Историята се запазва.</p>
+          <p className="text-xs text-muted">Анулиране е възможно само преди курсът да започне. Историята се запазва.</p>
           <div className="flex gap-3">
             <button type="button" disabled={busy || !reason.trim()}
               onClick={() => run(() => cancel.mutateAsync({ params: { path }, body: { reason } }), "Възлагането не можа да бъде анулирано.")}
@@ -138,8 +140,13 @@ function Workspace({ assignment, queryParams }: { assignment: Assignment; queryP
         {assignment.completed_at && <><dt className="text-muted">Приключено на</dt><dd>{formatDate(assignment.completed_at)}</dd></>}
       </dl>
 
-      <ContractSection assignment={assignment} onSaved={saved} />
-      <DeclarationSection assignment={assignment} onSaved={saved} />
+      {/* In the ADR-0002 order: declaration any time, then acceptance, fee and contract after the course. */}
+      <div className="space-y-6">
+        <DeclarationSection assignment={assignment} onSaved={saved} />
+        <AcceptanceSection assignment={assignment} onSaved={saved} />
+        <FeeSection assignment={assignment} onSaved={saved} />
+        <ContractSection assignment={assignment} onSaved={saved} />
+      </div>
     </>
   );
 }
@@ -169,9 +176,8 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
   const contract = assignment.contract;
   const canPrepare = assignment.allowed_actions.includes("prepare_contract");
   const canSign = assignment.allowed_actions.includes("sign_contract") && contract?.status === "DRAFT";
-  const currency = assignment.course.currency;
+  const approved = assignment.calculation?.status === "APPROVED" ? assignment.calculation : null;
 
-  const [fee, setFee] = useState(contract?.status === "DRAFT" ? contract.gross_fee : "");
   const [dueDays, setDueDays] = useState(contract?.status === "DRAFT" ? String(contract.payment_due_days) : "");
   const [signedOn, setSignedOn] = useState(localToday());
   const prepare = api.useMutation("post", "/api/v1/trainer-assignments/{assignment_id}/contracts");
@@ -207,21 +213,24 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
           {contract.signed_on && <><dt className="text-muted">Подписан на</dt><dd>{formatDate(contract.signed_on)}</dd></>}
         </dl>
       ) : (
-        <p className="text-sm text-muted">Все още няма договор.</p>
+        <p className="text-sm text-muted">
+          Договорът се подготвя след края на курса, когато хонорарът е изчислен и одобрен.
+        </p>
       )}
 
       {canPrepare && (
         <form className="space-y-3 border-t border-border pt-4" noValidate onSubmit={(e) => {
           e.preventDefault();
           prepare.mutate({ params: { path: { assignment_id: assignment.id } },
-            body: { gross_fee: fee.trim().replace(",", "."), payment_due_days: Number(dueDays) } }, { onSuccess: onSaved });
+            body: { payment_due_days: Number(dueDays) } }, { onSuccess: onSaved });
         }}>
-          <p className="text-xs text-muted">Въведете договорените условия и отбележете подписването.</p>
+          {approved && (
+            <p className="text-sm">
+              Хонорар от одобреното изчисление:{" "}
+              <span className="font-semibold tabular-nums">{formatMoney(approved.gross_amount, approved.currency)}</span>
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="gross_fee" label={`Хонорар бруто (${currency})`} error={errors.gross_fee}>
-              <input id="gross_fee" inputMode="decimal" placeholder="0.00" value={fee} onChange={(e) => setFee(e.target.value)}
-                className={inputClass(errors.gross_fee)} />
-            </Field>
             <Field id="payment_due_days" label="Срок за плащане (дни след приемане)" error={errors.payment_due_days}>
               <input id="payment_due_days" type="number" min={0} max={365} value={dueDays} onChange={(e) => setDueDays(e.target.value)}
                 className={inputClass(errors.payment_due_days)} />
@@ -235,7 +244,7 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
               {" "}и опитайте отново.
             </p>
           )}
-          <button type="submit" disabled={prepare.isPending || !fee.trim() || dueDays === ""}
+          <button type="submit" disabled={prepare.isPending || dueDays === ""}
             className="rounded-md border border-primary px-4 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft disabled:opacity-60">
             {prepare.isPending ? "Запазване…" : contract?.status === "DRAFT" ? "Запази промените" : "Подготви договор"}
           </button>

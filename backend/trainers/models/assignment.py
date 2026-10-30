@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.db import models
 from django.db.models import F, Q
@@ -9,7 +10,8 @@ from trainers.domain.choices import AssignmentStatus
 class TrainerAssignment(models.Model):
     """A trainer assigned to one course: the Process B workflow root (spec 07 §6.2).
 
-    The fee is not stored here: it belongs to the signed contract (spec 03 §5.2).
+    The fee is not stored here: it is calculated after the course (FeeCalculation) and then
+    written into the contract (ADR-0002).
     """
 
     Status = AssignmentStatus
@@ -23,6 +25,9 @@ class TrainerAssignment(models.Model):
     service_start_date = models.DateField()
     service_end_date = models.DateField()
     status = models.CharField(max_length=32, choices=AssignmentStatus.choices, default=AssignmentStatus.DRAFT)
+    # This trainer's share of the trainers' part of the course revenue; all live assignments of a
+    # course add up to 100 (ADR-0002).
+    fee_share_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('100'))
     completed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -42,6 +47,8 @@ class TrainerAssignment(models.Model):
                                    name='ck_trainer_assignments__period'),
             models.CheckConstraint(condition=Q(status__in=AssignmentStatus.values),
                                    name='ck_trainer_assignments__status'),
+            models.CheckConstraint(condition=Q(fee_share_percent__gt=0) & Q(fee_share_percent__lte=100),
+                                   name='ck_trainer_assignments__share'),
         ]
         indexes = [
             # Shortened names: Django allows at most 30 characters.

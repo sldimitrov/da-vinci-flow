@@ -7,7 +7,7 @@ from audit.models import AuditEvent
 from shared.domain.errors import DomainError
 from trainers.models import InsuranceDeclaration
 from trainers.services.declarations import declaration_confirm, declaration_create, declaration_update
-from trainers.tests.helpers import make_admin, make_assignment, make_contract_ready
+from trainers.tests.helpers import make_admin, make_assignment, make_calculated
 
 D = datetime.date
 # The default course runs 2026-11-02 … 2027-02-26: four service months.
@@ -22,7 +22,7 @@ def all_months(**answers):
 class DeclarationCreateTests(TestCase):
     def setUp(self):
         self.user = make_admin()
-        self.assignment, _ = make_contract_ready(self.user)
+        self.assignment = make_assignment(self.user)
 
     def test_a_draft_with_one_row_per_service_month(self):
         declaration = declaration_create(user=self.user, assignment_id=self.assignment.id)
@@ -33,11 +33,11 @@ class DeclarationCreateTests(TestCase):
         # Not asked on screen since 2026-10-29: stored as "Не".
         self.assertEqual((declaration.pensioner, declaration.reduced_work_capacity), (False, False))
 
-    def test_only_once_a_contract_exists(self):
-        draft_assignment = make_assignment(self.user)
+    def test_not_after_the_fee_is_approved(self):
+        calculated = make_calculated(self.user)
 
         with self.assertRaises(DomainError) as error:
-            declaration_create(user=self.user, assignment_id=draft_assignment.id)
+            declaration_create(user=self.user, assignment_id=calculated.id)
         self.assertEqual(error.exception.code, 'INVALID_STATE')
 
     def test_one_draft_at_a_time(self):
@@ -51,7 +51,7 @@ class DeclarationCreateTests(TestCase):
 class DeclarationUpdateAndConfirmTests(TestCase):
     def setUp(self):
         self.user = make_admin()
-        self.assignment, _ = make_contract_ready(self.user)
+        self.assignment = make_assignment(self.user)
         self.declaration = declaration_create(user=self.user, assignment_id=self.assignment.id)
 
     def update(self, data=None, months=None):

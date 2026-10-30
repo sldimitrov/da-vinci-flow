@@ -56,13 +56,16 @@ class ConfirmBlockersTests(SimpleTestCase):
 class DeclarationActionsTests(SimpleTestCase):
     ADMIN = {Perm.ASSIGNMENT_WRITE, Perm.COMPLIANCE_WRITE}
 
-    def test_unlocked_once_a_contract_exists(self):
-        self.assertEqual(declaration_actions(assignment_status='DRAFT', latest_status=None, ready=False,
-                                             permission_codes=self.ADMIN), [])
-        self.assertEqual(declaration_actions(assignment_status='CONTRACT_READY', latest_status=None, ready=False,
-                                             permission_codes=self.ADMIN), ['create_declaration'])
-        self.assertEqual(declaration_actions(assignment_status='CANCELLED', latest_status='CONFIRMED', ready=True,
-                                             permission_codes=self.ADMIN), [])
+    def test_open_from_the_draft_until_the_fee_is_approved(self):
+        """ADR-0002: any time after the assignment exists; the calculation waits for it."""
+        for status in ('DRAFT', 'ACTIVE', 'COMPLETED', 'ACCEPTED'):
+            with self.subTest(status=status):
+                self.assertEqual(declaration_actions(assignment_status=status, latest_status=None, ready=False,
+                                                     permission_codes=self.ADMIN), ['create_declaration'])
+        for status in ('CALCULATED', 'CONTRACT_READY', 'CANCELLED'):
+            with self.subTest(status=status):
+                self.assertEqual(declaration_actions(assignment_status=status, latest_status='CONFIRMED', ready=True,
+                                                     permission_codes=self.ADMIN), [])
 
     def test_draft_can_be_confirmed_only_when_complete(self):
         self.assertEqual(declaration_actions(assignment_status='ACTIVE', latest_status='DRAFT', ready=False,
