@@ -85,7 +85,7 @@ export function DeclarationSection({ assignment, onSaved }: { assignment: Assign
           {can("confirm_declaration") && (
             <button type="button" disabled={confirm.isPending}
               onClick={() => confirm.mutate({ params: { path: { declaration_id: declaration.id } } }, { onSuccess: onSaved })}
-              className="btn-accent px-4 py-2 text-sm">
+              className="rounded-md bg-success px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">
               {confirm.isPending ? "Потвърждаване…" : "Потвърди декларацията"}
             </button>
           )}

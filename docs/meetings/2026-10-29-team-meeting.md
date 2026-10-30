@@ -55,6 +55,8 @@ those documents are the source of truth from now on.
 - Brand colours from the marketing poster: main blue **#003A9C**, gold **#F8B820**.
 - Gold is used for: the **active menu item marker**, the **current step** in the assignment progress
   bar, and the **main call-to-action buttons**.
+- **Update 2026-10-30:** gold buttons were dropped — buttons are blue again (green for confirmations).
+  Gold stays only on the active menu marker and the current step.
 
 ## 7. Insurance declaration (form 02)
 - The questions **"отпусната пенсия"** (with its date and the ДОО choice) and **"намалена
