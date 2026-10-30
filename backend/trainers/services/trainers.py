@@ -17,6 +17,14 @@ TRAINER_AUDIT_FIELDS = ['code', 'first_name', 'middle_name', 'last_name', 'statu
 # Master data an update may change. Status changes get their own commands.
 TRAINER_UPDATE_FIELDS = ['first_name', 'middle_name', 'last_name', 'address', 'email', 'phone',
                          'personal_id_type', 'personal_id', 'payout_iban']
+# Say *why* a personal number is refused: a number can have 10 digits and still be invalid.
+PERSONAL_ID_MESSAGES = {
+    ('EGN', 'INVALID_FORMAT'): 'ЕГН трябва да е точно 10 цифри.',
+    ('EGN', 'INVALID_DATE'): 'Първите 6 цифри на ЕГН не са валидна дата на раждане (ГГММДД; за родени след 2000 г. месецът е +40).',
+    ('EGN', 'INVALID_CHECKSUM'): 'Последната (контролна) цифра на ЕГН не съвпада — проверете за грешно въведена цифра.',
+    ('LNCH', 'INVALID_FORMAT'): 'ЛНЧ трябва да е точно 10 цифри.',
+    ('LNCH', 'INVALID_CHECKSUM'): 'Последната (контролна) цифра на ЛНЧ не съвпада — проверете за грешно въведена цифра.',
+}
 
 
 @transaction.atomic
@@ -99,7 +107,7 @@ def _valid_identity(*, user: User, personal_id_type: str | None, personal_id: st
     if not personal_id:
         raise _invalid('personal_id', 'required', 'Въведете ЕГН / ЛНЧ.')
     if error := personal_id_error(personal_id_type, personal_id):
-        raise _invalid('personal_id', error.lower(), 'Невалиден ЕГН / ЛНЧ — проверете цифрите.')
+        raise _invalid('personal_id', error.lower(), PERSONAL_ID_MESSAGES[(personal_id_type, error)])
     if not payout_iban:
         raise _invalid('payout_iban', 'required', 'Въведете IBAN.')
     if error := iban_error(payout_iban):

@@ -92,3 +92,19 @@ class ContractNeedsIdentityTests(TestCase):
             assignment_contract_prepare(user=user, assignment_id=assignment.id, gross_fee=1, payment_due_days=14)
         self.assertEqual((error.exception.code, error.exception.details['missing']),
                          ('CONTRACT_INPUT_INCOMPLETE', ['personal_id', 'payout_iban']))
+
+
+class PersonalIdMessageTests(TestCase):
+    """A refused personal number says why: format, date or check digit."""
+
+    def message_for(self, personal_id):
+        with self.assertRaises(ValidationError) as error:
+            trainer_create(user=make_admin(), **BASE, personal_id_type='EGN', personal_id=personal_id,
+                           payout_iban=synthetic_iban(800))
+        return error.exception.message_dict['personal_id'][0]
+
+    def test_each_reason_has_its_own_message(self):
+        egn = synthetic_egn(800)
+        self.assertIn('10 цифри', self.message_for(egn[:9]))
+        self.assertIn('дата на раждане', self.message_for('8013010001'))
+        self.assertIn('контролна', self.message_for(egn[:9] + str((int(egn[9]) + 1) % 10)))

@@ -24,6 +24,7 @@ For repository-wide working rules, read the root `AGENTS.md` first.
 | `docs/adr/` | Architecture decision records | New ADRs are added; accepted ones are not rewritten |
 | `docs/exec-plans/` | Milestone execution plans (`active/`, `completed/`) | Yes |
 | `docs/guides/` | How we write code: conventions and style guides | Yes |
+| `docs/meetings/` | Decisions from team meetings, with links to the ADRs/specs they changed | Yes (new file per meeting) |
 | `docs/use-cases/` | Use cases (Bulgarian) with Mermaid diagrams, open questions and validation checklists, following the user flow | Yes |
 | `docs/documents/` | Blank document forms the system must produce (contract, declarations, НАП forms), mapped to process steps in its README | **No** for the forms (reference copies); README yes |
 | `docs/reference/` | Business reference material, e.g. the course checklist | Yes |
@@ -117,6 +118,7 @@ Decisions that change a specification baseline are recorded under `docs/adr/`. W
 | ID | Document | Purpose |
 |---|---|---|
 | ADR-0001 | `docs/adr/0001-django-backend-stack.md` | Django + DRF replaces FastAPI + SQLAlchemy + Alembic; `backend/` and `frontend/` replace `apps/api` and `apps/web` |
+| ADR-0002 | `docs/adr/0002-trainer-fee-and-contract-after-course.md` | The trainer's fee (50% of the money received) and the civil contract come after the course; new assignment order |
 
 ---
 
