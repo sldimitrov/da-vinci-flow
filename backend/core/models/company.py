@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.db import models
 from django.db.models import Q
@@ -27,6 +28,8 @@ class Company(models.Model):
     representative_title = models.CharField(max_length=100, null=True, blank=True)
     signing_place = models.CharField(max_length=100, null=True, blank=True)
     notification_email = models.EmailField(max_length=254, null=True, blank=True)
+    # The trainers' part of a course's received revenue, in percent (ADR-0002); a setting, not code.
+    trainer_fee_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('50'))
     status = models.CharField(max_length=32, choices=CompanyStatus.choices, default=CompanyStatus.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     # Set on change only, so it stays empty until the first update.
@@ -45,6 +48,10 @@ class Company(models.Model):
             models.CheckConstraint(
                 condition=Q(status__in=CompanyStatus.values),
                 name='ck_companies__status_valid',
+            ),
+            models.CheckConstraint(
+                condition=Q(trainer_fee_percent__gte=0) & Q(trainer_fee_percent__lte=100),
+                name='ck_companies__trainer_fee_percent',
             ),
         ]
 

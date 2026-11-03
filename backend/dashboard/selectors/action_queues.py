@@ -38,9 +38,14 @@ class EnrollmentQueues:
 
 @dataclass(frozen=True)
 class AssignmentQueues:
-    contract_to_sign_count: int     # CONTRACT_READY
-    to_activate_count: int          # CONTRACTED and the service period has started
+    """In the ADR-0002 order: run the course, accept, calculate, then the contract."""
+
+    to_activate_count: int          # DRAFT and the service period has started
     to_complete_count: int          # ACTIVE and the service period has ended
+    to_accept_count: int            # COMPLETED: protocol 03 to finalize
+    to_calculate_count: int         # ACCEPTED: the fee to calculate and approve
+    contract_to_prepare_count: int  # CALCULATED
+    contract_to_sign_count: int     # CONTRACT_READY
     active_count: int
 
 
@@ -91,9 +96,12 @@ def _assignment_queues(user: User, today: datetime.date) -> AssignmentQueues:
         return assignment_list(user=user, filters={'status': status})
 
     return AssignmentQueues(
-        contract_to_sign_count=of(AssignmentStatus.CONTRACT_READY).count(),
-        to_activate_count=of(AssignmentStatus.CONTRACTED).filter(service_start_date__lte=today).count(),
+        to_activate_count=of(AssignmentStatus.DRAFT).filter(service_start_date__lte=today).count(),
         to_complete_count=of(AssignmentStatus.ACTIVE).filter(service_end_date__lt=today).count(),
+        to_accept_count=of(AssignmentStatus.COMPLETED).count(),
+        to_calculate_count=of(AssignmentStatus.ACCEPTED).count(),
+        contract_to_prepare_count=of(AssignmentStatus.CALCULATED).count(),
+        contract_to_sign_count=of(AssignmentStatus.CONTRACT_READY).count(),
         active_count=of(AssignmentStatus.ACTIVE).count(),
     )
 

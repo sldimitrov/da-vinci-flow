@@ -1,4 +1,4 @@
-"""The assignment commands from contract to COMPLETED, and cancellation."""
+"""The assignment commands in the ADR-0002 order: activate → complete → (accept, calculate) → contract → sign."""
 import datetime
 from decimal import Decimal
 
@@ -12,95 +12,134 @@ from trainers.services.assignments import (
     assignment_cancel,
     assignment_complete,
     assignment_contract_prepare,
+    assignment_fee_share_update,
     contract_sign,
 )
-from trainers.tests.helpers import DURING_COURSE, make_admin, make_assignment, make_contract_ready, on_day
-
-
-class ContractPrepareTests(TestCase):
-    def setUp(self):
-        self.user = make_admin()
-
-    def test_creates_version_1_with_a_snapshot_and_moves_to_contract_ready(self):
-        assignment, contract = make_contract_ready(self.user)
-
-        self.assertEqual(assignment.status, 'CONTRACT_READY')
-        self.assertEqual((contract.contract_number, contract.version_no, contract.status, contract.currency),
-                         (f'{assignment.code}/1', 1, 'DRAFT', 'EUR'))
-        self.assertEqual((contract.effective_from, contract.effective_to),
-                         (assignment.service_start_date, assignment.service_end_date))
-        self.assertEqual(contract.terms_snapshot['gross_fee'], '1200.00')
-        self.assertTrue(AuditEvent.objects.filter(action='CONTRACT_DRAFTED').exists())
-        self.assertTrue(AuditEvent.objects.filter(action='ASSIGNMENT_CONTRACT_READY').exists())
-
-    def test_the_draft_can_be_changed_until_signed(self):
-        assignment, contract = make_contract_ready(self.user)
-
-        changed = assignment_contract_prepare(user=self.user, assignment_id=assignment.id,
-                                              gross_fee=Decimal('1500.00'), payment_due_days=30)
-
-        self.assertEqual(changed.pk, contract.pk)
-        self.assertEqual((changed.gross_fee, changed.payment_due_days), (Decimal('1500.00'), 30))
-        self.assertEqual(TrainerContract.objects.count(), 1)
-        event = AuditEvent.objects.get(action='CONTRACT_DRAFT_UPDATED')
-        self.assertEqual((event.before_json['gross_fee'], event.after_json['gross_fee']), ('1200.00', '1500.00'))
+from trainers.tests.helpers import (
+    DURING_COURSE,
+    make_active,
+    make_admin,
+    make_assignment,
+    make_calculated,
+    make_contract_ready,
+    on_day,
+)
 
 
 @on_day(DURING_COURSE)
-class SignActivateCompleteTests(TestCase):
+class ActivateCompleteTests(TestCase):
     def setUp(self):
         self.user = make_admin()
-        self.assignment, self.contract = make_contract_ready(self.user)
+        self.assignment = make_assignment(self.user)
 
-    def test_full_flow_to_completed(self, *_):
-        signed = contract_sign(user=self.user, contract_id=self.contract.id, signed_on=datetime.date(2026, 11, 20))
-        self.assertEqual((signed.status, signed.signed_at.date()), ('SIGNED', datetime.date(2026, 11, 20)))
-        self.assertIsNotNone(signed.locked_at)
-
+    def test_activate_without_a_contract_then_complete(self, *_):
         self.assertEqual(assignment_activate(user=self.user, assignment_id=self.assignment.id).status, 'ACTIVE')
         completed = assignment_complete(user=self.user, assignment_id=self.assignment.id)
 
         self.assertEqual(completed.status, 'COMPLETED')
         self.assertIsNotNone(completed.completed_at)
-        self.assertEqual(completed.lock_version, 5)  # prepare, sign, activate, complete
+        self.assertFalse(TrainerContract.objects.exists())
         actions = list(AuditEvent.objects.filter(resource_type='TrainerAssignment')
                        .order_by('occurred_at').values_list('action', flat=True))
-        self.assertEqual(actions, ['ASSIGNMENT_CREATED', 'ASSIGNMENT_CONTRACT_READY', 'ASSIGNMENT_CONTRACTED',
-                                   'ASSIGNMENT_ACTIVE', 'ASSIGNMENT_COMPLETED'])
-
-    def test_a_signed_contract_cannot_be_changed_or_signed_again(self, *_):
-        contract_sign(user=self.user, contract_id=self.contract.id)
-
-        for command in (
-            lambda: assignment_contract_prepare(user=self.user, assignment_id=self.assignment.id,
-                                                gross_fee=Decimal('1.00'), payment_due_days=1),
-            lambda: contract_sign(user=self.user, contract_id=self.contract.id),
-        ):
-            with self.assertRaises(DomainError) as error:
-                command()
-            self.assertEqual(error.exception.code, 'INVALID_STATE')
-
-    def test_signing_in_the_future_is_refused(self, *_):
-        with self.assertRaises(DomainError) as error:
-            contract_sign(user=self.user, contract_id=self.contract.id, signed_on=DURING_COURSE + datetime.timedelta(1))
-        self.assertEqual((error.exception.code, error.exception.http_status), ('SIGNED_IN_FUTURE', 422))
+        self.assertEqual(actions, ['ASSIGNMENT_CREATED', 'ASSIGNMENT_ACTIVE', 'ASSIGNMENT_COMPLETED'])
 
     def test_steps_cannot_be_skipped(self, *_):
         with self.assertRaises(DomainError) as error:
             assignment_complete(user=self.user, assignment_id=self.assignment.id)
-        self.assertEqual(error.exception.details['current_state'], 'CONTRACT_READY')
+        self.assertEqual(error.exception.details['current_state'], 'DRAFT')
+
+    def test_no_contract_before_the_fee_is_approved(self, *_):
+        with self.assertRaises(DomainError) as error:
+            assignment_contract_prepare(user=self.user, assignment_id=self.assignment.id, payment_due_days=14)
+        self.assertEqual(error.exception.code, 'INVALID_STATE')
 
 
 @on_day(datetime.date(2026, 10, 14))
 class ActivateBeforeStartTests(TestCase):
     def test_activation_waits_for_the_start_date(self, *_):
         user = make_admin()
-        assignment, contract = make_contract_ready(user)
-        contract_sign(user=user, contract_id=contract.id)
+        assignment = make_assignment(user)
 
         with self.assertRaises(DomainError) as error:
             assignment_activate(user=user, assignment_id=assignment.id)
         self.assertEqual(error.exception.code, 'SERVICE_NOT_STARTED')
+
+
+class ContractFromCalculationTests(TestCase):
+    def setUp(self):
+        self.user = make_admin()
+
+    def test_the_contract_takes_the_approved_gross(self):
+        assignment, contract = make_contract_ready(self.user)
+
+        self.assertEqual(assignment.status, 'CONTRACT_READY')
+        self.assertEqual((contract.contract_number, contract.version_no, contract.status, contract.currency),
+                         (f'{assignment.code}/1', 1, 'DRAFT', 'EUR'))
+        self.assertEqual(contract.gross_fee, Decimal('1200.00'))
+        self.assertEqual(contract.fee_calculation.status, 'APPROVED')
+        self.assertEqual((contract.effective_from, contract.effective_to),
+                         (assignment.service_start_date, assignment.service_end_date))
+        self.assertEqual((contract.terms_snapshot['gross_fee'], contract.terms_snapshot['fee_calculation_version']),
+                         ('1200.00', 1))
+        self.assertTrue(AuditEvent.objects.filter(action='CONTRACT_DRAFTED').exists())
+
+    def test_the_draft_terms_can_be_changed_until_signed_but_not_the_fee(self):
+        assignment, contract = make_contract_ready(self.user)
+
+        changed = assignment_contract_prepare(user=self.user, assignment_id=assignment.id, payment_due_days=30)
+
+        self.assertEqual(changed.pk, contract.pk)
+        self.assertEqual((changed.gross_fee, changed.payment_due_days), (Decimal('1200.00'), 30))
+        self.assertEqual(TrainerContract.objects.count(), 1)
+        event = AuditEvent.objects.get(action='CONTRACT_DRAFT_UPDATED')
+        self.assertEqual((event.before_json['payment_due_days'], event.after_json['payment_due_days']), (14, 30))
+
+    @on_day(DURING_COURSE)
+    def test_sign_locks_the_contract(self, *_):
+        assignment, contract = make_contract_ready(self.user)
+
+        signed = contract_sign(user=self.user, contract_id=contract.id, signed_on=datetime.date(2026, 11, 20))
+
+        self.assertEqual((signed.status, signed.signed_at.date()), ('SIGNED', datetime.date(2026, 11, 20)))
+        self.assertIsNotNone(signed.locked_at)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.status, 'CONTRACTED')
+        for command in (
+            lambda: assignment_contract_prepare(user=self.user, assignment_id=assignment.id, payment_due_days=1),
+            lambda: contract_sign(user=self.user, contract_id=contract.id),
+        ):
+            with self.assertRaises(DomainError) as error:
+                command()
+            self.assertEqual(error.exception.code, 'INVALID_STATE')
+
+    @on_day(DURING_COURSE)
+    def test_signing_in_the_future_is_refused(self, *_):
+        _, contract = make_contract_ready(self.user)
+
+        with self.assertRaises(DomainError) as error:
+            contract_sign(user=self.user, contract_id=contract.id, signed_on=DURING_COURSE + datetime.timedelta(1))
+        self.assertEqual((error.exception.code, error.exception.http_status), ('SIGNED_IN_FUTURE', 422))
+
+
+class FeeShareTests(TestCase):
+    def setUp(self):
+        self.user = make_admin()
+
+    def test_change_the_share_until_the_fee_is_approved(self):
+        assignment = make_assignment(self.user)
+
+        updated = assignment_fee_share_update(user=self.user, assignment_id=assignment.id,
+                                              fee_share_percent=Decimal('70'))
+
+        self.assertEqual((updated.fee_share_percent, updated.lock_version), (Decimal('70'), 2))
+        event = AuditEvent.objects.get(action='ASSIGNMENT_FEE_SHARE_UPDATED')
+        self.assertEqual((event.before_json, event.after_json),
+                         ({'fee_share_percent': '100.00'}, {'fee_share_percent': '70'}))
+
+        calculated = make_calculated(self.user)
+        with self.assertRaises(DomainError) as error:
+            assignment_fee_share_update(user=self.user, assignment_id=calculated.id, fee_share_percent=Decimal('50'))
+        self.assertEqual(error.exception.code, 'INVALID_STATE')
 
 
 @on_day(DURING_COURSE)
@@ -117,31 +156,13 @@ class CancelTests(TestCase):
         event = AuditEvent.objects.get(action='ASSIGNMENT_CANCELLED')
         self.assertEqual(event.metadata_json['reason'], 'Course merged')
 
-    def test_cancelling_terminates_a_signed_contract(self, *_):
-        assignment, contract = make_contract_ready(self.user)
-        contract_sign(user=self.user, contract_id=contract.id)
-
-        assignment_cancel(user=self.user, assignment_id=assignment.id, reason='Trainer withdrew')
-
-        contract.refresh_from_db()
-        self.assertEqual(contract.status, 'TERMINATED')
-
-    def test_cancelling_cancels_a_draft_contract(self, *_):
-        assignment, contract = make_contract_ready(self.user)
-
-        assignment_cancel(user=self.user, assignment_id=assignment.id, reason='x')
-
-        contract.refresh_from_db()
-        self.assertEqual(contract.status, 'CANCELLED')
-
-    def test_reason_required_and_not_after_start(self, *_):
-        assignment, contract = make_contract_ready(self.user)
+    def test_reason_required_and_not_once_the_course_runs(self, *_):
+        assignment = make_assignment(self.user)
         with self.assertRaises(DomainError) as error:
             assignment_cancel(user=self.user, assignment_id=assignment.id, reason='  ')
         self.assertEqual(error.exception.code, 'REASON_REQUIRED')
 
-        contract_sign(user=self.user, contract_id=contract.id)
-        assignment_activate(user=self.user, assignment_id=assignment.id)
+        active = make_active(self.user)
         with self.assertRaises(DomainError) as error:
-            assignment_cancel(user=self.user, assignment_id=assignment.id, reason='Too late')
+            assignment_cancel(user=self.user, assignment_id=active.id, reason='Too late')
         self.assertEqual(error.exception.code, 'INVALID_STATE')

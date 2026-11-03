@@ -31,6 +31,8 @@ class CompanyDetailApi(APIView):
         representative_title = serializers.CharField(allow_null=True)
         signing_place = serializers.CharField(allow_null=True)
         notification_email = serializers.EmailField(allow_null=True)
+        # The trainers' part of a course's received revenue, in percent (ADR-0002).
+        trainer_fee_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
         can_update = serializers.SerializerMethodField()
 
         def get_can_update(self, company) -> bool:
@@ -53,6 +55,8 @@ class CompanyUpdateApi(APIView):
         representative_title = serializers.CharField(max_length=100, required=False, allow_blank=True)
         signing_place = serializers.CharField(max_length=100, required=False, allow_blank=True)
         notification_email = serializers.EmailField(required=False, allow_blank=True)
+        trainer_fee_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100,
+                                                       required=False)
 
     @extend_schema(operation_id='company_partial_update', tags=TAGS, request=InputSerializer,
                    responses={200: CompanyDetailApi.OutputSerializer, 401: ErrorResponseSerializer,

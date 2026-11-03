@@ -11,8 +11,9 @@ from core.rbac import Perm
 from trainers.domain.choices import AssignmentStatus as S
 from trainers.domain.choices import DeclarationStatus
 
-# The declaration can be filled once a contract exists and until the fee is calculated (and never when cancelled).
-OPEN_STATUSES = frozenset({S.CONTRACT_READY, S.CONTRACTED, S.ACTIVE, S.COMPLETED, S.ACCEPTED})
+# The declaration can be filled once the assignment exists and until the fee is approved (ADR-0002);
+# never when cancelled.
+OPEN_STATUSES = frozenset({S.DRAFT, S.ACTIVE, S.COMPLETED, S.ACCEPTED})
 
 
 def service_months(start: datetime.date, end: datetime.date) -> list[datetime.date]:

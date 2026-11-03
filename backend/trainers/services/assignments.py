@@ -1,4 +1,4 @@
-"""TrainerAssignment commands (spec 03 §6, B-CMD-03…09, and cancellation §7.3).
+"""TrainerAssignment commands (spec 03 §6, B-CMD-03…09, cancellation §7.3) in the ADR-0002 order.
 
 Each command locks the assignment row, checks the state machine in
 trainers.domain.assignment_flow, and writes the change and its audit event in
@@ -24,13 +24,15 @@ from shared.services.model_update import model_update
 from trainers.domain.assignment_flow import LIVE_STATUSES, TRANSITIONS, action_blockers, period_errors
 from trainers.domain.choices import AssignmentStatus, ContractStatus, TrainerStatus
 from trainers.models import TrainerAssignment, TrainerContract
-from trainers.selectors.assignments import assignment_contract_current, assignment_facts
+from trainers.selectors.assignments import assignment_facts
+from trainers.selectors.calculations import calculation_approved
 from trainers.selectors.trainers import trainer_get, trainer_missing_identity
 
-ASSIGNMENT_AUDIT_FIELDS = ['code', 'status', 'service_start_date', 'service_end_date']
+ASSIGNMENT_AUDIT_FIELDS = ['code', 'status', 'service_start_date', 'service_end_date', 'fee_share_percent']
 CONTRACT_AUDIT_FIELDS = ['contract_number', 'version_no', 'status', 'gross_fee', 'currency', 'payment_due_days']
 # A course in these statuses can't get new assignments (spec 03 §3.2, CreateAssignment).
 CLOSED_COURSE_STATUSES = {CourseStatus.CANCELLED, CourseStatus.ARCHIVED}
+FULL_SHARE = Decimal('100')
 
 
 @transaction.atomic
@@ -43,8 +45,9 @@ def assignment_create(
     service_end_date: datetime.date | None = None,
     assignment_label: str | None = None,
     notes: str | None = None,
+    fee_share_percent: Decimal = FULL_SHARE,
 ) -> TrainerAssignment:
-    """A DRAFT assignment. The service period defaults to the course dates."""
+    """A DRAFT assignment. The service period defaults to the course dates, the fee share to 100%."""
     trainer = trainer_get(user=user, trainer_id=trainer_id)
     course = get_course(user, course_id)
     if trainer is None or course is None:
@@ -82,6 +85,7 @@ def assignment_create(
         assignment_label=_clean(assignment_label),
         service_start_date=start,
         service_end_date=end,
+        fee_share_percent=fee_share_percent,
         notes=_clean(notes),
         created_by=user,
     )
@@ -92,18 +96,42 @@ def assignment_create(
 
 
 @transaction.atomic
-def assignment_contract_prepare(
-    *, user: User, assignment_id: UUID, gross_fee: Decimal, payment_due_days: int,
-) -> TrainerContract:
-    """Create the draft contract (version 1), or change it until it is signed. → CONTRACT_READY."""
-    assignment = _lock_for(user=user, assignment_id=assignment_id, action='prepare_contract')
+def assignment_fee_share_update(*, user: User, assignment_id: UUID, fee_share_percent: Decimal) -> TrainerAssignment:
+    """Change the trainer's share of the trainers' part (several trainers on one course, ADR-0002).
+
+    Only until the fee is approved; the shares on the course must add up to 100% before calculating.
+    """
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='update_fee_share')
+    before = snapshot(assignment, ['fee_share_percent'])
+    assignment, changed = model_update(
+        instance=assignment, fields=['fee_share_percent'], data={'fee_share_percent': fee_share_percent},
+        extra={'updated_at': timezone.now(), 'updated_by': user, 'lock_version': assignment.lock_version + 1},
+    )
+    if changed:
+        record_audit(actor=user, action='ASSIGNMENT_FEE_SHARE_UPDATED', resource=assignment,
+                     before=before, after=snapshot(assignment, ['fee_share_percent']))
+    return assignment
+
+
+@transaction.atomic
+def assignment_contract_prepare(*, user: User, assignment_id: UUID, payment_due_days: int) -> TrainerContract:
+    """Create the draft contract (version 1) with the approved gross fee, or change it until it is signed.
+
+    CALCULATED → CONTRACT_READY. The fee is not typed in: it comes from the approved calculation.
+    """
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='prepare_contract')
     missing = trainer_missing_identity(trainer=assignment.trainer)
     if missing:
         # The contract (form 01) needs the trainer's personal number and IBAN (spec 03 §5.1).
         raise DomainError('CONTRACT_INPUT_INCOMPLETE', "Fill in the trainer's personal number and IBAN first.",
                           details={'missing': missing, 'trainer_id': str(assignment.trainer_id)}, http_status=422)
+    calculation = calculation_approved(assignment=assignment)
+    if calculation is None:  # the CALCULATED status guarantees one; this guards inconsistent data
+        raise DomainError('CALCULATION_NOT_APPROVED', 'The fee calculation must be approved first.')
+    gross_fee = calculation.gross_amount
     contract = assignment.contracts.filter(status=ContractStatus.DRAFT).first()
-    terms = _terms_snapshot(assignment, gross_fee=gross_fee, payment_due_days=payment_due_days)
+    terms = _terms_snapshot(assignment, gross_fee=gross_fee, payment_due_days=payment_due_days,
+                            calculation_version=calculation.version_no)
 
     if contract is None:
         contract = TrainerContract(
@@ -111,7 +139,8 @@ def assignment_contract_prepare(
             contract_number=f'{assignment.code}/1',
             version_no=1,
             gross_fee=gross_fee,
-            currency=assignment.course.currency,
+            fee_calculation=calculation,
+            currency=calculation.currency,
             effective_from=assignment.service_start_date,
             effective_to=assignment.service_end_date,
             payment_due_days=payment_due_days,
@@ -125,15 +154,15 @@ def assignment_contract_prepare(
     else:
         before = snapshot(contract, CONTRACT_AUDIT_FIELDS)
         contract, changed = model_update(
-            instance=contract, fields=['gross_fee', 'payment_due_days', 'terms_snapshot'],
-            data={'gross_fee': gross_fee, 'payment_due_days': payment_due_days, 'terms_snapshot': terms},
+            instance=contract, fields=['payment_due_days', 'terms_snapshot'],
+            data={'payment_due_days': payment_due_days, 'terms_snapshot': terms},
         )
-        if changed:
+        if 'payment_due_days' in changed:
             record_audit(actor=user, action='CONTRACT_DRAFT_UPDATED', resource=contract, company=user.company,
                          before=before, after=snapshot(contract, CONTRACT_AUDIT_FIELDS),
                          metadata={'assignment': assignment.code})
 
-    _move(assignment, user=user, to_status=AssignmentStatus.CONTRACT_READY)
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.CONTRACT_READY)
     return contract
 
 
@@ -143,7 +172,7 @@ def contract_sign(*, user: User, contract_id: UUID, signed_on: datetime.date | N
     found = TrainerContract.objects.filter(assignment__company=user.company, pk=contract_id).first()
     if found is None:
         raise DomainError('NOT_FOUND', 'Not found.', http_status=404)
-    assignment = _lock_for(user=user, assignment_id=found.assignment_id, action='sign_contract')
+    assignment = assignment_lock_for_action(user=user, assignment_id=found.assignment_id, action='sign_contract')
     contract = TrainerContract.objects.select_for_update().get(pk=found.pk)
     if contract.status != ContractStatus.DRAFT:
         raise DomainError('CONTRACT_VERSION_CONFLICT', 'Only a draft contract can be signed.',
@@ -163,52 +192,45 @@ def contract_sign(*, user: User, contract_id: UUID, signed_on: datetime.date | N
                  before={'status': ContractStatus.DRAFT},
                  after={**snapshot(contract, CONTRACT_AUDIT_FIELDS), 'signed_on': signed_on.isoformat()},
                  metadata={'assignment': assignment.code})
-    _move(assignment, user=user, to_status=AssignmentStatus.CONTRACTED)
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.CONTRACTED)
     return contract
 
 
 @transaction.atomic
 def assignment_activate(*, user: User, assignment_id: UUID) -> TrainerAssignment:
-    """CONTRACTED → ACTIVE once the service period has started (B-CMD-08)."""
-    assignment = _lock_for(user=user, assignment_id=assignment_id, action='activate')
-    _move(assignment, user=user, to_status=AssignmentStatus.ACTIVE)
+    """DRAFT → ACTIVE once the service period has started (B-CMD-08; no contract needed, ADR-0002)."""
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='activate')
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.ACTIVE)
     return assignment
 
 
 @transaction.atomic
 def assignment_complete(*, user: User, assignment_id: UUID) -> TrainerAssignment:
     """ACTIVE → COMPLETED: an admin confirms the work is done (B-CMD-09; no automatic acceptance)."""
-    assignment = _lock_for(user=user, assignment_id=assignment_id, action='complete')
-    _move(assignment, user=user, to_status=AssignmentStatus.COMPLETED, completed_at=timezone.now())
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='complete')
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.COMPLETED,
+                             completed_at=timezone.now())
     return assignment
 
 
 @transaction.atomic
 def assignment_cancel(*, user: User, assignment_id: UUID, reason: str) -> TrainerAssignment:
-    """Cancel before the service starts (spec 03 §7.3). A draft contract is cancelled, a signed one terminated."""
+    """Cancel before the course runs (DRAFT only, ADR-0002). There is no contract yet at that point."""
     reason = (reason or '').strip()
     if not reason:
         raise DomainError('REASON_REQUIRED', 'A reason is required.', details={'field': 'reason'}, http_status=422)
-    assignment = _lock_for(user=user, assignment_id=assignment_id, action='cancel')
-
-    contract = assignment_contract_current(assignment=assignment)
-    if contract is not None and contract.status in (ContractStatus.DRAFT, ContractStatus.SIGNED):
-        before = contract.status
-        contract.status = ContractStatus.CANCELLED if before == ContractStatus.DRAFT else ContractStatus.TERMINATED
-        contract.save(update_fields=['status'])
-        record_audit(actor=user, action=f'CONTRACT_{contract.status}', resource=contract, company=user.company,
-                     before={'status': before}, after={'status': contract.status},
-                     metadata={'assignment': assignment.code, 'reason': reason})
-    _move(assignment, user=user, to_status=AssignmentStatus.CANCELLED, reason=reason)
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='cancel')
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.CANCELLED, reason=reason)
     return assignment
 
 
-# ---------------------------------------------------------------- helpers
+# ---------------------------------------------------------------- shared by the Process B commands
 
-def _lock_for(*, user: User, assignment_id: UUID, action: str) -> TrainerAssignment:
+def assignment_lock_for_action(*, user: User, assignment_id: UUID, action: str) -> TrainerAssignment:
     """Lock the assignment and check that `action` is allowed now (status and rule blockers)."""
     assignment = (TrainerAssignment.objects.select_for_update(of=('self',))
-                  .filter(company=user.company, pk=assignment_id).select_related('trainer', 'course').first())
+                  .filter(company=user.company, pk=assignment_id)
+                  .select_related('trainer', 'course', 'company').first())
     if assignment is None:
         raise DomainError('NOT_FOUND', 'Not found.', http_status=404)
     transition = TRANSITIONS[action]
@@ -224,8 +246,8 @@ def _lock_for(*, user: User, assignment_id: UUID, action: str) -> TrainerAssignm
     return assignment
 
 
-def _move(assignment: TrainerAssignment, *, user: User, to_status: str, reason: str | None = None,
-          **fields) -> None:
+def assignment_status_change(assignment: TrainerAssignment, *, user: User, to_status: str,
+                             reason: str | None = None, **fields) -> None:
     """Save a status change (plus any extra fields) and audit it; a re-entry into the same status isn't audited."""
     before = assignment.status
     for name, value in fields.items():
@@ -241,13 +263,15 @@ def _move(assignment: TrainerAssignment, *, user: User, to_status: str, reason: 
                      metadata={'reason': reason} if reason else None)
 
 
-def _terms_snapshot(assignment: TrainerAssignment, *, gross_fee: Decimal, payment_due_days: int) -> dict:
+def _terms_snapshot(assignment: TrainerAssignment, *, gross_fee: Decimal, payment_due_days: int,
+                    calculation_version: int) -> dict:
     """The contract terms as agreed (spec 07 §6.3, terms_snapshot); later the input for documents."""
     return {
         'trainer': {'code': assignment.trainer.code, 'full_name': assignment.trainer.full_name,
                     'address': assignment.trainer.address},
         'course': {'code': assignment.course.code, 'name': assignment.course.name},
         'gross_fee': str(gross_fee),
+        'fee_calculation_version': calculation_version,
         'currency': assignment.course.currency,
         'effective_from': assignment.service_start_date.isoformat(),
         'effective_to': assignment.service_end_date.isoformat(),

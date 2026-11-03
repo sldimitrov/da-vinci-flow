@@ -1,31 +1,56 @@
 import datetime
+from decimal import Decimal
 
 from django.test import SimpleTestCase
 
-from core.rbac import Perm
+from core.rbac import ROLE_PERMISSIONS, Perm, RoleCode
 from trainers.domain.assignment_flow import AssignmentFacts, allowed_actions, blockers, period_errors
 
 START = datetime.date(2026, 11, 2)
-ADMIN = {Perm.ASSIGNMENT_WRITE, Perm.CONTRACT_APPROVE}
+ADMIN = set(ROLE_PERMISSIONS[RoleCode.ADMIN])
+ACCOUNTANT = set(ROLE_PERMISSIONS[RoleCode.ACCOUNTANT])
 
 
-def facts(status, today=START):
-    return AssignmentFacts(status=status, service_start_date=START, today=today)
+def facts(status, today=START, **extra):
+    return AssignmentFacts(status=status, service_start_date=START, today=today, **extra)
 
 
 class AllowedActionsTests(SimpleTestCase):
     def test_each_status_offers_its_next_steps(self):
+        """ADR-0002: run the course, accept, calculate, then the contract."""
         expected = {
-            'DRAFT': ['prepare_contract', 'cancel'],
-            'CONTRACT_READY': ['prepare_contract', 'sign_contract', 'cancel'],
-            'CONTRACTED': ['activate', 'cancel'],
-            'ACTIVE': ['complete'],
-            'COMPLETED': [],
+            'DRAFT': ['activate', 'update_fee_share', 'cancel'],
+            'ACTIVE': ['complete', 'update_fee_share'],
+            'COMPLETED': ['update_fee_share', 'start_acceptance'],
+            'ACCEPTED': ['update_fee_share'],
+            'CALCULATED': ['prepare_contract'],
+            'CONTRACT_READY': ['prepare_contract', 'sign_contract'],
+            'CONTRACTED': [],
             'CANCELLED': [],
         }
         for status, actions in expected.items():
             with self.subTest(status=status):
-                self.assertEqual(allowed_actions(facts(status), ADMIN), actions)
+                self.assertEqual(allowed_actions(facts(status, declaration_confirmed=True), ADMIN), actions)
+
+    def test_an_acceptance_in_progress_is_finalized_not_started_again(self):
+        self.assertEqual(allowed_actions(facts('COMPLETED', acceptance_status='DRAFT'), ADMIN),
+                         ['update_fee_share', 'finalize_acceptance'])
+        # After a rejection a new acceptance can be started.
+        self.assertIn('start_acceptance', allowed_actions(facts('COMPLETED', acceptance_status='REJECTED'), ADMIN))
+
+    def test_the_accountant_calculates_and_approves(self):
+        ready = facts('ACCEPTED', declaration_confirmed=True)
+        self.assertEqual(allowed_actions(ready, ACCOUNTANT), ['calculate'])
+        self.assertEqual(allowed_actions(facts('ACCEPTED', declaration_confirmed=True, calculation_status='DRAFT'),
+                                         ACCOUNTANT), ['calculate', 'approve_calculation'])
+        self.assertNotIn('calculate', allowed_actions(ready, ADMIN))
+
+    def test_calculation_waits_for_the_declaration_and_full_shares(self):
+        missing = facts('ACCEPTED', course_shares_total=Decimal('90'))
+
+        self.assertEqual(allowed_actions(missing, ACCOUNTANT), [])
+        self.assertEqual(blockers(missing), ['DECLARATION_NOT_CONFIRMED', 'FEE_SHARES_NOT_100'])
+        self.assertEqual(blockers(facts('ACCEPTED', declaration_confirmed=True)), [])
 
     def test_signing_needs_contract_approve(self):
         self.assertNotIn('sign_contract', allowed_actions(facts('CONTRACT_READY'), {Perm.ASSIGNMENT_WRITE}))
@@ -34,11 +59,11 @@ class AllowedActionsTests(SimpleTestCase):
         self.assertEqual(allowed_actions(facts('DRAFT'), {Perm.TRAINER_READ}), [])
 
     def test_activation_waits_for_the_start_date(self):
-        before = facts('CONTRACTED', today=START - datetime.timedelta(days=1))
+        before = facts('DRAFT', today=START - datetime.timedelta(days=1))
 
-        self.assertEqual(allowed_actions(before, ADMIN), ['cancel'])
+        self.assertEqual(allowed_actions(before, ADMIN), ['update_fee_share', 'cancel'])
         self.assertEqual(blockers(before), ['SERVICE_NOT_STARTED'])
-        self.assertEqual(blockers(facts('CONTRACTED')), [])
+        self.assertEqual(blockers(facts('DRAFT')), [])
 
 
 class PeriodErrorsTests(SimpleTestCase):

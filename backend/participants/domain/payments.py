@@ -96,6 +96,14 @@ def payment_state(installments, allocations, today, agreed_price):
     return EnrollmentPayments(statuses, paid, outstanding, overdue, status)
 
 
+def received_total(allocations) -> Decimal:
+    """Money actually received: confirmed payments minus their reversals (ADR-0002 fee basis)."""
+    total = ZERO
+    for a in allocations:
+        total += -a.amount if a.kind == AllocationKind.REVERSAL else a.amount
+    return total
+
+
 def close_blockers(enrollment_status, payments):
     """What still prevents closing (spec 04 §11.2, MVP subset)."""
     blockers = []

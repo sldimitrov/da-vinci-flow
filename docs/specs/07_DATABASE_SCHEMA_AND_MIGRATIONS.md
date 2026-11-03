@@ -165,6 +165,8 @@ Status values са application constants (Django `TextChoices`) + DB CHECK const
 
 - CHECK(status IN ('ACTIVE','INACTIVE')).
 
+> **2026-10-30 (migration core 0006, ADR-0002):** `trainer_fee_percent numeric(5,2) NOT NULL DEFAULT 50`, CHECK 0 ≤ x ≤ 100 — делът на обучителите от получените плащания по курс. Настройка на фирмата (`PATCH /company`, `SETTINGS_WRITE`), не стойност в кода.
+
 ## **4.2 app.users**
 
 Вътрешни служебни потребители. В v1 всеки User принадлежи на точно една Company. Реализира се като custom Django user model (`AbstractBaseUser`, без `PermissionsMixin`); RBAC е custom по §4.4, не Django Group/Permission.
@@ -498,6 +500,8 @@ Aggregate root и state machine за Process B.
 - ix_trainer_assignments\_\_course_status(course_id,status).
 
 > **Implementation (2026-10-14, migration trainers 0002):** с explicit `company_id` и UNIQUE(company_id, code); partial UNIQUE(trainer_id, course_id) WHERE status <> 'CANCELLED' (една жива задача на двойка, 409 DUPLICATE_ACTIVE_ASSIGNMENT). Индексите са `ix_tr_assign__trainer_status` и `ix_tr_assign__course_status` (Django ограничава имената до 30 символа).
+>
+> **2026-10-30 (migration trainers 0006, ADR-0002):** `fee_share_percent numeric(5,2) NOT NULL DEFAULT 100`, CHECK 0 < x ≤ 100 — делът на обучителя от хонорара на обучителите по курса. Сборът на живите възлагания по курс трябва да е 100, преди хонорарът да се изчисли (проверява се в командата, не с constraint).
 
 ## **6.3 app.trainer_contracts**
 
@@ -636,6 +640,10 @@ Versioned acceptance of completed work.
 
 - Partial UNIQUE(assignment_id) WHERE status IN ('ACCEPTED','ACCEPTED_WITH_REMARKS').
 
+> **Built 2026-10-30 (migration trainers 0006, ADR-0002):** also `delivered_volume` and `activities` (text, the
+> protocol's "what was delivered"), one DRAFT at a time (partial UNIQUE), and `acceptance_date` required once
+> finalized. REJECTED keeps the assignment COMPLETED; a new version starts after it.
+
 ## **6.8 app.fee_calculations**
 
 Versioned calculation snapshot. APPROVED row is immutable.
@@ -678,6 +686,13 @@ Versioned calculation snapshot. APPROVED row is immutable.
 - ix_fee_calculations\_\_assignment_status(assignment_id,status).
 
 - ix_fee_calculations\_\_rule_set(rule_set_id).
+
+> **Built 2026-10-30 (migration trainers 0006, ADR-0002), gross only:** the calculation comes before the
+> contract, so there is no `contract_id`; instead `trainer_contracts.fee_calculation_id` points to the approved
+> calculation. Added: `revenue_received`, `fee_percent`, `share_percent`, `suggested_gross`, `override_reason`
+> (CHECK: gross = suggested or a reason), one DRAFT at a time. `gross_amount` is stored; the net columns
+> (`recognized_expenses` … `employer_total_cost`) and `rule_set_id` are added with the net calculation (#14).
+> A new draft sets the previous draft to VOID.
 
 ## **6.9 app.trainer_payouts**
 

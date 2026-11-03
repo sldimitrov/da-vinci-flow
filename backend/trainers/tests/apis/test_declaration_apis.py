@@ -7,7 +7,7 @@ from docx import Document
 from core.rbac import RoleCode
 from core.services.rbac import assign_roles
 from core.tests.helpers import make_user
-from trainers.tests.helpers import make_admin, make_contract_ready
+from trainers.tests.helpers import make_admin, make_assignment
 
 
 def document_text(content: bytes) -> str:
@@ -20,7 +20,7 @@ class DeclarationApisTests(TestCase):
     def setUp(self):
         self.admin = make_admin()
         self.client.force_login(self.admin)
-        self.assignment, _ = make_contract_ready(self.admin)
+        self.assignment = make_assignment(self.admin)
         self.url = f'/api/v1/trainer-assignments/{self.assignment.id}/insurance-declarations'
 
     def create(self):

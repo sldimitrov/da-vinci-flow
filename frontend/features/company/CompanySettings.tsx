@@ -39,6 +39,7 @@ function SignatoryForm({ company }: { company: Company }) {
     representative_title: company.representative_title ?? "",
     signing_place: company.signing_place ?? "",
     notification_email: company.notification_email ?? "",
+    trainer_fee_percent: company.trainer_fee_percent,
   });
   const [saved, setSaved] = useState(false);
   const set = (field: keyof typeof values) => (e: { target: { value: string } }) => {
@@ -48,7 +49,7 @@ function SignatoryForm({ company }: { company: Company }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    save.mutate({ body: values }, {
+    save.mutate({ body: { ...values, trainer_fee_percent: values.trainer_fee_percent.trim().replace(",", ".") } }, {
       onSuccess: (updated) => {
         queryClient.setQueryData(["get", "/api/v1/company"], updated);
         setSaved(true);
@@ -83,6 +84,14 @@ function SignatoryForm({ company }: { company: Company }) {
           <input id="notification_email" type="email" value={values.notification_email} onChange={set("notification_email")}
             className={inputClass(errors.notification_email)} />
         </Field>
+        <Field id="trainer_fee_percent" label="Дял на обучителите от получените плащания (%)"
+          error={errors.trainer_fee_percent}>
+          <input id="trainer_fee_percent" inputMode="decimal" value={values.trainer_fee_percent}
+            onChange={set("trainer_fee_percent")} className={inputClass(errors.trainer_fee_percent)} />
+        </Field>
+        <p className="self-end pb-2 text-xs text-muted">
+          Хонорарът на обучителите = получените плащания по курса × този процент × дела на обучителя.
+        </p>
       </fieldset>
       <FormError message={otherError} />
       {company.can_update ? (

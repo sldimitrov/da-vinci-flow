@@ -11,7 +11,7 @@ from trainers.domain.identity import group_iban
 from trainers.models import Trainer
 from trainers.services.assignments import assignment_contract_prepare
 from trainers.services.trainers import trainer_create, trainer_update
-from trainers.tests.helpers import make_admin, make_assignment, make_trainer
+from trainers.tests.helpers import make_admin, make_calculated, make_trainer
 
 BASE = {'first_name': 'Анна', 'last_name': 'Белчева', 'address': 'ул. Шипка 12'}
 
@@ -84,12 +84,12 @@ class TrainerIdentityUpdateTests(TestCase):
 class ContractNeedsIdentityTests(TestCase):
     def test_older_trainers_without_identity_cannot_get_a_contract(self):
         user = make_admin()
-        assignment = make_assignment(user)
+        assignment = make_calculated(user)
         Trainer.objects.filter(pk=assignment.trainer_id).update(personal_id=None, personal_id_type=None,
                                                                 payout_iban=None)
 
         with self.assertRaises(DomainError) as error:
-            assignment_contract_prepare(user=user, assignment_id=assignment.id, gross_fee=1, payment_due_days=14)
+            assignment_contract_prepare(user=user, assignment_id=assignment.id, payment_due_days=14)
         self.assertEqual((error.exception.code, error.exception.details['missing']),
                          ('CONTRACT_INPUT_INCOMPLETE', ['personal_id', 'payout_iban']))
 

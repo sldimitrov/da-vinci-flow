@@ -270,7 +270,8 @@
 | GET        | /trainer-assignments                             | TRAINER_READ        | No         | 200         | List/filter assignments                      |
 | POST       | /trainer-assignments                             | ASSIGNMENT_WRITE    | Req.       | 201         | Create DRAFT assignment                      |
 | GET        | /trainer-assignments/{id}                        | TRAINER_READ        | No         | 200         | Assignment workspace read model              |
-| POST       | /trainer-assignments/{id}/contracts              | ASSIGNMENT_WRITE    | Req.       | 201         | Create DRAFT contract version                |
+| PATCH      | /trainer-assignments/{id}                        | ASSIGNMENT_WRITE    | No         | 200         | Change `fee_share_percent` until the fee is approved (added 2026-10-30, ADR-0002) |
+| POST       | /trainer-assignments/{id}/contracts              | ASSIGNMENT_WRITE    | Req.       | 201         | Create DRAFT contract version from the approved calculation; CALCULATED→CONTRACT_READY (ADR-0002) |
 | POST       | /contracts/{id}/generate                         | ASSIGNMENT_WRITE    | Req.       | 202         | Generate contract document job               |
 | POST       | /contracts/{id}/sign                             | CONTRACT_APPROVE    | Req.       | 200         | Lock signed contract; assignment→CONTRACTED  |
 | GET        | /contracts/{id}/document                         | TRAINER_READ        | No         | 200         | Proof of concept: the contract DOCX filled from the data, generated on request and not stored (added 2026-10-20; spec 10 §15 replaces it) |
@@ -280,11 +281,12 @@
 | GET        | /insurance-declarations/{id}/document            | COMPLIANCE_READ     | No         | 200         | Proof of concept: form 02 filled from the data as DOCX, not stored (added 2026-10-21) |
 | POST       | /trainer-assignments/{id}/tax-instructions       | COMPLIANCE_WRITE    | Req.       | 201         | Create tax instruction                       |
 | POST       | /tax-instructions/{id}/confirm                   | COMPLIANCE_WRITE    | Req.       | 200         | Confirm instruction                          |
-| POST       | /trainer-assignments/{id}/activate               | ASSIGNMENT_WRITE    | Req.       | 200         | CONTRACTED→ACTIVE                            |
+| POST       | /trainer-assignments/{id}/activate               | ASSIGNMENT_WRITE    | Req.       | 200         | DRAFT→ACTIVE, no contract needed (ADR-0002)  |
 | POST       | /trainer-assignments/{id}/complete               | ASSIGNMENT_WRITE    | Req.       | 200         | ACTIVE→COMPLETED                             |
-| POST       | /trainer-assignments/{id}/cancel                 | ASSIGNMENT_WRITE    | Req.       | 200         | DRAFT/CONTRACT_READY/CONTRACTED→CANCELLED; `reason` required (added 2026-10-14, spec 03 §7.3) |
+| POST       | /trainer-assignments/{id}/cancel                 | ASSIGNMENT_WRITE    | Req.       | 200         | DRAFT→CANCELLED (only before the course runs, ADR-0002); `reason` required (added 2026-10-14, spec 03 §7.3) |
 | POST       | /trainer-assignments/{id}/acceptances            | ASSIGNMENT_WRITE    | Req.       | 201         | Create DRAFT acceptance                      |
 | POST       | /acceptances/{id}/finalize                       | ASSIGNMENT_WRITE    | Req.       | 200/202     | Finalize + protocol; assignment→ACCEPTED     |
+| GET        | /acceptances/{id}/document                       | TRAINER_READ        | No         | 200         | Proof of concept: protocol 03 filled from the data as DOCX, not stored (added 2026-10-30) |
 | POST       | /trainer-assignments/{id}/calculations           | CALCULATION_RUN     | Req.       | 201         | Create DRAFT fee calculation                 |
 | POST       | /calculations/{id}/approve                       | CALCULATION_APPROVE | Req.       | 200         | Approve/lock; assignment→CALCULATED          |
 | POST       | /trainer-assignments/{id}/payout                 | CALCULATION_APPROVE | Req.       | 201         | Create PLANNED payout                        |
@@ -303,12 +305,12 @@
 | CreateTrainer               | first_name, middle_name?, last_name, personal_id, address, email?, phone?, payout_iban                          |
 | UpdateTrainer               | expected_version, editable fields only; personal_id/payout_iban only with explicit permission and revalidation  |
 | CreateAssignment            | trainer_id, course_id, assignment_label?, service_start_date, service_end_date, notes?                          |
-| CreateContract              | expected_version, gross_fee:{amount,currency}, effective_from, effective_to, payment_due_days, terms overrides? |
+| CreateContract              | expected_version, payment_due_days; the gross fee comes from the approved calculation (ADR-0002)                |
 | SignContract                | expected_assignment_version, signature_evidence_file_id? / generated_document_id, signed_at                     |
 | ConfirmInsuranceDeclaration | expected_assignment_version, declared_at, months\[\] with period_month + declared facts                         |
 | ConfirmTaxInstruction       | expected_assignment_version, self_insured_declared, q4_withholding_requested, declared_at                       |
-| FinalizeAcceptance          | expected_assignment_version, acceptance_date, status, remarks?                                                  |
-| CalculateFee                | expected_assignment_version; optional explicit rule_set_id only for privileged/manual override                  |
+| FinalizeAcceptance          | expected_assignment_version, acceptance_date, result (ACCEPTED/ACCEPTED_WITH_REMARKS/REJECTED), delivered_volume?, activities?, remarks (required unless ACCEPTED) |
+| CalculateFee                | expected_assignment_version; gross_override? + override_reason (required with an override) (ADR-0002)           |
 | ApproveCalculation          | expected_assignment_version, expected_calculation_version, approval_note?                                       |
 | ApprovePayout               | expected_assignment_version, expected_calculation_id, payout_iban confirmation/snapshot                         |
 | ReconcilePayout             | expected_assignment_version, bank_transaction_id                                                                |

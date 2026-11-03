@@ -9,8 +9,8 @@ from trainers.domain.choices import ContractStatus, PaymentEvent
 class TrainerContract(models.Model):
     """A versioned contract snapshot of an assignment (spec 07 §6.3).
 
-    Proof of concept: only version 1, entered by hand and marked as signed; no
-    generated documents and no amendments yet.
+    Proof of concept: only version 1, prepared from the approved fee calculation and marked as
+    signed; no stored documents and no amendments yet.
     """
 
     Status = ContractStatus
@@ -21,6 +21,9 @@ class TrainerContract(models.Model):
     version_no = models.IntegerField()
     status = models.CharField(max_length=32, choices=ContractStatus.choices, default=ContractStatus.DRAFT)
     gross_fee = models.DecimalField(max_digits=18, decimal_places=2)
+    # The approved calculation the gross was taken from (ADR-0002); null on contracts made before it.
+    fee_calculation = models.ForeignKey('trainers.FeeCalculation', on_delete=models.PROTECT, null=True, blank=True,
+                                        related_name='contracts')
     currency = models.CharField(max_length=3)
     effective_from = models.DateField()
     effective_to = models.DateField()

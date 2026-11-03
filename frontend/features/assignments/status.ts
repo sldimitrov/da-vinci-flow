@@ -31,10 +31,10 @@ export const ASSIGNMENT_STATUS_TONES: Record<AssignmentStatus, string> = {
   CANCELLED: "border-danger/30 bg-danger/5 text-danger",
 };
 
-/** The Process B steps in order (spec 03 §3.1), for the progress bar. Display only. */
+/** The Process B steps in the ADR-0002 order (fee and contract after the course), for the progress bar. */
 export const ASSIGNMENT_STEPS: AssignmentStatus[] = [
-  "DRAFT", "CONTRACT_READY", "CONTRACTED", "ACTIVE", "COMPLETED",
-  "ACCEPTED", "CALCULATED", "READY_FOR_PAYMENT", "PAID", "REPORTED",
+  "DRAFT", "ACTIVE", "COMPLETED", "ACCEPTED", "CALCULATED", "CONTRACT_READY", "CONTRACTED",
+  "READY_FOR_PAYMENT", "PAID", "REPORTED",
 ];
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
@@ -48,4 +48,24 @@ export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
 /** Why the next step can't run yet (codes from the API), in plain language. */
 export const ASSIGNMENT_BLOCKER_LABELS: Record<string, string> = {
   SERVICE_NOT_STARTED: "Периодът на услугата още не е започнал — активирането е възможно от началната дата.",
+  DECLARATION_NOT_CONFIRMED: "Декларацията за осигурителен статус още не е потвърдена — хонорарът не може да се изчисли.",
+  FEE_SHARES_NOT_100: "Дяловете на обучителите по курса не са общо 100% — коригирайте ги преди изчисляването.",
+};
+
+export type AcceptanceStatus = components["schemas"]["AcceptanceStatusEnum"];
+export type CalculationStatus = components["schemas"]["FeeCalculationStatusEnum"];
+
+export const ACCEPTANCE_RESULT_LABELS: Record<AcceptanceStatus, string> = {
+  DRAFT: "В процес",
+  ACCEPTED: "Прието без забележки",
+  ACCEPTED_WITH_REMARKS: "Прието със забележки",
+  REJECTED: "Не е прието",
+  SUPERSEDED: "Заменено",
+};
+
+export const CALCULATION_STATUS_LABELS: Record<CalculationStatus, string> = {
+  DRAFT: "Чернова — чака одобрение",
+  APPROVED: "Одобрено",
+  SUPERSEDED: "Заменено",
+  VOID: "Анулирано",
 };
