@@ -1,4 +1,5 @@
 """Trainer APIs (spec 08 §8): one class per operation, each with its own serializers."""
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import serializers, status
@@ -8,9 +9,12 @@ from rest_framework.views import APIView
 
 from core.rbac import Perm
 from core.selectors.rbac import get_permission_codes
+from documents.services.downloads import export_download_record
+from documents.services.spreadsheet import XLSX_MIME, xlsx_render
 from shared.api.pagination import StandardPagination, get_paginated_response
 from shared.api.permissions import Requires
 from shared.api.serializers import ErrorResponseSerializer
+from shared.domain.dates import business_today
 from trainers.domain.actions import trainer_allowed_actions
 from trainers.domain.choices import TrainerStatus
 from trainers.domain.identity import PersonalIdType, mask_iban, mask_personal_id
@@ -21,6 +25,8 @@ from trainers.selectors.trainers import (
     trainer_list,
     trainer_missing_identity,
 )
+from trainers.selectors.trainer_export import COLUMNS as EXPORT_COLUMNS
+from trainers.selectors.trainer_export import trainer_export_rows
 from trainers.services.trainers import trainer_create, trainer_update
 
 ERRORS = {401: ErrorResponseSerializer, 403: ErrorResponseSerializer}
@@ -57,6 +63,25 @@ class TrainerListApi(APIView):
         trainers = trainer_list(user=request.user, filters=filters.validated_data)
         return get_paginated_response(serializer_class=self.OutputSerializer, queryset=trainers,
                                       request=request, view=self)
+
+
+class TrainerExportApi(APIView):
+    """The filtered trainers list as .xlsx: same filters as the list, all rows, identifiers masked."""
+
+    permission_classes = [Requires(Perm.TRAINER_READ)]
+
+    @extend_schema(operation_id='trainers_export', tags=TAGS, parameters=[TrainerListApi.FilterSerializer],
+                   responses={(200, XLSX_MIME): OpenApiTypes.BINARY, 422: ErrorResponseSerializer, **ERRORS})
+    def get(self, request):
+        filters = TrainerListApi.FilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        rows = trainer_export_rows(trainers=trainer_list(user=request.user, filters=filters.validated_data))
+        content = xlsx_render(sheet_title='Обучители', columns=EXPORT_COLUMNS, rows=rows)
+        used = [name for name, value in filters.validated_data.items() if value]
+        export_download_record(user=request.user, export_type='TRAINERS', filters=used, row_count=len(rows))
+        response = HttpResponse(content, content_type=XLSX_MIME)
+        response['Content-Disposition'] = f'attachment; filename="TRAINERS_{business_today().isoformat()}.xlsx"'
+        return response
 
 
 class TrainerDetailApi(APIView):

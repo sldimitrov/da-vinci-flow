@@ -78,8 +78,9 @@ export function EnrollmentList() {
           </select>
         </div>
         {/* Enrolling starts from a course; with a course chosen above, enroll straight into it. */}
-        {canCreate && courseId && (
-          <Link href={`/enrollments/new?course_id=${courseId}`}
+        {canCreate && (
+          // With a course filter the course is fixed; without it the form asks for one.
+          <Link href={courseId ? `/enrollments/new?course_id=${courseId}` : "/enrollments/new"}
             className="ml-auto rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover">
             Ново записване
           </Link>

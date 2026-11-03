@@ -18,6 +18,23 @@ export function ParticipantPicker({ selected, onSelect, error }: {
     selected={selected} onSelect={onSelect} isPending={isPending} error={error} />;
 }
 
+/** Courses that take enrollments: OPEN and ACTIVE (the backend checks this again on create). */
+export function CoursePicker({ selected, onSelect, error }: {
+  selected: Option | null; onSelect: (option: Option | null) => void; error?: string;
+}) {
+  const [search, setSearch] = useState("");
+  const deferred = useDeferredValue(search.trim());
+  const query = (status: "OPEN" | "ACTIVE") => ({
+    params: { query: { search: deferred || undefined, status, sort: "start_date", page_size: 20 } },
+  });
+  const open = api.useQuery("get", "/api/v1/courses", query("OPEN"));
+  const active = api.useQuery("get", "/api/v1/courses", query("ACTIVE"));
+  const options = [...(open.data?.items ?? []), ...(active.data?.items ?? [])]
+    .map((c) => ({ id: c.id, label: c.name, hint: c.code }));
+  return <SearchPicker id="course" label="Курс" options={options} search={search} onSearch={setSearch}
+    selected={selected} onSelect={onSelect} isPending={open.isPending || active.isPending} error={error} />;
+}
+
 export function PayerPicker({ selected, onSelect, error }: {
   selected: Option | null; onSelect: (option: Option | null) => void; error?: string;
 }) {

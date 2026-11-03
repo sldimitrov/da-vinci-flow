@@ -537,6 +537,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/participants/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The filtered participants list as .xlsx: same filters as the list, all rows. */
+        get: operations["participants_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payers": {
         parameters: {
             query?: never;
@@ -764,6 +781,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["trainers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/trainers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The filtered trainers list as .xlsx: same filters as the list, all rows, identifiers masked. */
+        get: operations["trainers_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -3421,6 +3455,57 @@ export interface operations {
             };
         };
     };
+    participants_export: {
+        parameters: {
+            query?: {
+                /** @description Name, code, email or phone */
+                search?: string;
+                /**
+                 * @description * `ACTIVE` - Active
+                 *     * `ARCHIVED` - Archived
+                 */
+                status?: "ACTIVE" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     payers_list: {
         parameters: {
             query?: {
@@ -4503,6 +4588,66 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainers_export: {
+        parameters: {
+            query?: {
+                q?: string;
+                /**
+                 * @description * `-code` - -code
+                 *     * `-created_at` - -created_at
+                 *     * `-last_name` - -last_name
+                 *     * `code` - code
+                 *     * `created_at` - created_at
+                 *     * `last_name` - last_name
+                 */
+                sort?: "-code" | "-created_at" | "-last_name" | "code" | "created_at" | "last_name";
+                /**
+                 * @description * `ACTIVE` - Active
+                 *     * `INACTIVE` - Inactive
+                 *     * `ARCHIVED` - Archived
+                 */
+                status?: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

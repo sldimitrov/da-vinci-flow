@@ -6,6 +6,7 @@ from trainers.api import acceptance_views, assignment_views, declaration_views, 
 # Spec 08 paths have no trailing slash, so each group lists full paths instead of include('trainers/').
 trainer_patterns = [
     path('trainers', method_router(get=views.TrainerListApi, post=views.TrainerCreateApi), name='trainers'),
+    path('trainers/export', views.TrainerExportApi.as_view(), name='trainers-export'),
     path('trainers/<uuid:trainer_id>', method_router(get=views.TrainerDetailApi, patch=views.TrainerUpdateApi),
          name='trainer-detail'),
 ]

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
+import { ExportLink } from "@/components/downloads/ExportLink";
 import { Loading } from "@/components/feedback/Loading";
 import { api } from "@/lib/api-client/client";
 import { useHasPermission } from "@/lib/auth/permissions";
@@ -39,11 +40,14 @@ export function TrainerList() {
             {Object.entries(TRAINER_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
-        {canCreate && (
-          <Link href="/trainers/new" className="ml-auto rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover">
-            Нов обучител
-          </Link>
-        )}
+        <div className="ml-auto flex items-center gap-3">
+          <ExportLink path="/api/v1/trainers/export" filters={{ q: deferredSearch, status }} />
+          {canCreate && (
+            <Link href="/trainers/new" className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover">
+              Нов обучител
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">

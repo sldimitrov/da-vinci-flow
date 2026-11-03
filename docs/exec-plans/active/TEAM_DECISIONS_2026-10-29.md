@@ -10,7 +10,7 @@
 | 2 | New assignment order (activate without contract → complete → accept → calculate → contract → sign); acceptance + protocol 03; fee calculation (gross: 50% of received × share, override with reason, accountant approval); contract fee from the calculation; demo data | done (migrations core 0006, trainers 0006) |
 | 2b | Net amount from a versioned legal rule set (spec 11) | blocked on #14 (accountant's verified examples) |
 | 3 | Student certificates: CRT-YYYY-NNNN, completed course + fully paid, ZIP of DOCX per course | waiting for the certificate design |
-| 4 | Excel (.xlsx) export of Курсисти and Обучители: filtered rows, masked ЕГН/IBAN, audited | later |
+| 4 | Excel (.xlsx) export of Курсисти and Обучители: filtered rows, masked ЕГН/IBAN, audited | done (openpyxl; list read permission) |
 | — | Trainer role: read-only, own courses and participants | after the core flow works |
 
 ## Rules kept

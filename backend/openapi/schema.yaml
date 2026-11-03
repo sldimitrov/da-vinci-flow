@@ -1666,6 +1666,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/participants/export:
+    get:
+      operationId: participants_export
+      description: 'The filtered participants list as .xlsx: same filters as the list,
+        all rows.'
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+        description: Name, code, email or phone
+      - in: query
+        name: status
+        schema:
+          enum:
+          - ACTIVE
+          - ARCHIVED
+          type: string
+          minLength: 1
+        description: |-
+          * `ACTIVE` - Active
+          * `ARCHIVED` - Archived
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/payers:
     get:
       operationId: payers_list
@@ -2680,6 +2733,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainers/export:
+    get:
+      operationId: trainers_export
+      description: 'The filtered trainers list as .xlsx: same filters as the list,
+        all rows, identifiers masked.'
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - -code
+          - -created_at
+          - -last_name
+          - code
+          - created_at
+          - last_name
+          type: string
+          minLength: 1
+        description: |-
+          * `-code` - -code
+          * `-created_at` - -created_at
+          * `-last_name` - -last_name
+          * `code` - code
+          * `created_at` - created_at
+          * `last_name` - last_name
+      - in: query
+        name: status
+        schema:
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+          type: string
+          minLength: 1
+        description: |-
+          * `ACTIVE` - Active
+          * `INACTIVE` - Inactive
+          * `ARCHIVED` - Archived
+      tags:
+      - trainers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
           description: ''
         '422':
           content:

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
+import { ExportLink } from "@/components/downloads/ExportLink";
 import { Loading } from "@/components/feedback/Loading";
 import { api } from "@/lib/api-client/client";
 import { useHasPermission } from "@/lib/auth/permissions";
@@ -27,11 +28,14 @@ export function ParticipantList() {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-72 rounded-md border border-border bg-surface px-3 py-1.5" />
         </div>
-        {canCreate && (
-          <Link href="/participants/new" className="ml-auto rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover">
-            Нов курсист
-          </Link>
-        )}
+        <div className="ml-auto flex items-center gap-3">
+          <ExportLink path="/api/v1/participants/export" filters={{ search: deferredSearch }} />
+          {canCreate && (
+            <Link href="/participants/new" className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover">
+              Нов курсист
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">

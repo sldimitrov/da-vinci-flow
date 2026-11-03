@@ -264,6 +264,7 @@
 | **Method** | **Path**                                         | **Permission**      | **Idemp.** | **Success** | **Purpose**                                  |
 |------------|--------------------------------------------------|---------------------|------------|-------------|----------------------------------------------|
 | GET        | /trainers                                        | TRAINER_READ        | No         | 200         | List/filter trainers                         |
+| GET        | /trainers/export                                 | TRAINER_READ        | No         | 200         | The filtered list as .xlsx (same filters, all rows, ЕГН/IBAN masked, `EXPORT_DOWNLOADED` audit) (added 2026-10-30) |
 | POST       | /trainers                                        | TRAINER_WRITE       | Rec.       | 201         | Create trainer                               |
 | GET        | /trainers/{id}                                   | TRAINER_READ        | No         | 200         | Trainer detail                               |
 | PATCH      | /trainers/{id}                                   | TRAINER_WRITE       | No         | 200         | Update mutable master data                   |
@@ -321,6 +322,7 @@
 | **Method** | **Path**                            | **Permission**    | **Idemp.** | **Success** | **Purpose**                              |
 |------------|-------------------------------------|-------------------|------------|-------------|------------------------------------------|
 | GET        | /participants                       | PARTICIPANT_READ  | No         | 200         | Search/list participants                 |
+| GET        | /participants/export                | PARTICIPANT_READ  | No         | 200         | The filtered list as .xlsx (same filters, all rows, `EXPORT_DOWNLOADED` audit) (added 2026-10-30) |
 | POST       | /participants                       | PARTICIPANT_WRITE | Rec.       | 201         | Create participant                       |
 | GET        | /participants/{id}                  | PARTICIPANT_READ  | No         | 200         | Participant detail                       |
 | PATCH      | /participants/{id}                  | PARTICIPANT_WRITE | No         | 200         | Update participant master                |
