@@ -107,6 +107,8 @@ class TrainerDetailApi(APIView):
         payout_iban_masked = serializers.SerializerMethodField()
         # Still to fill in (trainers created before ЕГН/IBAN became required); blocks the contract.
         missing_identity = serializers.SerializerMethodField()
+        # Entered only for an ЛНЧ (an ЕГН holds the birth date); needed for the pension rates.
+        birth_date = serializers.DateField(allow_null=True)
         created_at = serializers.DateTimeField()
         updated_at = serializers.DateTimeField(allow_null=True)
         lock_version = serializers.IntegerField()
@@ -154,6 +156,7 @@ class TrainerCreateApi(APIView):
         personal_id_type = serializers.ChoiceField(choices=PersonalIdType.choices)
         personal_id = serializers.CharField(max_length=20)
         payout_iban = serializers.CharField(max_length=42)
+        birth_date = serializers.DateField(required=False, allow_null=True)  # for an ЛНЧ
 
     @extend_schema(operation_id='trainers_create', tags=TAGS, request=InputSerializer,
                    responses={201: TrainerDetailApi.OutputSerializer, 422: ErrorResponseSerializer, **ERRORS})
@@ -182,6 +185,7 @@ class TrainerUpdateApi(APIView):
         personal_id_type = serializers.ChoiceField(choices=PersonalIdType.choices, required=False)
         personal_id = serializers.CharField(max_length=20, required=False, allow_blank=True)
         payout_iban = serializers.CharField(max_length=42, required=False, allow_blank=True)
+        birth_date = serializers.DateField(required=False, allow_null=True)  # for an ЛНЧ
 
     @extend_schema(operation_id='trainers_partial_update', tags=TAGS, request=InputSerializer,
                    responses={200: TrainerDetailApi.OutputSerializer, 404: ErrorResponseSerializer,

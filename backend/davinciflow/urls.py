@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/v1/', include('courses.api.urls')),
     path('api/v1/', include('participants.api.urls')),
     path('api/v1/', include('trainers.api.urls')),
+    path('api/v1/', include('legal.api.urls')),
     path('api/v1/', include('dashboard.api.urls')),
 ]
 

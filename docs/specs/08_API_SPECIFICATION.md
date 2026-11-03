@@ -290,6 +290,11 @@
 | GET        | /acceptances/{id}/document                       | TRAINER_READ        | No         | 200         | Proof of concept: protocol 03 filled from the data as DOCX, not stored (added 2026-10-30) |
 | POST       | /trainer-assignments/{id}/calculations           | CALCULATION_RUN     | Req.       | 201         | Create DRAFT fee calculation                 |
 | POST       | /calculations/{id}/approve                       | CALCULATION_APPROVE | Req.       | 200         | Approve/lock; assignment→CALCULATED          |
+| GET        | /legal-rule-sets                                 | REPORT_VIEW         | No         | 200         | Versioned legal rule sets (added 2026-11-03, ADR-0003) |
+| GET        | /legal-rule-sets/{id}                            | REPORT_VIEW         | No         | 200         | One version with its parameters and allowed actions |
+| PATCH      | /legal-rule-sets/{id}                            | SETTINGS_WRITE      | No         | 200         | Edit a DRAFT (dates, parameters, source notes) |
+| POST       | /legal-rule-sets/{id}/new-version                | SETTINGS_WRITE      | No         | 201         | DRAFT copy of the latest version of the code |
+| POST       | /legal-rule-sets/{id}/activate                   | CALCULATION_APPROVE | No         | 200         | DRAFT→ACTIVE; previous ACTIVE of the code→RETIRED |
 | POST       | /trainer-assignments/{id}/payout                 | CALCULATION_APPROVE | Req.       | 201         | Create PLANNED payout                        |
 | POST       | /payouts/{id}/approve                            | PAYOUT_CONFIRM      | Req.       | 200         | Approve payout; assignment→READY_FOR_PAYMENT |
 | POST       | /payouts/{id}/reconcile                          | PAYOUT_CONFIRM      | Req.       | 200         | Link OUT bank tx; payout PAID                |
@@ -311,7 +316,7 @@
 | ConfirmInsuranceDeclaration | expected_assignment_version, declared_at, months\[\] with period_month + declared facts                         |
 | ConfirmTaxInstruction       | expected_assignment_version, self_insured_declared, q4_withholding_requested, declared_at                       |
 | FinalizeAcceptance          | expected_assignment_version, acceptance_date, result (ACCEPTED/ACCEPTED_WITH_REMARKS/REJECTED), delivered_volume?, activities?, remarks (required unless ACCEPTED) |
-| CalculateFee                | expected_assignment_version; gross_override? + override_reason (required with an override) (ADR-0002)           |
+| CalculateFee                | expected_assignment_version; gross_override? + override_reason (ADR-0002); planned_payment_date?, month_amounts[]? + allocation_reason (ADR-0003) |
 | ApproveCalculation          | expected_assignment_version, expected_calculation_version, approval_note?                                       |
 | ApprovePayout               | expected_assignment_version, expected_calculation_id, payout_iban confirmation/snapshot                         |
 | ReconcilePayout             | expected_assignment_version, bank_transaction_id                                                                |

@@ -1,4 +1,5 @@
 """Trainer commands (spec 03 §5.1, spec 08 /trainers)."""
+import datetime
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
@@ -16,7 +17,7 @@ from trainers.models import Trainer
 TRAINER_AUDIT_FIELDS = ['code', 'first_name', 'middle_name', 'last_name', 'status']
 # Master data an update may change. Status changes get their own commands.
 TRAINER_UPDATE_FIELDS = ['first_name', 'middle_name', 'last_name', 'address', 'email', 'phone',
-                         'personal_id_type', 'personal_id', 'payout_iban']
+                         'personal_id_type', 'personal_id', 'payout_iban', 'birth_date']
 # Say *why* a personal number is refused: a number can have 10 digits and still be invalid.
 PERSONAL_ID_MESSAGES = {
     ('EGN', 'INVALID_FORMAT'): 'ЕГН трябва да е точно 10 цифри.',
@@ -40,8 +41,10 @@ def trainer_create(
     middle_name: str | None = None,
     email: str | None = None,
     phone: str | None = None,
+    birth_date: datetime.date | None = None,
 ) -> Trainer:
-    """A new ACTIVE trainer. The personal number and IBAN are required (decided 2026-10-24)."""
+    """A new ACTIVE trainer. The personal number and IBAN are required (decided 2026-10-24); the birth date
+    only matters for an ЛНЧ (the fee calculation needs the birth year, ADR-0003)."""
     identity = _valid_identity(user=user, personal_id_type=personal_id_type, personal_id=personal_id,
                                payout_iban=payout_iban)
     trainer = Trainer(
@@ -53,6 +56,7 @@ def trainer_create(
         address=address.strip(),
         email=_clean(email),
         phone=_clean(phone),
+        birth_date=birth_date,
         created_by=user,
         **identity,
     )
@@ -71,7 +75,10 @@ def trainer_update(*, user: User, trainer_id: UUID, data: dict) -> Trainer:
         raise DomainError('NOT_FOUND', 'Not found.', http_status=404)
 
     before = snapshot(trainer, TRAINER_AUDIT_FIELDS)
-    cleaned = {field: _clean(value) for field, value in data.items() if field in TRAINER_UPDATE_FIELDS}
+    cleaned = {field: _clean(value) for field, value in data.items()
+               if field in TRAINER_UPDATE_FIELDS and field != 'birth_date'}
+    if 'birth_date' in data:
+        cleaned['birth_date'] = data['birth_date']
     identity_given = {key for key in ('personal_id_type', 'personal_id', 'payout_iban') if cleaned.get(key)}
     if identity_given:
         # A changed personal number needs its type, and vice versa; validate against the stored values.

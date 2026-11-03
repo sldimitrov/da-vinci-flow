@@ -1534,6 +1534,236 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/legal-rule-sets:
+    get:
+      operationId: legal_rule_sets_list
+      tags:
+      - legal-rule-sets
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LegalRuleSetListItem'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/legal-rule-sets/{rule_set_id}:
+    get:
+      operationId: legal_rule_sets_retrieve
+      parameters:
+      - in: path
+        name: rule_set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - legal-rule-sets
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalRuleSetDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: legal_rule_sets_partial_update
+      parameters:
+      - in: path
+        name: rule_set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - legal-rule-sets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLegalRuleSetUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLegalRuleSetUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLegalRuleSetUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalRuleSetDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/legal-rule-sets/{rule_set_id}/activate:
+    post:
+      operationId: legal_rule_sets_activate
+      parameters:
+      - in: path
+        name: rule_set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - legal-rule-sets
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalRuleSetDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/legal-rule-sets/{rule_set_id}/new-version:
+    post:
+      operationId: legal_rule_sets_new_version
+      parameters:
+      - in: path
+        name: rule_set_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - legal-rule-sets
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalRuleSetDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/participants:
     get:
       operationId: participants_list
@@ -2940,6 +3170,16 @@ components:
       - full_name
       - id
       - status
+    CohortEnum:
+      enum:
+      - ANY
+      - AFTER_1959
+      - BEFORE_1960
+      type: string
+      description: |-
+        * `ANY` - ANY
+        * `AFTER_1959` - AFTER_1959
+        * `BEFORE_1960` - BEFORE_1960
     CompanyDetail:
       type: object
       properties:
@@ -3511,8 +3751,8 @@ components:
       - error
     FeeCalculation:
       type: object
-      description: 'A stored fee calculation (gross only until the legal rule set
-        exists, #14).'
+      description: 'A stored fee calculation: gross (ADR-0002) and the net from the
+        legal rules (ADR-0003).'
       properties:
         id:
           type: string
@@ -3555,20 +3795,69 @@ components:
           type: string
           format: date-time
           nullable: true
+        planned_payment_date:
+          type: string
+          format: date
+          nullable: true
+        allocation_policy:
+          type: string
+          nullable: true
+        allocation_reason:
+          type: string
+          nullable: true
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        withheld_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        employee_contributions:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        employer_contributions:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        employer_total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          nullable: true
+        breakdown:
+          allOf:
+          - $ref: '#/components/schemas/NetFeeBreakdown'
+          nullable: true
+          readOnly: true
       required:
+      - allocation_policy
+      - allocation_reason
       - approved_at
+      - breakdown
       - calculated_at
       - currency
       - declaration_version
+      - employee_contributions
+      - employer_contributions
+      - employer_total_cost
       - fee_percent
       - gross_amount
       - id
+      - net_amount
       - override_reason
+      - planned_payment_date
       - revenue_received
       - share_percent
       - status
       - suggested_gross
       - version_no
+      - withheld_tax
     FeeCalculationCreateRequest:
       type: object
       properties:
@@ -3581,6 +3870,32 @@ components:
           type: string
           nullable: true
           maxLength: 1000
+        planned_payment_date:
+          type: string
+          format: date
+          nullable: true
+        month_amounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeeCalculationMonthAmountRequest'
+          nullable: true
+        allocation_reason:
+          type: string
+          nullable: true
+          maxLength: 1000
+    FeeCalculationMonthAmountRequest:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - month
     FeeCalculationStatusEnum:
       enum:
       - DRAFT
@@ -3619,10 +3934,24 @@ components:
           pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
         currency:
           type: string
+        net_payment_date:
+          type: string
+          format: date
+        net_breakdown:
+          allOf:
+          - $ref: '#/components/schemas/NetFeeBreakdown'
+          nullable: true
+        net_blockers:
+          type: array
+          items:
+            type: string
       required:
       - course_shares_total
       - currency
       - fee_percent
+      - net_blockers
+      - net_breakdown
+      - net_payment_date
       - revenue_received
       - share_percent
       - suggested_gross
@@ -3869,6 +4198,241 @@ components:
         * `DRAFT` - Draft
         * `CONFIRMED` - Confirmed
         * `SUPERSEDED` - Superseded
+    KindEnum:
+      enum:
+      - amount
+      - deduction
+      - subtotal
+      - total
+      - payer
+      type: string
+      description: |-
+        * `amount` - amount
+        * `deduction` - deduction
+        * `subtotal` - subtotal
+        * `total` - total
+        * `payer` - payer
+    LegalRuleComponent:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 32
+        label:
+          type: string
+          maxLength: 100
+        cohort:
+          $ref: '#/components/schemas/CohortEnum'
+        person_rate:
+          type: string
+          maxLength: 16
+        payer_rate:
+          type: string
+          maxLength: 16
+      required:
+      - code
+      - cohort
+      - label
+      - payer_rate
+      - person_rate
+    LegalRuleComponentRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cohort:
+          $ref: '#/components/schemas/CohortEnum'
+        person_rate:
+          type: string
+          minLength: 1
+          maxLength: 16
+        payer_rate:
+          type: string
+          minLength: 1
+          maxLength: 16
+      required:
+      - code
+      - cohort
+      - label
+      - payer_rate
+      - person_rate
+    LegalRuleParameters:
+      type: object
+      description: 'The values, as decimal strings (rates as fractions: ''0.25'' =
+        25%). Validated by the service.'
+      properties:
+        recognized_expense_rate:
+          type: string
+          maxLength: 16
+        advance_tax_rate:
+          type: string
+          maxLength: 16
+        min_monthly_wage:
+          type: string
+          maxLength: 16
+        max_monthly_insurable_income:
+          type: string
+          maxLength: 16
+        rounding:
+          $ref: '#/components/schemas/RoundingEnum'
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalRuleComponent'
+      required:
+      - advance_tax_rate
+      - components
+      - max_monthly_insurable_income
+      - min_monthly_wage
+      - recognized_expense_rate
+      - rounding
+    LegalRuleParametersRequest:
+      type: object
+      description: 'The values, as decimal strings (rates as fractions: ''0.25'' =
+        25%). Validated by the service.'
+      properties:
+        recognized_expense_rate:
+          type: string
+          minLength: 1
+          maxLength: 16
+        advance_tax_rate:
+          type: string
+          minLength: 1
+          maxLength: 16
+        min_monthly_wage:
+          type: string
+          minLength: 1
+          maxLength: 16
+        max_monthly_insurable_income:
+          type: string
+          minLength: 1
+          maxLength: 16
+        rounding:
+          $ref: '#/components/schemas/RoundingEnum'
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalRuleComponentRequest'
+      required:
+      - advance_tax_rate
+      - components
+      - max_monthly_insurable_income
+      - min_monthly_wage
+      - recognized_expense_rate
+      - rounding
+    LegalRuleSetDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        jurisdiction:
+          type: string
+        version_no:
+          type: integer
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        status:
+          $ref: '#/components/schemas/LegalRuleSetStatusEnum'
+        parameters:
+          $ref: '#/components/schemas/LegalRuleParameters'
+        source_notes:
+          type: string
+          nullable: true
+        checksum:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+        lock_version:
+          type: integer
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalRuleSetDetailAllowedActionsEnum'
+      required:
+      - activated_at
+      - allowed_actions
+      - checksum
+      - code
+      - created_at
+      - id
+      - jurisdiction
+      - lock_version
+      - parameters
+      - source_notes
+      - status
+      - valid_from
+      - valid_to
+      - version_no
+    LegalRuleSetDetailAllowedActionsEnum:
+      enum:
+      - new_version
+      - update
+      - activate
+      type: string
+      description: |-
+        * `new_version` - new_version
+        * `update` - update
+        * `activate` - activate
+    LegalRuleSetListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version_no:
+          type: integer
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        status:
+          $ref: '#/components/schemas/LegalRuleSetStatusEnum'
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - activated_at
+      - code
+      - id
+      - status
+      - valid_from
+      - valid_to
+      - version_no
+    LegalRuleSetStatusEnum:
+      enum:
+      - DRAFT
+      - ACTIVE
+      - RETIRED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `ACTIVE` - Active
+        * `RETIRED` - Retired
     LiveResponse:
       type: object
       properties:
@@ -3936,6 +4500,61 @@ components:
       description: |-
         * `personal_id` - personal_id
         * `payout_iban` - payout_iban
+    NetFeeBreakdown:
+      type: object
+      properties:
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/NetFeeRow'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/NetFeeMonth'
+      required:
+      - months
+      - totals
+    NetFeeMonth:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/NetFeeRow'
+      required:
+      - month
+      - rows
+    NetFeeRow:
+      type: object
+      description: One line of "where each euro goes"; labels, rates and reasons come
+        from the backend.
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        rate_percent:
+          type: string
+          nullable: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        note:
+          type: string
+          nullable: true
+      required:
+      - amount
+      - key
+      - kind
+      - label
+      - note
+      - rate_percent
     NullEnum:
       enum:
       - null
@@ -4216,6 +4835,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InsuranceDeclarationMonthUpdateRequest'
+    PatchedLegalRuleSetUpdateRequest:
+      type: object
+      properties:
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        parameters:
+          $ref: '#/components/schemas/LegalRuleParametersRequest'
+        source_notes:
+          type: string
+          nullable: true
     PatchedTrainerAssignmentUpdateRequest:
       type: object
       properties:
@@ -4260,6 +4894,10 @@ components:
         payout_iban:
           type: string
           maxLength: 42
+        birth_date:
+          type: string
+          format: date
+          nullable: true
     Payer:
       type: object
       properties:
@@ -4420,6 +5058,11 @@ components:
           maxLength: 1000
       required:
       - reason
+    RoundingEnum:
+      enum:
+      - HALF_UP_CENT
+      type: string
+      description: '* `HALF_UP_CENT` - HALF_UP_CENT'
     TrainerAssignmentCancelRequest:
       type: object
       properties:
@@ -4759,6 +5402,10 @@ components:
           type: string
           minLength: 1
           maxLength: 42
+        birth_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - address
       - first_name
@@ -4812,6 +5459,10 @@ components:
           items:
             $ref: '#/components/schemas/MissingIdentityEnum'
           readOnly: true
+        birth_date:
+          type: string
+          format: date
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -4829,6 +5480,7 @@ components:
       required:
       - address
       - allowed_actions
+      - birth_date
       - code
       - created_at
       - email

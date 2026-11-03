@@ -502,6 +502,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/legal-rule-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["legal_rule_sets_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/legal-rule-sets/{rule_set_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["legal_rule_sets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["legal_rule_sets_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/legal-rule-sets/{rule_set_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["legal_rule_sets_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/legal-rule-sets/{rule_set_id}/new-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["legal_rule_sets_new_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/participants": {
         parameters: {
             query?: never;
@@ -852,6 +916,13 @@ export interface components {
             full_name: string;
             status: components["schemas"]["TrainerStatusEnum"];
         };
+        /**
+         * @description * `ANY` - ANY
+         *     * `AFTER_1959` - AFTER_1959
+         *     * `BEFORE_1960` - BEFORE_1960
+         * @enum {string}
+         */
+        CohortEnum: "ANY" | "AFTER_1959" | "BEFORE_1960";
         CompanyDetail: {
             /** Format: uuid */
             id: string;
@@ -1092,7 +1163,7 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorObject"];
         };
-        /** @description A stored fee calculation (gross only until the legal rule set exists, #14). */
+        /** @description A stored fee calculation: gross (ADR-0002) and the net from the legal rules (ADR-0003). */
         FeeCalculation: {
             /** Format: uuid */
             id: string;
@@ -1115,11 +1186,36 @@ export interface components {
             calculated_at: string;
             /** Format: date-time */
             approved_at: string | null;
+            /** Format: date */
+            planned_payment_date: string | null;
+            allocation_policy: string | null;
+            allocation_reason: string | null;
+            /** Format: decimal */
+            net_amount: string | null;
+            /** Format: decimal */
+            withheld_tax: string | null;
+            /** Format: decimal */
+            employee_contributions: string | null;
+            /** Format: decimal */
+            employer_contributions: string | null;
+            /** Format: decimal */
+            employer_total_cost: string | null;
+            readonly breakdown: components["schemas"]["NetFeeBreakdown"] | null;
         };
         FeeCalculationCreateRequest: {
             /** Format: decimal */
             gross_override?: string | null;
             override_reason?: string | null;
+            /** Format: date */
+            planned_payment_date?: string | null;
+            month_amounts?: components["schemas"]["FeeCalculationMonthAmountRequest"][] | null;
+            allocation_reason?: string | null;
+        };
+        FeeCalculationMonthAmountRequest: {
+            /** Format: date */
+            month: string;
+            /** Format: decimal */
+            amount: string;
         };
         /**
          * @description * `DRAFT` - Draft
@@ -1142,6 +1238,10 @@ export interface components {
             /** Format: decimal */
             suggested_gross: string;
             currency: string;
+            /** Format: date */
+            net_payment_date: string;
+            net_breakdown: components["schemas"]["NetFeeBreakdown"] | null;
+            net_blockers: string[];
         };
         FieldError: {
             field: string;
@@ -1240,6 +1340,95 @@ export interface components {
          * @enum {string}
          */
         InsuranceDeclarationStatusEnum: "DRAFT" | "CONFIRMED" | "SUPERSEDED";
+        /**
+         * @description * `amount` - amount
+         *     * `deduction` - deduction
+         *     * `subtotal` - subtotal
+         *     * `total` - total
+         *     * `payer` - payer
+         * @enum {string}
+         */
+        KindEnum: "amount" | "deduction" | "subtotal" | "total" | "payer";
+        LegalRuleComponent: {
+            code: string;
+            label: string;
+            cohort: components["schemas"]["CohortEnum"];
+            person_rate: string;
+            payer_rate: string;
+        };
+        LegalRuleComponentRequest: {
+            code: string;
+            label: string;
+            cohort: components["schemas"]["CohortEnum"];
+            person_rate: string;
+            payer_rate: string;
+        };
+        /** @description The values, as decimal strings (rates as fractions: '0.25' = 25%). Validated by the service. */
+        LegalRuleParameters: {
+            recognized_expense_rate: string;
+            advance_tax_rate: string;
+            min_monthly_wage: string;
+            max_monthly_insurable_income: string;
+            rounding: components["schemas"]["RoundingEnum"];
+            components: components["schemas"]["LegalRuleComponent"][];
+        };
+        /** @description The values, as decimal strings (rates as fractions: '0.25' = 25%). Validated by the service. */
+        LegalRuleParametersRequest: {
+            recognized_expense_rate: string;
+            advance_tax_rate: string;
+            min_monthly_wage: string;
+            max_monthly_insurable_income: string;
+            rounding: components["schemas"]["RoundingEnum"];
+            components: components["schemas"]["LegalRuleComponentRequest"][];
+        };
+        LegalRuleSetDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            jurisdiction: string;
+            version_no: number;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            status: components["schemas"]["LegalRuleSetStatusEnum"];
+            parameters: components["schemas"]["LegalRuleParameters"];
+            source_notes: string | null;
+            checksum: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            activated_at: string | null;
+            lock_version: number;
+            allowed_actions: components["schemas"]["LegalRuleSetDetailAllowedActionsEnum"][];
+        };
+        /**
+         * @description * `new_version` - new_version
+         *     * `update` - update
+         *     * `activate` - activate
+         * @enum {string}
+         */
+        LegalRuleSetDetailAllowedActionsEnum: "new_version" | "update" | "activate";
+        LegalRuleSetListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version_no: number;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            status: components["schemas"]["LegalRuleSetStatusEnum"];
+            /** Format: date-time */
+            activated_at: string | null;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `ACTIVE` - Active
+         *     * `RETIRED` - Retired
+         * @enum {string}
+         */
+        LegalRuleSetStatusEnum: "DRAFT" | "ACTIVE" | "RETIRED";
         LiveResponse: {
             status: components["schemas"]["HealthStatusEnum"];
         };
@@ -1269,6 +1458,25 @@ export interface components {
          * @enum {string}
          */
         MissingIdentityEnum: "personal_id" | "payout_iban";
+        NetFeeBreakdown: {
+            totals: components["schemas"]["NetFeeRow"][];
+            months: components["schemas"]["NetFeeMonth"][];
+        };
+        NetFeeMonth: {
+            /** Format: date */
+            month: string;
+            rows: components["schemas"]["NetFeeRow"][];
+        };
+        /** @description One line of "where each euro goes"; labels, rates and reasons come from the backend. */
+        NetFeeRow: {
+            key: string;
+            label: string;
+            rate_percent: string | null;
+            /** Format: decimal */
+            amount: string;
+            kind: components["schemas"]["KindEnum"];
+            note: string | null;
+        };
         /** @enum {unknown} */
         NullEnum: null;
         /**
@@ -1373,6 +1581,14 @@ export interface components {
             reduced_work_capacity?: boolean | null;
             months?: components["schemas"]["InsuranceDeclarationMonthUpdateRequest"][];
         };
+        PatchedLegalRuleSetUpdateRequest: {
+            /** Format: date */
+            valid_from?: string;
+            /** Format: date */
+            valid_to?: string | null;
+            parameters?: components["schemas"]["LegalRuleParametersRequest"];
+            source_notes?: string | null;
+        };
         PatchedTrainerAssignmentUpdateRequest: {
             /** Format: decimal */
             fee_share_percent?: string;
@@ -1387,6 +1603,8 @@ export interface components {
             personal_id_type?: components["schemas"]["PersonalIdTypeEnum"];
             personal_id?: string;
             payout_iban?: string;
+            /** Format: date */
+            birth_date?: string | null;
         };
         Payer: {
             /** Format: uuid */
@@ -1462,6 +1680,11 @@ export interface components {
         ReversePaymentRequest: {
             reason: string;
         };
+        /**
+         * @description * `HALF_UP_CENT` - HALF_UP_CENT
+         * @enum {string}
+         */
+        RoundingEnum: "HALF_UP_CENT";
         TrainerAssignmentCancelRequest: {
             reason: string;
         };
@@ -1598,6 +1821,8 @@ export interface components {
             personal_id_type: components["schemas"]["PersonalIdTypeEnum"];
             personal_id: string;
             payout_iban: string;
+            /** Format: date */
+            birth_date?: string | null;
         };
         TrainerDetail: {
             /** Format: uuid */
@@ -1616,6 +1841,8 @@ export interface components {
             readonly personal_id_masked: string | null;
             readonly payout_iban_masked: string | null;
             readonly missing_identity: components["schemas"]["MissingIdentityEnum"][];
+            /** Format: date */
+            birth_date: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3311,6 +3538,275 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    legal_rule_sets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalRuleSetListItem"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    legal_rule_sets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalRuleSetDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    legal_rule_sets_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLegalRuleSetUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedLegalRuleSetUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedLegalRuleSetUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalRuleSetDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    legal_rule_sets_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalRuleSetDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    legal_rule_sets_new_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalRuleSetDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

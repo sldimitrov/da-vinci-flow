@@ -119,6 +119,7 @@ Decisions that change a specification baseline are recorded under `docs/adr/`. W
 |---|---|---|
 | ADR-0001 | `docs/adr/0001-django-backend-stack.md` | Django + DRF replaces FastAPI + SQLAlchemy + Alembic; `backend/` and `frontend/` replace `apps/api` and `apps/web` |
 | ADR-0002 | `docs/adr/0002-trainer-fee-and-contract-after-course.md` | The trainer's fee (50% of the money received) and the civil contract come after the course; new assignment order |
+| ADR-0003 | `docs/adr/0003-legal-rule-sets-and-net-fee.md` | Versioned legal rule sets (edited on "Правни правила", activated by the accountant) and the net fee calculation — MVP of spec 11 |
 
 ---
 

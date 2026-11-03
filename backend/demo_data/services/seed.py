@@ -17,6 +17,9 @@ from core.rbac import RoleCode
 from core.services.rbac import assign_roles
 from courses.services.courses import change_status, create_course
 from demo_data.synthetic import synthetic_egn, synthetic_iban
+from legal.domain.choices import RuleSetStatus
+from legal.models import LegalRuleSet
+from legal.services.rule_sets import rule_set_activate
 from participants.domain.choices import PayerMode
 from participants.selectors.enrollments import get_payments
 from participants.services.enrollments import activate, create_enrollment, set_payment_plan, set_price
@@ -95,6 +98,7 @@ def demo_seed(*, admin_email: str, admin_password: str, today: datetime.date | N
                                      password=admin_password)
     assign_roles(admin, [RoleCode.ADMIN, RoleCode.ACCOUNTANT])
 
+    _activate_legal_rules(admin)
     courses = [_course(admin, today, *spec) for spec in COURSES]
     python, robotics, web, scratch, maths, _ = courses
 
@@ -146,6 +150,14 @@ def demo_seed(*, admin_email: str, admin_password: str, today: datetime.date | N
 
     return DemoSummary(company=company, admin=admin, courses=len(courses), participants=len(people),
                        enrollments=enrollments, trainers=len(trainers), assignments=8)
+
+
+def _activate_legal_rules(user):
+    """The demo uses the seeded 2026 values (legal migration 0002) as they are. In a real company the
+    accountant reviews and activates them on "Правни правила" (#14)."""
+    for draft in LegalRuleSet.objects.filter(status=RuleSetStatus.DRAFT, code__startswith='BG-CIVIL-2026'):
+        if not LegalRuleSet.objects.filter(code=draft.code, status=RuleSetStatus.ACTIVE).exists():
+            rule_set_activate(user=user, rule_set_id=draft.id)
 
 
 def _course(user, today, name, start, end, final):

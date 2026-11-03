@@ -21,6 +21,12 @@ export function formatDate(isoDate: string | null | undefined): string {
 
 const moneyFormat = new Intl.NumberFormat("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** "6.58" → "6,58%" (a percent the backend already worked out). */
+export function formatPercent(percent: string | null | undefined): string {
+  if (percent === null || percent === undefined || percent === "") return "";
+  return `${percent.replace(".", ",")}%`;
+}
+
 /** "1450.00" + "EUR" → "1 450,00 EUR": fixed 2 decimals, explicit currency code. */
 export function formatMoney(amount: string | null | undefined, currency: string): string {
   if (amount === null || amount === undefined || amount === "") return "—";

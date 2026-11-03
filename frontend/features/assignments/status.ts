@@ -52,6 +52,18 @@ export const ASSIGNMENT_BLOCKER_LABELS: Record<string, string> = {
   FEE_SHARES_NOT_100: "Дяловете на обучителите по курса не са общо 100% — коригирайте ги преди изчисляването.",
 };
 
+/** Why the net amount can't be calculated yet (spec 11 §18 codes from the API). */
+export const NET_BLOCKER_LABELS: Record<string, string> = {
+  DECLARATION_NOT_CONFIRMED: "Декларацията за осигурителен статус още не е потвърдена.",
+  LEGAL_RULE_NOT_FOUND: "Няма активни правни правила за някой от месеците или за датата на плащане — активирайте ги в „Правни правила“.",
+  LEGAL_RULE_OVERLAP: "Повече от един набор правни правила покрива една дата — проверете „Правни правила“.",
+  INSURANCE_FACTS_INCOMPLETE: "В декларацията липсват отговори за някой месец.",
+  OTHER_INCOME_UNKNOWN: "Обучителят е осигурен на друго основание, но доходът му там е неизвестен — нужен е за тавана.",
+  BIRTH_DATE_MISSING: "Липсва дата на раждане (при ЛНЧ) — попълнете я при обучителя.",
+  BIRTH_COHORT_UNSUPPORTED: "Обучителят е роден преди 1960 г. — в правните правила няма ставки за тази група.",
+  ALLOCATION_SUM_MISMATCH: "Сумите по месеци не са равни на брутния хонорар.",
+};
+
 export type AcceptanceStatus = components["schemas"]["AcceptanceStatusEnum"];
 export type CalculationStatus = components["schemas"]["FeeCalculationStatusEnum"];
 

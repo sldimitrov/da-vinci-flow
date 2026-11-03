@@ -45,7 +45,7 @@ from trainers.selectors.contract_document import (
     contract_document_filename,
     contract_get,
 )
-from trainers.selectors.calculations import calculation_current, fee_preview
+from trainers.selectors.calculations import calculation_current, calculation_rows, fee_net_preview, fee_preview
 from trainers.selectors.declarations import declaration_blockers, declaration_current
 from trainers.services.assignments import (
     assignment_activate,
@@ -171,8 +171,38 @@ class AcceptanceSerializer(serializers.Serializer):
     remarks = serializers.CharField(allow_null=True)
 
 
+class NetFeeRowSerializer(serializers.Serializer):
+    """One line of "where each euro goes"; labels, rates and reasons come from the backend."""
+
+    class Meta:
+        ref_name = 'NetFeeRow'
+
+    key = serializers.CharField()
+    label = serializers.CharField()
+    rate_percent = serializers.CharField(allow_null=True)   # '6.58' → 6,58%
+    amount = money()
+    kind = serializers.ChoiceField(choices=['amount', 'deduction', 'subtotal', 'total', 'payer'])
+    note = serializers.CharField(allow_null=True)
+
+
+class NetFeeMonthSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = 'NetFeeMonth'
+
+    month = serializers.DateField()
+    rows = NetFeeRowSerializer(many=True)
+
+
+class NetFeeBreakdownSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = 'NetFeeBreakdown'
+
+    totals = NetFeeRowSerializer(many=True)
+    months = NetFeeMonthSerializer(many=True)
+
+
 class FeeCalculationSerializer(serializers.Serializer):
-    """A stored fee calculation (gross only until the legal rule set exists, #14)."""
+    """A stored fee calculation: gross (ADR-0002) and the net from the legal rules (ADR-0003)."""
 
     class Meta:
         ref_name = 'FeeCalculation'
@@ -190,6 +220,21 @@ class FeeCalculationSerializer(serializers.Serializer):
     declaration_version = serializers.IntegerField(source='insurance_declaration.version_no')
     calculated_at = serializers.DateTimeField()
     approved_at = serializers.DateTimeField(allow_null=True)
+    # Null on gross-only calculations made before the net calculation existed.
+    planned_payment_date = serializers.DateField(allow_null=True)
+    allocation_policy = serializers.CharField(allow_null=True)
+    allocation_reason = serializers.CharField(allow_null=True)
+    net_amount = money(allow_null=True)
+    withheld_tax = money(allow_null=True)
+    employee_contributions = money(allow_null=True)
+    employer_contributions = money(allow_null=True)
+    employer_total_cost = money(allow_null=True)
+    breakdown = serializers.SerializerMethodField()
+
+    @extend_schema_field(NetFeeBreakdownSerializer(allow_null=True))
+    def get_breakdown(self, calculation) -> dict | None:
+        rows = calculation_rows(calculation=calculation)
+        return NetFeeBreakdownSerializer(rows).data if rows else None
 
 
 class FeePreviewSerializer(serializers.Serializer):
@@ -205,6 +250,10 @@ class FeePreviewSerializer(serializers.Serializer):
     course_shares_total = serializers.DecimalField(max_digits=7, decimal_places=2, coerce_to_string=True)
     suggested_gross = money()
     currency = serializers.CharField()
+    # The net for the suggested gross with the default payment date; null with blockers when it can't be done.
+    net_payment_date = serializers.DateField()
+    net_breakdown = NetFeeBreakdownSerializer(allow_null=True)
+    net_blockers = serializers.ListField(child=serializers.CharField())
 
 
 DECLARATION_ACTIONS = ['create_declaration', 'update_declaration', 'confirm_declaration']
@@ -455,7 +504,7 @@ def assignment_detail_data(assignment, *, user) -> dict:
         'contract': assignment_contract_current(assignment=assignment),
         'acceptance': acceptance_current(assignment=assignment),
         'calculation': calculation_current(assignment=assignment),
-        'fee_preview': fee_preview(assignment=assignment) if assignment.status in PREVIEW_STATUSES else None,
+        'fee_preview': fee_preview_data(assignment) if assignment.status in PREVIEW_STATUSES else None,
         'allowed_actions': allowed_actions(facts, codes),
         'blockers': blockers(facts),
         'declaration': declaration if can_read_declaration else None,
@@ -464,6 +513,13 @@ def assignment_detail_data(assignment, *, user) -> dict:
             ready=not missing, permission_codes=codes) if can_read_declaration else [],
         'declaration_blockers': missing if can_read_declaration else [],
     }).data
+
+
+def fee_preview_data(assignment) -> dict:
+    gross = fee_preview(assignment=assignment)
+    net = fee_net_preview(assignment=assignment, gross=gross.suggested_gross)
+    return {**vars(gross), 'net_payment_date': net.payment_date, 'net_breakdown': net.rows,
+            'net_blockers': net.blockers}
 
 
 def assignment_workspace_response(request, assignment_id, http_status):
