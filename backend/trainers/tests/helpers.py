@@ -14,6 +14,9 @@ from core.services.rbac import assign_roles
 from core.tests.helpers import make_user
 from courses.tests.helpers import make_admin, make_course
 from demo_data.synthetic import synthetic_egn, synthetic_iban
+from legal.domain.choices import RuleSetStatus
+from legal.models import LegalRuleSet
+from legal.services.rule_sets import rule_set_activate
 from trainers.domain.declaration_rules import service_months
 from trainers.services.acceptances import acceptance_finalize, acceptance_start
 from trainers.services.assignments import (
@@ -90,8 +93,25 @@ def make_accepted(user, *, declaration=True, **extra):
     return assignment
 
 
+def use_legal_rules(user):
+    """ACTIVE rules for every date the tests use: the seeded 2026 sets, and a 2027+ copy of the August set.
+
+    Idempotent. The 2027 set is test data only (the real 2027 values come as a new rule set)."""
+    accountant = make_accountant(user.company)
+    for draft in LegalRuleSet.objects.filter(status=RuleSetStatus.DRAFT, code__startswith='BG-CIVIL-2026'):
+        if not LegalRuleSet.objects.filter(code=draft.code, status=RuleSetStatus.ACTIVE).exists():
+            rule_set_activate(user=accountant, rule_set_id=draft.id)
+    if not LegalRuleSet.objects.filter(code='TEST-2027').exists():
+        august = LegalRuleSet.objects.get(code='BG-CIVIL-2026-08', status=RuleSetStatus.ACTIVE)
+        test_set = LegalRuleSet.objects.create(
+            code='TEST-2027', version_no=1, valid_from=datetime.date(2027, 1, 1), parameters=august.parameters,
+            checksum=august.checksum)
+        rule_set_activate(user=accountant, rule_set_id=test_set.id)
+
+
 def make_calculated(user, *, accountant=None, gross_override=CONTRACT_FEE, **extra):
     """Approved with a fee of 1200.00 by default (an override, as the course has no payments)."""
+    use_legal_rules(user)
     assignment = make_accepted(user, **extra)
     accountant = accountant or make_accountant(user.company)
     calculation = calculation_create(user=accountant, assignment_id=assignment.id, gross_override=gross_override,
@@ -127,4 +147,4 @@ def on_day(day):
 
 __all__ = ['AFTER_COURSE', 'CONTRACT_FEE', 'DURING_COURSE', 'confirm_declaration', 'make_accepted',
            'make_accountant', 'make_active', 'make_admin', 'make_assignment', 'make_calculated', 'make_completed',
-           'make_contract_ready', 'make_course', 'make_trainer', 'on_day', 'today_is']
+           'make_contract_ready', 'make_course', 'make_trainer', 'on_day', 'today_is', 'use_legal_rules']

@@ -89,6 +89,14 @@ class AcceptanceDocumentApi(APIView):
         return response
 
 
+class MonthAmountSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = 'FeeCalculationMonthAmount'
+
+    month = serializers.DateField()   # any day of the month
+    amount = serializers.DecimalField(max_digits=18, decimal_places=2, min_value=Decimal('0'))
+
+
 class CalculationCreateApi(APIView):
     permission_classes = [Requires(Perm.CALCULATION_RUN)]
 
@@ -100,6 +108,11 @@ class CalculationCreateApi(APIView):
         gross_override = serializers.DecimalField(max_digits=18, decimal_places=2, min_value=Decimal('0'),
                                                   required=False, allow_null=True)
         override_reason = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=1000)
+        # Decides the tax quarter (Q4: no advance tax without a written request). Default: today + 14 days.
+        planned_payment_date = serializers.DateField(required=False, allow_null=True)
+        # One amount per service month instead of the equal split; needs allocation_reason.
+        month_amounts = MonthAmountSerializer(many=True, required=False, allow_null=True)
+        allocation_reason = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=1000)
 
     @extend_schema(operation_id='trainer_assignments_calculations_create', tags=['calculations'],
                    request=InputSerializer, responses={201: WORKSPACE, **ERRORS})

@@ -10,7 +10,7 @@ type Trainer = components["schemas"]["TrainerDetail"];
 type PersonalIdType = components["schemas"]["PersonalIdTypeEnum"];
 export type TrainerValues = {
   first_name: string; middle_name: string; last_name: string; address: string; email: string; phone: string;
-  personal_id_type: PersonalIdType; personal_id: string; payout_iban: string;
+  personal_id_type: PersonalIdType; personal_id: string; payout_iban: string; birth_date: string;
 };
 
 /** Trainer master data, for both creating and editing. The parent owns the mutation. */
@@ -35,6 +35,7 @@ export function TrainerForm({ initial, submitLabel, pendingLabel, isPending, err
     // The full values never come back from the API: when editing these start empty and stay unchanged if left so.
     personal_id: "",
     payout_iban: "",
+    birth_date: initial?.birth_date ?? "",
   });
   const editing = !!initial;
 
@@ -100,6 +101,13 @@ export function TrainerForm({ initial, submitLabel, pendingLabel, isPending, err
               onChange={set("payout_iban")} className={inputClass(errors.payout_iban)} />
           </Field>
         </div>
+        {values.personal_id_type === "LNCH" && (
+          <Field id="birth_date" label="Дата на раждане (нужна за осигуровките; при ЕГН се взима от него)"
+            error={errors.birth_date}>
+            <input id="birth_date" type="date" value={values.birth_date} onChange={set("birth_date")}
+              className={inputClass(errors.birth_date)} />
+          </Field>
+        )}
       </fieldset>
       <FormError message={otherError} />
       <div className="flex gap-3">
@@ -120,6 +128,8 @@ export function toTrainerBody(values: TrainerValues) {
     middle_name: values.middle_name || null,
     email: values.email || null,
     phone: values.phone || null,
+    // Only for an ЛНЧ; an ЕГН holds the birth date.
+    birth_date: values.personal_id_type === "LNCH" ? values.birth_date || null : null,
   };
 }
 

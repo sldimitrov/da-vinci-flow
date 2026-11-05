@@ -20,9 +20,10 @@
 | UC-B4 | [Декларация за осигурителен и данъчен статус](process-b/UC-B4-declaration.md) | ✅ изградено | ☐ |
 | UC-B5 | [Активиране, приключване и анулиране на възлагане](process-b/UC-B5-activate-complete-cancel.md) | ✅ изградено | ☐ |
 | UC-B6 | [Приемане на работата и протокол](process-b/UC-B6-acceptance.md) | ✅ изградено | ☐ |
-| UC-B7 | [Изчисляване на хонорара](process-b/UC-B7-fee-calculation.md) | ✅ бруто (нето чака #14) | ☐ |
+| UC-B7 | [Изчисляване на хонорара](process-b/UC-B7-fee-calculation.md) | ✅ бруто и нето (стойностите — #14) | ☐ |
 | UC-B8 | [Плащане към обучителя и сметка за изплатени суми](process-b/UC-B8-payout.md) | ○ извън MVP? | ☐ |
 | UC-B9 | [Отчетност към НАП (D1, D6, чл. 55, чл. 73)](process-b/UC-B9-nap-reporting.md) | ○ извън MVP? | ☐ |
+| UC-B10 | [Правни правила (ставки и прагове)](process-b/UC-B10-legal-rules.md) | ✅ изградено | ☐ |
 
 Process A (курсисти и плащания) и Process C (фирмени отчети) следват в следващата партида.
 

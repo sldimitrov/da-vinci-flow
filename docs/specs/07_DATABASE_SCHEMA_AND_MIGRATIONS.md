@@ -693,6 +693,13 @@ Versioned calculation snapshot. APPROVED row is immutable.
 > (CHECK: gross = suggested or a reason), one DRAFT at a time. `gross_amount` is stored; the net columns
 > (`recognized_expenses` … `employer_total_cost`) and `rule_set_id` are added with the net calculation (#14).
 > A new draft sets the previous draft to VOID.
+>
+> **2026-11-03 (migration trainers 0007, ADR-0003):** the net columns are added, nullable (gross-only rows
+> from before stay valid): `recognized_expenses`, `insurable_base`, `employee_contributions`,
+> `employer_contributions`, `tax_base`, `withheld_tax`, `net_amount`, `employer_total_cost`, plus
+> `planned_payment_date`, `allocation_policy` (EQUAL_MONTH / ACCOUNTANT_MANUAL), `allocation_reason` and
+> `tax_rule_set_id` (FK legal_rule_sets). Per-month rule pins and components: `details_snapshot.net`.
+> `trainers.birth_date` (nullable) is added for an ЛНЧ; an ЕГН holds the birth date.
 
 ## **6.9 app.trainer_payouts**
 
@@ -1121,6 +1128,12 @@ Versioned legal/calculation parameter bundles.
 ### **Indexes**
 
 - ix_legal_rule_sets\_\_validity(jurisdiction,valid_from,valid_to).
+
+> **Built 2026-11-03 (app `legal`, migrations 0001–0002, ADR-0003):** statuses DRAFT/ACTIVE/RETIRED;
+> partial UNIQUE(code) WHERE status='ACTIVE'; `lock_version`, `updated_at`; `created_by` nullable (seeded rows).
+> One set covers all dimensions for its period (MVP). `parameters` = expense rate, tax rate, minimum wage,
+> maximum insurable income, rounding, contribution components (person/payer rates, birth cohort).
+> Seeded as DRAFT: BG-CIVIL-2026-01 and BG-CIVIL-2026-08. Index name `ix_legal_rules__validity` (30-char limit).
 
 # **9. Compliance batches**
 

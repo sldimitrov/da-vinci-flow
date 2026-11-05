@@ -30,6 +30,9 @@ class Trainer(models.Model):
     personal_id_type = models.CharField(max_length=8, choices=PersonalIdType.choices, null=True, blank=True)
     personal_id = models.CharField(max_length=10, null=True, blank=True)     # 10 digits, no spaces
     payout_iban = models.CharField(max_length=34, null=True, blank=True)     # compact, upper-case
+    # Only for an ЛНЧ (an ЕГН already holds the birth date): the pension rates depend on the birth year
+    # (spec 11 §9, ADR-0003). Personal data: masked nowhere, never in the audit trail.
+    birth_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=32, choices=TrainerStatus.choices, default=TrainerStatus.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey('core.User', on_delete=models.PROTECT, related_name='+')

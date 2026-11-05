@@ -93,7 +93,7 @@ export const navigation: NavGroup[] = [
       // { label: "Фонови задачи", href: "/jobs", icon: ListTodo, ready: false },
       { label: "Одит", href: "/audit", icon: ScrollText, ready: false },
       { label: "Потребители и настройки", href: "/settings", icon: Settings, ready: true },
-      { label: "Правни правила", href: "/legal-rules", icon: Landmark, ready: false },
+      { label: "Правни правила", href: "/legal-rules", icon: Landmark, ready: true },
     ],
   },
 ];

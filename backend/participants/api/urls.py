@@ -1,9 +1,10 @@
 from django.urls import path
 
-from participants.api import views
+from participants.api import export_views, views
 
 urlpatterns = [
     path('participants', views.ParticipantListCreateView.as_view(), name='participants'),
+    path('participants/export', export_views.ParticipantExportApi.as_view(), name='participants-export'),
     path('participants/<uuid:participant_id>', views.ParticipantDetailView.as_view(), name='participant-detail'),
     path('payers', views.PayerListCreateView.as_view(), name='payers'),
     path('payers/<uuid:payer_id>', views.PayerDetailView.as_view(), name='payer-detail'),

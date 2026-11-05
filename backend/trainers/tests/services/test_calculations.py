@@ -6,13 +6,15 @@ from django.test import TestCase
 
 from audit.models import AuditEvent
 from core.services.company import company_update
+from legal.models import LegalRuleSet
+from legal.services.rule_sets import rule_set_activate, rule_set_create_version, rule_set_update
 from participants.services.enrollments import activate, create_enrollment, set_payment_plan, set_price
 from participants.services.payments import confirm_payments, reverse_payment
 from participants.tests.helpers import make_open_course, make_participant
 from shared.domain.errors import DomainError
 from trainers.services.assignments import assignment_fee_share_update
 from trainers.services.calculations import calculation_approve, calculation_create
-from trainers.tests.helpers import make_accepted, make_accountant, make_admin
+from trainers.tests.helpers import make_accepted, make_accountant, make_admin, use_legal_rules
 
 D = Decimal
 
@@ -33,6 +35,7 @@ class CalculationTests(TestCase):
         self.admin = make_admin()
         self.accountant = make_accountant(self.admin.company)
         self.course = make_open_course(self.admin)
+        use_legal_rules(self.admin)
 
     def calculate(self, assignment, **values):
         return calculation_create(user=self.accountant, assignment_id=assignment.id, **values)
@@ -42,13 +45,59 @@ class CalculationTests(TestCase):
         pay(self.admin, self.course, D('400'))
         assignment = make_accepted(self.admin, course=self.course)
 
-        calculation = self.calculate(assignment)
+        calculation = self.calculate(assignment, planned_payment_date=datetime.date(2027, 3, 15))
 
         self.assertEqual((calculation.version_no, calculation.status), (1, 'DRAFT'))
         self.assertEqual((calculation.revenue_received, calculation.fee_percent, calculation.share_percent),
                          (D('1000'), D('50'), D('100')))
         self.assertEqual((calculation.suggested_gross, calculation.gross_amount), (D('500.00'), D('500.00')))
-        self.assertEqual(calculation.details_snapshot['net'], 'PENDING_LEGAL_RULES')
+        # 4 service months × 125: under the minimum wage and not insured elsewhere → no contributions;
+        # tax 10% of 375 (after 25% expenses), paid in Q1.
+        self.assertEqual((calculation.allocation_policy, calculation.employee_contributions, calculation.withheld_tax,
+                          calculation.net_amount), ('EQUAL_MONTH', D('0.00'), D('37.50'), D('462.50')))
+        net = calculation.details_snapshot['net']
+        self.assertEqual([m['rule']['code'] for m in net['months']],
+                         ['BG-CIVIL-2026-08', 'BG-CIVIL-2026-08', 'TEST-2027', 'TEST-2027'])
+        self.assertEqual(calculation.tax_rule_set.code, 'TEST-2027')
+
+    def test_the_accountant_can_split_the_months_with_a_reason(self):
+        pay(self.admin, self.course, D('1000'))
+        assignment = make_accepted(self.admin, course=self.course)
+        months = [{'month': datetime.date(2026, 11, 1), 'amount': D('500.00')}] + [
+            {'month': datetime.date(y, m, 1), 'amount': D('0.00')} for y, m in ((2026, 12), (2027, 1), (2027, 2))]
+
+        with self.assertRaises(DomainError) as error:
+            self.calculate(assignment, month_amounts=months)
+        self.assertEqual(error.exception.code, 'ALLOCATION_REASON_REQUIRED')
+        with self.assertRaises(DomainError) as error:
+            self.calculate(assignment, month_amounts=months[:2], allocation_reason='Всичко през ноември')
+        self.assertEqual(error.exception.code, 'ALLOCATION_MONTHS_MISMATCH')
+
+        calculation = self.calculate(assignment, month_amounts=months, allocation_reason='Всичко през ноември')
+        self.assertEqual((calculation.allocation_policy, calculation.allocation_reason),
+                         ('ACCOUNTANT_MANUAL', 'Всичко през ноември'))
+        self.assertEqual([m['amount'] for m in calculation.details_snapshot['net']['months']],
+                         ['500.00', '0.00', '0.00', '0.00'])
+
+    def test_a_new_rule_version_makes_the_draft_stale_and_old_approvals_keep_their_rules(self):
+        """Spec 11 LR-2026-09: a rule change never alters an approved calculation."""
+        pay(self.admin, self.course, D('1000'))
+        first = make_accepted(self.admin, course=self.course, fee_share_percent=D('50'))
+        second = make_accepted(self.admin, course=self.course, fee_share_percent=D('50'))
+        approved = calculation_approve(user=self.accountant, calculation_id=self.calculate(first).id)
+        draft = self.calculate(second)
+
+        august = LegalRuleSet.objects.get(code='BG-CIVIL-2026-08', status='ACTIVE')
+        new = rule_set_create_version(user=self.admin, rule_set_id=august.id)
+        rule_set_update(user=self.admin, rule_set_id=new.id,
+                        data={'parameters': {**new.parameters, 'advance_tax_rate': '0.12'}})
+        rule_set_activate(user=self.accountant, rule_set_id=new.id)
+
+        with self.assertRaises(DomainError) as error:
+            calculation_approve(user=self.accountant, calculation_id=draft.id)
+        self.assertEqual(error.exception.details['changed'], ['legal_rules'])
+        approved.refresh_from_db()
+        self.assertEqual(approved.details_snapshot['net']['months'][0]['rule']['id'], str(august.id))
 
     def test_reversed_payments_do_not_count_and_the_company_percent_is_used(self):
         pay(self.admin, self.course, D('600'))

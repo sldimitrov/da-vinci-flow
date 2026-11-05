@@ -22,6 +22,7 @@ from trainers.tests.helpers import (
     make_course,
     make_trainer,
     on_day,
+    use_legal_rules,
 )
 
 
@@ -32,6 +33,7 @@ class AssignmentApisTests(TestCase):
         self.client.force_login(self.admin)
         self.trainer = make_trainer(self.admin)
         self.course = make_course(self.admin)
+        use_legal_rules(self.admin)
 
     def post(self, url, data=None):
         return self.client.post(url, data or {}, content_type='application/json')
@@ -67,6 +69,15 @@ class AssignmentApisTests(TestCase):
         self.assertEqual((calculation['status'], calculation['suggested_gross'], calculation['gross_amount'],
                           calculation['declaration_version']), ('DRAFT', '0.00', '1200.00', 1))
         self.assertIn('approve_calculation', calculated.json()['allowed_actions'])
+        # Where each euro goes: the rows come from the backend, the last one is the company's total cost.
+        totals = calculation['breakdown']['totals']
+        self.assertEqual((totals[0]['key'], totals[0]['amount'], totals[-1]['key']),
+                         ('gross', '1200.00', 'employer_total_cost'))
+        self.assertEqual(len(calculation['breakdown']['months']), 4)
+        self.assertEqual(calculation['net_amount'],
+                         next(r['amount'] for r in totals if r['key'] == 'net_amount'))
+        preview = calculated.json()['fee_preview']
+        self.assertEqual((preview['net_blockers'], preview['net_breakdown']['totals'][0]['amount']), ([], '0.00'))
         approved = self.post(f"/api/v1/calculations/{calculation['id']}/approve").json()
         self.assertEqual((approved['status'], approved['fee_preview']), ('CALCULATED', None))
 

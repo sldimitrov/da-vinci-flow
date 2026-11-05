@@ -8,13 +8,15 @@ import { apiError, fieldErrors } from "@/lib/api-client/errors";
 import type { components } from "@/lib/api-client/schema";
 import { formatDate, formatMoney } from "@/lib/formatting";
 
-import { CALCULATION_STATUS_LABELS } from "./status";
+import { NetBreakdown } from "./NetBreakdown";
+import { CALCULATION_STATUS_LABELS, NET_BLOCKER_LABELS } from "./status";
 
 type Assignment = components["schemas"]["TrainerAssignmentDetail"];
 
 /**
- * The trainer's fee (ADR-0002): received revenue × the company's trainer part × this assignment's share.
- * Every number comes from the API (preview or stored calculation); nothing is calculated here.
+ * The trainer's fee: gross = received revenue × the company's trainer part × this assignment's share
+ * (ADR-0002); net = gross minus recognized expenses, contributions and tax by the active legal rules
+ * (ADR-0003). Every number comes from the API (preview or stored calculation); nothing is calculated here.
  */
 export function FeeSection({ assignment, onSaved }: { assignment: Assignment; onSaved: (a: Assignment) => void }) {
   const { fee_preview: preview, calculation } = assignment;
@@ -26,32 +28,54 @@ export function FeeSection({ assignment, onSaved }: { assignment: Assignment; on
       <h2 className="text-base font-semibold text-primary">Хонорар</h2>
       <p className="text-xs text-muted">
         Изчислява се след приемането на работата: получените плащания по курса × дела на обучителите × дела на това
-        възлагане. Нетната сума (осигуровки и данък) ще се добави, когато законовите правила са въведени.
+        възлагане. От брутната сума до нетото — по активните правни правила за всеки месец на услугата.
       </p>
 
       <ShareRow assignment={assignment} canEdit={can("update_fee_share")} onSaved={onSaved} />
 
-      {preview && (
-        <div>
-          <h3 className="mb-2 text-sm font-medium">Ако се изчисли сега</h3>
+      {calculation ? (
+        <CalculationCard calculation={calculation} />
+      ) : preview && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium">Ако се изчисли сега</h3>
           <dl className="grid grid-cols-[14rem_1fr] gap-x-6 gap-y-1 text-sm">
             <dt className="text-muted">Получени плащания по курса</dt>
             <dd className="tabular-nums">{formatMoney(preview.revenue_received, preview.currency)}</dd>
-            <dt className="text-muted">Дял на обучителите</dt><dd className="tabular-nums">{preview.fee_percent}%</dd>
-            <dt className="text-muted">Дял на това възлагане</dt><dd className="tabular-nums">{preview.share_percent}%</dd>
-            <dt className="text-muted">Предложен хонорар (бруто)</dt>
-            <dd className="font-semibold tabular-nums">{formatMoney(preview.suggested_gross, preview.currency)}</dd>
+            <dt className="text-muted">Дял на обучителите / възлагането</dt>
+            <dd className="tabular-nums">{preview.fee_percent}% / {preview.share_percent}%</dd>
           </dl>
+          {preview.net_breakdown ? (
+            <>
+              <NetBreakdown breakdown={preview.net_breakdown} currency={preview.currency} />
+              <p className="text-xs text-muted">Предварително, с планирана дата на плащане {formatDate(preview.net_payment_date)}.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm">
+                Предложен хонорар (бруто):{" "}
+                <span className="font-semibold tabular-nums">{formatMoney(preview.suggested_gross, preview.currency)}</span>
+              </p>
+              <Blockers codes={preview.net_blockers} />
+            </>
+          )}
         </div>
       )}
-
-      {calculation && <CalculationCard calculation={calculation} />}
 
       {can("calculate") && <CalculateForm assignment={assignment} currency={currency} onSaved={onSaved} />}
       {can("approve_calculation") && calculation?.status === "DRAFT" && (
         <ApproveButton calculationId={calculation.id} onSaved={onSaved} />
       )}
     </section>
+  );
+}
+
+function Blockers({ codes }: { codes: string[] }) {
+  if (codes.length === 0) return null;
+  return (
+    <div className="rounded-md border border-warning/30 bg-warning/5 px-4 py-3 text-sm text-warning">
+      <p className="font-medium">Нетото още не може да се изчисли:</p>
+      <ul className="ml-5 list-disc">{codes.map((c) => <li key={c}>{NET_BLOCKER_LABELS[c] ?? c}</li>)}</ul>
+    </div>
   );
 }
 
@@ -99,10 +123,10 @@ function ShareRow({ assignment, canEdit, onSaved }: { assignment: Assignment; ca
 }
 
 function CalculationCard({ calculation }: { calculation: NonNullable<Assignment["calculation"]> }) {
-  const tone = calculation.status === "APPROVED" ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5";
+  const tone = calculation.status === "APPROVED" ? "border-success/30" : "border-warning/30";
   return (
-    <div className={`rounded-md border p-4 ${tone}`}>
-      <h3 className="mb-2 text-sm font-medium">
+    <div className={`space-y-4 rounded-md border p-4 ${tone}`}>
+      <h3 className="text-sm font-medium">
         Изчисление (версия {calculation.version_no}) — {CALCULATION_STATUS_LABELS[calculation.status]}
       </h3>
       <dl className="grid grid-cols-[14rem_1fr] gap-x-6 gap-y-1 text-sm">
@@ -115,36 +139,67 @@ function CalculationCard({ calculation }: { calculation: NonNullable<Assignment[
         {calculation.override_reason && <>
           <dt className="text-muted">Ръчна корекция</dt><dd>{calculation.override_reason}</dd>
         </>}
-        <dt className="text-muted">Хонорар (бруто)</dt>
-        <dd className="font-semibold tabular-nums">{formatMoney(calculation.gross_amount, calculation.currency)}</dd>
+        {calculation.planned_payment_date && <>
+          <dt className="text-muted">Планирано плащане</dt><dd>{formatDate(calculation.planned_payment_date)}</dd>
+        </>}
+        {calculation.allocation_reason && <>
+          <dt className="text-muted">Разпределение по месеци</dt><dd>{calculation.allocation_reason}</dd>
+        </>}
         <dt className="text-muted">Декларация</dt><dd>версия {calculation.declaration_version}</dd>
         <dt className="text-muted">Изчислено на</dt><dd>{formatDate(calculation.calculated_at)}</dd>
         {calculation.approved_at && <><dt className="text-muted">Одобрено на</dt><dd>{formatDate(calculation.approved_at)}</dd></>}
       </dl>
+      {calculation.breakdown ? (
+        <NetBreakdown breakdown={calculation.breakdown} currency={calculation.currency} />
+      ) : (
+        <p className="text-sm">
+          Хонорар (бруто): <span className="font-semibold tabular-nums">
+            {formatMoney(calculation.gross_amount, calculation.currency)}</span>{" "}
+          <span className="text-muted">— изчислен преди нетото да се добави.</span>
+        </p>
+      )}
     </div>
   );
 }
 
 function CalculateForm({ assignment, currency, onSaved }: { assignment: Assignment; currency: string;
   onSaved: (a: Assignment) => void }) {
+  const months = (assignment.fee_preview?.net_breakdown?.months ?? assignment.calculation?.breakdown?.months ?? [])
+    .map((m) => m.month);
   const [overriding, setOverriding] = useState(false);
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [paymentDate, setPaymentDate] = useState(assignment.fee_preview?.net_payment_date ?? "");
+  const [splitting, setSplitting] = useState(false);
+  const [monthAmounts, setMonthAmounts] = useState<Record<string, string>>({});
+  const [splitReason, setSplitReason] = useState("");
   const create = api.useMutation("post", "/api/v1/trainer-assignments/{assignment_id}/calculations");
   const errors = fieldErrors(create.error);
-  const failure = create.error && Object.keys(errors).length === 0
-    ? apiError(create.error)?.message ?? "Хонорарът не можа да бъде изчислен." : null;
+  const failure = create.error && Object.keys(errors).length === 0 ? apiError(create.error) : null;
+  const blockers = (failure?.details?.blockers as string[] | undefined) ?? [];
   const hasDraft = assignment.calculation?.status === "DRAFT";
 
   return (
     <form className="space-y-3 border-t border-border pt-4" noValidate onSubmit={(e) => {
       e.preventDefault();
-      const body = overriding ? { gross_override: amount.trim().replace(",", "."), override_reason: reason } : {};
-      create.mutate({ params: { path: { assignment_id: assignment.id } }, body }, { onSuccess: onSaved });
+      create.mutate({ params: { path: { assignment_id: assignment.id } }, body: {
+        ...(overriding ? { gross_override: amount.trim().replace(",", "."), override_reason: reason } : {}),
+        planned_payment_date: paymentDate || null,
+        ...(splitting ? {
+          month_amounts: months.map((m) => ({ month: m, amount: (monthAmounts[m] ?? "").trim().replace(",", ".") })),
+          allocation_reason: splitReason,
+        } : {}),
+      } }, { onSuccess: onSaved });
     }}>
+      <Field id="planned_payment_date" label="Планирана дата на плащане (определя тримесечието за данъка)"
+        error={errors.planned_payment_date}>
+        <input id="planned_payment_date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)}
+          className={inputClass(errors.planned_payment_date)} />
+      </Field>
+
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={overriding} onChange={(e) => setOverriding(e.target.checked)} />
-        Друга сума вместо предложената (с причина)
+        Друга брутна сума вместо предложената (с причина)
       </label>
       {overriding && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -158,8 +213,35 @@ function CalculateForm({ assignment, currency, onSaved }: { assignment: Assignme
           </Field>
         </div>
       )}
-      <FormError message={failure} />
-      <button type="submit" disabled={create.isPending || (overriding && (!amount.trim() || !reason.trim()))}
+
+      {months.length > 1 && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={splitting} onChange={(e) => setSplitting(e.target.checked)} />
+          Различни суми по месеци вместо равни (с причина)
+        </label>
+      )}
+      {splitting && (
+        <div className="space-y-3 rounded-md border border-border bg-canvas p-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {months.map((m) => (
+              <Field key={m} id={`month_${m}`} label={`${formatDate(m).slice(3)} (${currency})`}>
+                <input id={`month_${m}`} inputMode="decimal" placeholder="0.00" value={monthAmounts[m] ?? ""}
+                  onChange={(e) => setMonthAmounts({ ...monthAmounts, [m]: e.target.value })} className={inputClass()} />
+              </Field>
+            ))}
+          </div>
+          <Field id="allocation_reason" label="Причина" error={errors.allocation_reason}>
+            <input id="allocation_reason" value={splitReason} maxLength={1000} onChange={(e) => setSplitReason(e.target.value)}
+              className={inputClass(errors.allocation_reason)} />
+          </Field>
+          <p className="text-xs text-muted">Сборът трябва да е равен на брутния хонорар.</p>
+        </div>
+      )}
+
+      {blockers.length > 0 ? <Blockers codes={blockers} />
+        : <FormError message={failure ? failure.message ?? "Хонорарът не можа да бъде изчислен." : null} />}
+      <button type="submit"
+        disabled={create.isPending || (overriding && (!amount.trim() || !reason.trim())) || (splitting && !splitReason.trim())}
         className="rounded-md border border-primary px-4 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft disabled:opacity-60">
         {create.isPending ? "Изчисляване…" : hasDraft ? "Изчисли отново" : "Изчисли хонорара"}
       </button>
@@ -177,7 +259,7 @@ function ApproveButton({ calculationId, onSaved }: { calculationId: string; onSa
         className="rounded-md bg-success px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">
         {approve.isPending ? "Одобряване…" : "Одобри хонорара"}
       </button>
-      <span className="text-xs text-muted">След одобрение изчислението се заключва; по-късни плащания не го променят.</span>
+      <span className="text-xs text-muted">След одобрение изчислението се заключва; по-късни плащания и промени в правилата не го променят.</span>
       <FormError message={failure} />
     </div>
   );

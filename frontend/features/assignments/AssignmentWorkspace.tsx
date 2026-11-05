@@ -208,6 +208,10 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
           <dt className="text-muted">Номер</dt><dd className="font-mono">{contract.contract_number} (версия {contract.version_no})</dd>
           <dt className="text-muted">Статус</dt><dd>{CONTRACT_STATUS_LABELS[contract.status]}</dd>
           <dt className="text-muted">Хонорар (бруто)</dt><dd className="font-semibold tabular-nums">{formatMoney(contract.gross_fee, contract.currency)}</dd>
+          {approved?.net_amount && <>
+            <dt className="text-muted">Нето за получаване</dt>
+            <dd className="tabular-nums">{formatMoney(approved.net_amount, approved.currency)} <span className="text-muted">(по изчислението)</span></dd>
+          </>}
           <dt className="text-muted">Плащане</dt><dd>до {contract.payment_due_days} дни след приемане на работата</dd>
           <dt className="text-muted">Срок</dt><dd>{formatDate(contract.effective_from)} – {formatDate(contract.effective_to)}</dd>
           {contract.signed_on && <><dt className="text-muted">Подписан на</dt><dd>{formatDate(contract.signed_on)}</dd></>}

@@ -9,18 +9,24 @@ import { Field, FormError, inputClass } from "@/components/forms/Field";
 import { api } from "@/lib/api-client/client";
 import { apiError, fieldErrors } from "@/lib/api-client/errors";
 
-import { ParticipantPicker, PayerPicker, type Option } from "./Pickers";
+import { CoursePicker, ParticipantPicker, PayerPicker, type Option } from "./Pickers";
 
-/** Step 1 of enrolling: course + participant + who pays. Creates a DRAFT; price and plan follow. */
+/**
+ * Step 1 of enrolling: course + participant + who pays. Creates a DRAFT; price and plan follow.
+ * Opened from a course (?course_id=, course fixed), from a participant (?participant_id=, pick the course)
+ * or from the enrollments list (pick both).
+ */
 export function EnrollmentCreateForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const params = useSearchParams();
-  const courseId = params.get("course_id") ?? "";
+  const fixedCourseId = params.get("course_id") ?? "";
   const preselectedParticipant = params.get("participant_id");
 
-  const course = api.useQuery("get", "/api/v1/courses/{course_id}", { params: { path: { course_id: courseId } } },
-    { enabled: !!courseId });
+  const course = api.useQuery("get", "/api/v1/courses/{course_id}", { params: { path: { course_id: fixedCourseId } } },
+    { enabled: !!fixedCourseId });
+  const [pickedCourse, setPickedCourse] = useState<Option | null>(null);
+  const courseId = fixedCourseId || pickedCourse?.id || "";
   const preselected = api.useQuery("get", "/api/v1/participants/{participant_id}",
     { params: { path: { participant_id: preselectedParticipant ?? "" } } }, { enabled: !!preselectedParticipant });
 
@@ -70,8 +76,6 @@ export function EnrollmentCreateForm() {
     );
   }
 
-  if (!courseId) return <p className="text-danger" role="alert">Отворете записването от страницата на курс.</p>;
-
   const errors = fieldErrors(create.error);
   const failure = apiError(create.error);
   const otherError = failure && Object.keys(errors).length === 0
@@ -81,13 +85,21 @@ export function EnrollmentCreateForm() {
         PAYER_REQUIRED: "Изберете кой плаща.",
       } as Record<string, string>)[failure.code] ?? failure.message
     : null;
-  const newParticipantHref = `/participants/new?next=${encodeURIComponent(`/enrollments/new?course_id=${courseId}`)}`;
+  // After creating a new participant, come back here with the same course.
+  const back = courseId ? `/enrollments/new?course_id=${courseId}` : "/enrollments/new";
+  const newParticipantHref = `/participants/new?next=${encodeURIComponent(back)}`;
+  const cancelHref = fixedCourseId ? `/courses/${fixedCourseId}`
+    : preselectedParticipant ? `/participants/${preselectedParticipant}` : "/enrollments";
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-2xl space-y-6 rounded-lg border border-border bg-surface p-6">
-      <p className="text-sm">
-        Курс: <strong>{course.data ? `${course.data.code} ${course.data.name}` : "…"}</strong>
-      </p>
+      {fixedCourseId ? (
+        <p className="text-sm">
+          Курс: <strong>{course.data ? `${course.data.code} ${course.data.name}` : "…"}</strong>
+        </p>
+      ) : (
+        <CoursePicker selected={pickedCourse} onSelect={setPickedCourse} error={errors.course_id} />
+      )}
 
       <div className="space-y-2">
         <ParticipantPicker selected={chosenParticipant} onSelect={setParticipant} error={errors.participant_id} />
@@ -145,11 +157,12 @@ export function EnrollmentCreateForm() {
       <FormError message={otherError} />
 
       <div className="flex gap-3">
-        <button type="submit" disabled={create.isPending || !chosenParticipant || (payerMode === "EXTERNAL" && !payer)}
+        <button type="submit"
+          disabled={create.isPending || !courseId || !chosenParticipant || (payerMode === "EXTERNAL" && !payer)}
           className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
           {create.isPending ? "Записване…" : "Продължи към цената"}
         </button>
-        <button type="button" onClick={() => router.push(`/courses/${courseId}`)} className="rounded-md border border-border px-4 py-2">Отказ</button>
+        <button type="button" onClick={() => router.push(cancelHref)} className="rounded-md border border-border px-4 py-2">Отказ</button>
       </div>
     </form>
   );

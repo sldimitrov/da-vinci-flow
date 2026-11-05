@@ -11,8 +11,8 @@ class FeeCalculation(models.Model):
 
     The gross comes from the revenue received for the course × the company's trainer part × the
     assignment's share, or an override with a reason. An approved row is locked. The contract is
-    prepared from it afterwards (so there is no contract_id here); the net columns and the legal rule
-    set are added with the net calculation (#14).
+    prepared from it afterwards (so there is no contract_id here). The net amount comes from the
+    versioned legal rules (ADR-0003); the month detail and rule pins are in details_snapshot['net'].
     """
 
     Status = CalculationStatus
@@ -31,6 +31,21 @@ class FeeCalculation(models.Model):
     suggested_gross = models.DecimalField(max_digits=18, decimal_places=2)
     gross_amount = models.DecimalField(max_digits=18, decimal_places=2)
     override_reason = models.TextField(null=True, blank=True)             # required when gross ≠ suggested
+    # The net part (spec 07 §6.8, ADR-0003). Null on calculations made before it existed (gross only).
+    planned_payment_date = models.DateField(null=True, blank=True)        # decides the tax quarter
+    allocation_policy = models.CharField(max_length=32, null=True, blank=True)   # EQUAL_MONTH / ACCOUNTANT_MANUAL
+    allocation_reason = models.TextField(null=True, blank=True)           # required for ACCOUNTANT_MANUAL
+    recognized_expenses = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    insurable_base = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    employee_contributions = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    employer_contributions = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    tax_base = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    withheld_tax = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    net_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    employer_total_cost = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    # The rule set of the payment date (tax); the per-month rule sets are pinned in details_snapshot.
+    tax_rule_set = models.ForeignKey('legal.LegalRuleSet', on_delete=models.PROTECT, null=True, blank=True,
+                                     related_name='+')
     details_snapshot = models.JSONField()
     calculated_at = models.DateTimeField(auto_now_add=True)
     calculated_by = models.ForeignKey('core.User', on_delete=models.PROTECT, related_name='+')
