@@ -64,6 +64,8 @@ contract_patterns = [
 
 compliance_patterns = [
     path('compliance/export', compliance_views.ComplianceExportApi.as_view(), name='compliance-export'),
+    path('compliance/export/preview', compliance_views.ComplianceExportPreviewApi.as_view(),
+         name='compliance-export-preview'),
 ]
 
 urlpatterns = [

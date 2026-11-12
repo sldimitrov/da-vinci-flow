@@ -10,7 +10,14 @@ from dataclasses import dataclass
 from core.models import User
 from documents.services.nap_forms import nap_d1_render, nap_d6_render
 from trainers.domain.choices import CalculationStatus, ContractStatus
-from trainers.domain.compliance_reports import ReportSource, d1_forms, d6_columns, source_table
+from trainers.domain.compliance_reports import (
+    PreviewRow,
+    ReportSource,
+    d1_forms,
+    d6_columns,
+    preview_rows,
+    source_table,
+)
 from trainers.models import FeeCalculation
 
 
@@ -18,6 +25,20 @@ from trainers.models import FeeCalculation
 class ComplianceFile:
     content: bytes
     form_count: int   # D1 forms (person-months) or D6 columns (months)
+
+
+@dataclass(frozen=True)
+class ComplianceExportPreview:
+    rows: list[PreviewRow]
+    d1_form_count: int
+    d6_column_count: int
+
+
+def compliance_export_preview(*, user: User, month: datetime.date) -> ComplianceExportPreview:
+    """Who the month's D1 / D6 will include, before downloading. No personal number, so not audited."""
+    sources = compliance_report_sources(user=user, month=month)
+    return ComplianceExportPreview(rows=preview_rows(sources), d1_form_count=len(d1_forms(sources)),
+                                   d6_column_count=len(d6_columns(sources)))
 
 
 def compliance_export_file(*, user: User, report_type: str, month: datetime.date) -> ComplianceFile:

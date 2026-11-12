@@ -105,6 +105,32 @@ class SourceTable:
     rows: list[list] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class PreviewRow:
+    """One fee in the month's export, without personal data: what the Отчетност page lists."""
+
+    assignment_code: str
+    course_name: str
+    trainer_name: str
+    service_months: list[datetime.date]   # one D1 form each
+    payment_date: datetime.date
+    contract_signed: bool
+    calculation_version: int
+
+
+def preview_rows(sources: list[ReportSource]) -> list[PreviewRow]:
+    """The fees in the export, in the same order as the D1 forms."""
+    return [
+        PreviewRow(
+            assignment_code=source.assignment_code, course_name=source.course_name, trainer_name=source.trainer_name,
+            service_months=[datetime.date.fromisoformat(m['month']) for m in _months_with_income(source)],
+            payment_date=source.payment_date, contract_signed=source.contract_signed,
+            calculation_version=source.calculation_version,
+        )
+        for source in _sorted(sources)
+    ]
+
+
 def d1_forms(sources: list[ReportSource]) -> list[D1Form]:
     forms = []
     for source in _sorted(sources):

@@ -137,6 +137,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/export/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The fees a month's D1 / D6 will include (same selection as the export), without personal numbers. */
+        get: operations["compliance_export_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts/{contract_id}/document": {
         parameters: {
             query?: never;
@@ -958,6 +975,22 @@ export interface components {
             /** Format: decimal */
             trainer_fee_percent: string;
             readonly can_update: boolean;
+        };
+        ComplianceExportPreview: {
+            rows: components["schemas"]["ComplianceExportPreviewRow"][];
+            d1_form_count: number;
+            d6_column_count: number;
+        };
+        ComplianceExportPreviewRow: {
+            assignment_code: string;
+            course_name: string;
+            trainer_name: string;
+            /** @description First day of each service month with income; one D1 form each. */
+            service_months: string[];
+            /** Format: date */
+            payment_date: string;
+            contract_signed: boolean;
+            calculation_version: number;
         };
         ConfirmPaymentsRequest: {
             installments: number[];
@@ -2292,6 +2325,52 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compliance_export_preview: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM */
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplianceExportPreview"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

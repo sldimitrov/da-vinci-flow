@@ -100,3 +100,45 @@ class ComplianceExportApiTests(TestCase):
         self.assertEqual(self.client.get(URL, {'report_type': 'D1'}).status_code, 422)
         self.client.force_login(make_user(company=self.admin.company))
         self.assertEqual(self.client.get(URL, {'report_type': 'D1', 'month': '2027-03'}).status_code, 403)
+
+
+class ComplianceExportPreviewApiTests(TestCase):
+    """GET /compliance/export/preview: the fees the export will include, no personal number, not audited."""
+
+    PREVIEW_URL = f'{URL}/preview'
+
+    def setUp(self):
+        self.admin = make_admin()
+        use_legal_rules(self.admin)
+        self.assignment = make_accepted(self.admin)
+        self.calculation = approve(self.admin, self.assignment)
+        self.client.force_login(self.admin)
+
+    def test_lists_the_same_fees_as_the_export(self):
+        approve(self.admin, make_accepted(self.admin), payment_date=datetime.date(2027, 4, 1))   # another month
+        approve(self.admin, make_accepted(self.admin), approved=False)                           # a draft
+
+        response = self.client.get(self.PREVIEW_URL, {'month': '2027-03'})
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        last = self.calculation.details_snapshot['net']['months'][-1]['month']
+        self.assertEqual(body['rows'], [{
+            'assignment_code': self.assignment.code, 'course_name': self.assignment.course.name,
+            'trainer_name': self.assignment.trainer.full_name, 'service_months': [last],
+            'payment_date': PAYMENT_DATE.isoformat(), 'contract_signed': False,
+            'calculation_version': self.calculation.version_no,
+        }])
+        self.assertEqual((body['d1_form_count'], body['d6_column_count']), (1, 1))
+        self.assertNotIn(self.assignment.trainer.personal_id, response.content.decode())
+        self.assertFalse(AuditEvent.objects.filter(action='EXPORT_DOWNLOADED').exists())
+
+    def test_empty_month(self):
+        body = self.client.get(self.PREVIEW_URL, {'month': '2027-05'}).json()
+
+        self.assertEqual(body, {'rows': [], 'd1_form_count': 0, 'd6_column_count': 0})
+
+    def test_needs_compliance_read_and_a_valid_month(self):
+        self.assertEqual(self.client.get(self.PREVIEW_URL, {'month': '2027-13'}).status_code, 422)
+        self.client.force_login(make_user(company=self.admin.company))
+        self.assertEqual(self.client.get(self.PREVIEW_URL, {'month': '2027-03'}).status_code, 403)
