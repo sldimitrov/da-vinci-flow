@@ -10,7 +10,7 @@ placeholders live in `backend/documents/docx_templates/` and are versioned there
 | `02_DEKLARACIA_OSIGURITELEN_DANACHEN_STATUS_FINAL.docx` | `INSURANCE_DECLARATION` (+ tax instruction) | Once a contract exists, before the fee calculation (#40) | ✅ template `insurance_declaration_v2.docx` (with ЕГН), download on the assignment page |
 | `03_PROTOKOL_IZVARSHENA_PRIETA_RABOTA_FINAL.docx` | `ACCEPTANCE_PROTOCOL` | COMPLETED → ACCEPTED | ✅ template `acceptance_protocol_v1.docx` (result ☒/☐, volume, ЕГН, signatory; the fee rows once the calculation is approved), download on the assignment page |
 | `04_SIS_2026_FINAL.docx` | Сметка за изплатени суми (чл. 45, ал. 4 ЗДДФЛ) | Payout | later (needs the calculation, #41) |
-| `05_D1_OFICIALEN_OBRAZEC_NAP.xlsx`, `05_D6_...` | Compliance D1 / D6 (spec 03 §11) | Monthly reporting | later |
+| `05_D1_OFICIALEN_OBRAZEC_NAP.xlsx`, `05_D6_...` | Compliance D1 / D6 (spec 03 §11) | Monthly reporting | ✅ MVP: filled in on these forms per month on „Отчетност“ (UC-B9); templates `backend/documents/xlsx_templates/nap_d1_2024.xlsx`, `nap_d6_2024.xlsx`; NAP codes stay blank; the NAP upload files are later |
 | `06-1.декларация чл. 55_201/` (PDF) | Declaration under чл. 55 ЗДДФЛ | Quarterly reporting | later |
 | `07-Справка_73+ал.1+2025.doc` | Annual report under чл. 73, ал. 1 ЗДДФЛ | Yearly | later (convert to .docx first) |
 | `08_DEKLARACIA_RODITEL_NASTOYNIK_FINAL.docx` | Parent / guardian declaration | Enrollment of a minor (Process A) | later |

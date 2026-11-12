@@ -293,6 +293,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/compliance/export:
+    get:
+      operationId: compliance_export
+      description: |-
+        D1 or D6 for one month (by planned payment date) on the official form, as .xlsx, with a „Данни“
+        sheet of the source rows. D1 has the full ЕГН / ЛНЧ; every download is audited.
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+          minLength: 1
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        description: YYYY-MM
+        required: true
+      - in: query
+        name: report_type
+        schema:
+          enum:
+          - D1
+          - D6
+          type: string
+          minLength: 1
+        description: |-
+          * `D1` - D1
+          * `D6` - D6
+        required: true
+      tags:
+      - compliance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/contracts/{contract_id}/document:
     get:
       operationId: contracts_document

@@ -45,7 +45,8 @@ def calculation_create(
 ) -> FeeCalculation:
     """A DRAFT: gross from the revenue received now (an override needs a reason), net from the legal rules.
 
-    month_amounts: [{month, amount}] for every service month, replacing the equal split; needs a reason.
+    month_amounts: [{month, amount}] for every service month, instead of the whole fee in the last month;
+    needs a reason.
     """
     assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='calculate')
     errors = override_errors(gross_override=gross_override, override_reason=override_reason)
@@ -162,7 +163,7 @@ def calculation_approve(*, user: User, calculation_id: UUID) -> FeeCalculation:
 
 
 def _month_amounts(*, assignment, month_amounts: list[dict] | None, reason: str | None) -> list[Decimal] | None:
-    """The accountant's split in service-month order, or None for the equal split."""
+    """The accountant's split in service-month order, or None for the whole fee in the last month."""
     if month_amounts is None:
         return None
     if not (reason or '').strip():

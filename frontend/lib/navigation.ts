@@ -71,7 +71,7 @@ export const navigation: NavGroup[] = [
       { label: "Обучители", href: "/trainers", icon: GraduationCap, ready: true },
       { label: "Възлагания", href: "/trainer-assignments", icon: Handshake, ready: true },
       { label: "Плащания", href: "/trainer-payouts", icon: Wallet, ready: false },
-      { label: "Отчетност", href: "/compliance", icon: FileCheck, ready: false },
+      { label: "Отчетност", href: "/compliance", icon: FileCheck, ready: true },
     ],
   },
   {

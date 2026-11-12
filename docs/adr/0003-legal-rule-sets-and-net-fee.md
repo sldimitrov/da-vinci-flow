@@ -34,8 +34,11 @@ safe place where we can easily edit them afterwards".
   accountant reviews and activates them (#14). The demo seed activates them.
 
 ### Calculation (spec 11 §6, `trainers/domain/net_fee.py`, pure)
-1. **Months:** the gross is split **equally** over the service months (remainder to the last); the
-   accountant may enter other month amounts **with a reason** (`ACCOUNTANT_MANUAL`).
+1. **Months:** the whole gross is income of the **last service month** (`LAST_MONTH`; the earlier
+   months are kept in the breakdown with 0). The accountant may enter other month amounts **with a
+   reason** (`ACCOUNTANT_MANUAL`). *Changed 2026-11-05 (product owner): the fee is for the last month of
+   the work done. Until then the default was an equal split (`EQUAL_MONTH`); calculations made before
+   keep it, an approved calculation is never recalculated.*
 2. Per month: recognized expenses; income after them.
 3. Contributions: **self-insured** → none (the person pays); **insured elsewhere** → always, up to the
    monthly maximum minus the other insurable income; **not insured elsewhere** → only from the minimum
@@ -63,5 +66,5 @@ The result and a per-month breakdown are stored in the calculation (`fee_calcula
 - The fee can't be calculated until a rule set is ACTIVE for every service month and the payment date
   (`LEGAL_RULE_NOT_FOUND`); a 2027 rule set must be added before courses run into 2027.
 - Open for the accountant (#14): confirm the values, the per-component rounding (the public calculator
-  shows 844,14 € for 1 000 € where half-up rounding gives 844,13 €), the equal monthly split, and the
-  rates for people born before 1960.
+  shows 844,14 € for 1 000 € where half-up rounding gives 844,13 €), the whole fee in the last service
+  month (it decides the minimum-wage check and the monthly maximum), and the rates for people born before 1960.

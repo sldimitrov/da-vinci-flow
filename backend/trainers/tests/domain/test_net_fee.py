@@ -13,7 +13,7 @@ from trainers.domain.net_fee import (
     NetFeeInput,
     TaxReason,
     birth_cohort,
-    equal_split,
+    last_month,
     net_fee_calculate,
 )
 from trainers.domain.net_fee_breakdown import net_fee_rows, net_fee_snapshot
@@ -136,14 +136,28 @@ class SpecFixtureTests(SimpleTestCase):
 
 
 class AllocationTests(SimpleTestCase):
-    def test_equal_split_puts_the_remainder_in_the_last_month(self):
-        self.assertEqual(equal_split(D('553.00'), 3), [D('184.33'), D('184.33'), D('184.34')])
+    def test_the_whole_fee_goes_to_the_last_month(self):
+        self.assertEqual(last_month(D('553.00'), 3), [D('0.00'), D('0.00'), D('553.00')])
+        self.assertEqual(last_month(D('553.00'), 1), [D('553.00')])
 
-    def test_split_over_months_changes_the_minimum_wage_check(self):
+    def test_the_month_split_changes_the_minimum_wage_check(self):
         months = [(datetime.date(2026, 3, 1), *NOT_INSURED), (datetime.date(2026, 4, 1), *NOT_INSURED)]
-        result = calc('1600.00', months)   # 800/month → 600 after expenses each: below 620.20
-        self.assertEqual(result.allocation, Allocation.EQUAL_MONTH)
-        self.assertEqual(result.employee_contributions, D('0.00'))
+        result = calc('1600.00', months)   # all 1600 in April → 1200 after expenses: above 620.20
+        self.assertEqual(result.allocation, Allocation.LAST_MONTH)
+        self.assertEqual([m.amount for m in result.months], [D('0.00'), D('1600.00')])
+        self.assertEqual([m.applicability for m in result.months],
+                         [Applicability.NO_INCOME, Applicability.REQUIRED])
+        self.assertEqual(result.insurable_base, D('1200.00'))
+        note = net_fee_rows(net_fee_snapshot(result))['totals'][3]['note']   # "Осигурителен доход"
+        self.assertIsNone(note)   # the empty month doesn't make it "different per month"
+
+        # An empty month is "no income", not "maximum reached", even when insured elsewhere.
+        insured = calc('1000.00', [(JUNE, *INSURED), (datetime.date(2026, 7, 1), *INSURED)])
+        self.assertEqual(insured.months[0].applicability, Applicability.NO_INCOME)
+
+        # Split equally by hand: 800 a month → 600 after expenses each, below the minimum wage.
+        equal = calc('1600.00', months, amounts=(D('800.00'), D('800.00')))
+        self.assertEqual(equal.employee_contributions, D('0.00'))
 
         manual = calc('1600.00', months, amounts=(D('1000.00'), D('600.00')))
         self.assertEqual(manual.allocation, Allocation.ACCOUNTANT_MANUAL)

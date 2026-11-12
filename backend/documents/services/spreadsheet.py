@@ -12,6 +12,7 @@ from io import BytesIO
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 
 XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 FORMULA_STARTS = ('=', '+', '-', '@', '\t', '\r')
@@ -26,7 +27,14 @@ class Column:
 
 def xlsx_render(*, sheet_title: str, columns: list[Column], rows: list[list]) -> bytes:
     workbook = Workbook()
-    sheet = workbook.active
+    xlsx_table_write(sheet=workbook.active, sheet_title=sheet_title, columns=columns, rows=rows)
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()
+
+
+def xlsx_table_write(*, sheet: Worksheet, sheet_title: str, columns: list[Column], rows: list[list]) -> None:
+    """Write a header row and the rows into an (empty) sheet, with formats, widths and a filter."""
     sheet.title = sheet_title[:31]  # Excel's limit
     sheet.append([column.title for column in columns])
     for cell in sheet[1]:
@@ -43,10 +51,6 @@ def xlsx_render(*, sheet_title: str, columns: list[Column], rows: list[list]) ->
         sheet.column_dimensions[letter].width = min(longest + 2, MAX_WIDTH)
     sheet.freeze_panes = 'A2'
     sheet.auto_filter.ref = sheet.dimensions
-
-    output = BytesIO()
-    workbook.save(output)
-    return output.getvalue()
 
 
 def _safe(value):

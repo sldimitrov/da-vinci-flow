@@ -4,8 +4,8 @@ Every legal number (expense rate, thresholds, contribution rates, tax rate, roun
 rule set passed in for each service month (insurance) and for the planned payment date (tax).
 
 Pipeline per spec 11 §6:
-1. allocation — the gross split equally over the service months (remainder to the last month), or
-   the accountant's month amounts;
+1. allocation — the whole gross in the last service month (decided 2026-11-05: the fee is for the last
+   month of the work), or the accountant's month amounts; the earlier months stay in the result with 0;
 2. per month: recognized expenses, income after them;
 3. applicability — self-insured: none; insured elsewhere: always; otherwise only from the minimum
    wage up (spec 11 §8);
@@ -16,7 +16,7 @@ Pipeline per spec 11 §6:
 """
 import datetime
 from dataclasses import dataclass
-from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from legal.domain.parameters import Cohort, RuleSetRef
 
@@ -30,6 +30,7 @@ class Applicability:
     SELF_INSURED = 'SELF_INSURED'          # the person insures themselves; the payer withholds nothing
     BELOW_MIN_WAGE = 'BELOW_MIN_WAGE'      # not insured elsewhere and under the minimum wage
     MAX_REACHED = 'MAX_REACHED'            # no room left under the monthly maximum
+    NO_INCOME = 'NO_INCOME'                # no part of the fee falls in this month (e.g. LAST_MONTH)
 
 
 class TaxReason:
@@ -39,7 +40,8 @@ class TaxReason:
 
 
 class Allocation:
-    EQUAL_MONTH = 'EQUAL_MONTH'
+    LAST_MONTH = 'LAST_MONTH'              # the default since 2026-11-05
+    EQUAL_MONTH = 'EQUAL_MONTH'            # the default before; only on calculations made until then
     ACCOUNTANT_MANUAL = 'ACCOUNTANT_MANUAL'
 
 
@@ -123,8 +125,8 @@ def net_fee_calculate(data: NetFeeInput) -> NetFeeResult:
     if blockers:
         raise NetFeeBlocked(blockers)
 
-    allocation = Allocation.ACCOUNTANT_MANUAL if data.month_amounts is not None else Allocation.EQUAL_MONTH
-    amounts = data.month_amounts if data.month_amounts is not None else equal_split(data.gross, len(data.months))
+    allocation = Allocation.ACCOUNTANT_MANUAL if data.month_amounts is not None else Allocation.LAST_MONTH
+    amounts = data.month_amounts if data.month_amounts is not None else last_month(data.gross, len(data.months))
     months = []
     for facts, amount in zip(data.months, amounts):
         month, error = _month(facts, amount, data.rules_by_month[facts.month], data.self_insured, data.birth_cohort)
@@ -157,10 +159,9 @@ def net_fee_calculate(data: NetFeeInput) -> NetFeeResult:
     )
 
 
-def equal_split(gross: Decimal, count: int) -> list[Decimal]:
-    """Equal cents per month; what doesn't divide evenly goes to the last month."""
-    share = (gross / count).quantize(CENT, rounding=ROUND_DOWN)
-    return [share] * (count - 1) + [gross - share * (count - 1)]
+def last_month(gross: Decimal, count: int) -> list[Decimal]:
+    """The whole gross in the last service month, 0 in the months before it."""
+    return [ZERO] * (count - 1) + [gross]
 
 
 def birth_cohort(birth_date: datetime.date | None) -> str | None:
@@ -192,7 +193,9 @@ def _month(facts: MonthFacts, amount: Decimal, rules: RuleSetRef, self_insured: 
     after = amount - expenses
     error, capped, components = None, False, ()
 
-    if self_insured:
+    if amount == 0:
+        applicability, base = Applicability.NO_INCOME, ZERO
+    elif self_insured:
         applicability, base = Applicability.SELF_INSURED, ZERO
     elif not facts.insured_elsewhere and after < params.min_monthly_wage:
         applicability, base = Applicability.BELOW_MIN_WAGE, ZERO

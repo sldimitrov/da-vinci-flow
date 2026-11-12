@@ -697,7 +697,7 @@ Versioned calculation snapshot. APPROVED row is immutable.
 > **2026-11-03 (migration trainers 0007, ADR-0003):** the net columns are added, nullable (gross-only rows
 > from before stay valid): `recognized_expenses`, `insurable_base`, `employee_contributions`,
 > `employer_contributions`, `tax_base`, `withheld_tax`, `net_amount`, `employer_total_cost`, plus
-> `planned_payment_date`, `allocation_policy` (EQUAL_MONTH / ACCOUNTANT_MANUAL), `allocation_reason` and
+> `planned_payment_date`, `allocation_policy` (LAST_MONTH / ACCOUNTANT_MANUAL; EQUAL_MONTH on rows from before 2026-11-05), `allocation_reason` and
 > `tax_rule_set_id` (FK legal_rule_sets). Per-month rule pins and components: `details_snapshot.net`.
 > `trainers.birth_date` (nullable) is added for an ЛНЧ; an ЕГН holds the birth date.
 
