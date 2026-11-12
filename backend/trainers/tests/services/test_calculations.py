@@ -51,11 +51,12 @@ class CalculationTests(TestCase):
         self.assertEqual((calculation.revenue_received, calculation.fee_percent, calculation.share_percent),
                          (D('1000'), D('50'), D('100')))
         self.assertEqual((calculation.suggested_gross, calculation.gross_amount), (D('500.00'), D('500.00')))
-        # 4 service months × 125: under the minimum wage and not insured elsewhere → no contributions;
-        # tax 10% of 375 (after 25% expenses), paid in Q1.
+        # All 500 in the last service month (February): 375 after expenses, under the minimum wage and not
+        # insured elsewhere → no contributions; tax 10% of 375, paid in Q1.
         self.assertEqual((calculation.allocation_policy, calculation.employee_contributions, calculation.withheld_tax,
-                          calculation.net_amount), ('EQUAL_MONTH', D('0.00'), D('37.50'), D('462.50')))
+                          calculation.net_amount), ('LAST_MONTH', D('0.00'), D('37.50'), D('462.50')))
         net = calculation.details_snapshot['net']
+        self.assertEqual([m['amount'] for m in net['months']], ['0.00', '0.00', '0.00', '500.00'])
         self.assertEqual([m['rule']['code'] for m in net['months']],
                          ['BG-CIVIL-2026-08', 'BG-CIVIL-2026-08', 'TEST-2027', 'TEST-2027'])
         self.assertEqual(calculation.tax_rule_set.code, 'TEST-2027')

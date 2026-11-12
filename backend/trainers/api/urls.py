@@ -1,7 +1,7 @@
 from django.urls import path
 
 from shared.api.routing import method_router
-from trainers.api import acceptance_views, assignment_views, declaration_views, views
+from trainers.api import acceptance_views, assignment_views, compliance_views, declaration_views, views
 
 # Spec 08 paths have no trailing slash, so each group lists full paths instead of include('trainers/').
 trainer_patterns = [
@@ -62,8 +62,15 @@ contract_patterns = [
          name='contract-document'),
 ]
 
+compliance_patterns = [
+    path('compliance/export', compliance_views.ComplianceExportApi.as_view(), name='compliance-export'),
+    path('compliance/export/preview', compliance_views.ComplianceExportPreviewApi.as_view(),
+         name='compliance-export-preview'),
+]
+
 urlpatterns = [
     *trainer_patterns,
+    *compliance_patterns,
     *assignment_patterns,
     *contract_patterns,
     *declaration_patterns,

@@ -298,6 +298,8 @@
 | POST       | /trainer-assignments/{id}/payout                 | CALCULATION_APPROVE | Req.       | 201         | Create PLANNED payout                        |
 | POST       | /payouts/{id}/approve                            | PAYOUT_CONFIRM      | Req.       | 200         | Approve payout; assignment→READY_FOR_PAYMENT |
 | POST       | /payouts/{id}/reconcile                          | PAYOUT_CONFIRM      | Req.       | 200         | Link OUT bank tx; payout PAID                |
+| GET        | /compliance/export?report_type=D1\|D6&month=YYYY-MM | COMPLIANCE_READ  | No         | 200         | MVP (UC-B9, added 2026-11-05): D1 / D6 of the approved calculations with a planned payment in the month, filled in on the official NAP forms (образец 1 / 6) as .xlsx with a „Данни“ sheet; D1 has the full ЕГН / ЛНЧ; 409 COMPLIANCE_COMPONENT_UNMAPPED when a contribution has no box on the form; audited (EXPORT_DOWNLOADED) |
+| GET        | /compliance/export/preview?month=YYYY-MM         | COMPLIANCE_READ     | No         | 200         | MVP (UC-B9, added 2026-11-12): the fees the month's D1 / D6 export includes (same selection), with the service months (one D1 form each), payment date, contract signed and the D1 / D6 counts; no personal number, not audited |
 | POST       | /compliance/build                                | COMPLIANCE_WRITE    | Req.       | 200/201     | Idempotent batch builder                     |
 | POST       | /compliance/{id}/ready                           | COMPLIANCE_WRITE    | Req.       | 200         | Validate/lock payload                        |
 | POST       | /compliance/{id}/submit-record                   | COMPLIANCE_WRITE    | Req.       | 200         | Record external submission/ref               |

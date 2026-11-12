@@ -110,7 +110,7 @@ class CalculationCreateApi(APIView):
         override_reason = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=1000)
         # Decides the tax quarter (Q4: no advance tax without a written request). Default: today + 14 days.
         planned_payment_date = serializers.DateField(required=False, allow_null=True)
-        # One amount per service month instead of the equal split; needs allocation_reason.
+        # One amount per service month instead of the whole fee in the last month; needs allocation_reason.
         month_amounts = MonthAmountSerializer(many=True, required=False, allow_null=True)
         allocation_reason = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=1000)
 

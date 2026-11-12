@@ -15,6 +15,7 @@ BASE_NOTES = {
     Applicability.BELOW_MIN_WAGE: 'Доходът след НПР е под минималната работна заплата — не се удържат '
                                   'осигуровки (здравните вноски са за сметка на лицето).',
     Applicability.MAX_REACHED: 'Достигнат е максималният осигурителен доход от друго основание.',
+    Applicability.NO_INCOME: 'Няма доход за този месец — хонорарът е в последния месец на работата.',
 }
 TAX_NOTES = {
     TaxReason.SELF_INSURED_RECIPIENT: 'Самоосигуряващо се лице — внася авансовия данък само.',
@@ -116,6 +117,8 @@ def _components(months: list[dict]) -> dict:
 
 
 def _base_note(months: list[dict]) -> str | None:
+    # Months without income don't decide the note for the fee (unless there is nothing else).
+    months = [m for m in months if m['applicability'] != Applicability.NO_INCOME] or months
     kinds = {m['applicability'] for m in months}
     if len(kinds) == 1 and next(iter(kinds)) in BASE_NOTES:
         return BASE_NOTES[next(iter(kinds))]

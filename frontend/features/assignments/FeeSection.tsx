@@ -217,7 +217,7 @@ function CalculateForm({ assignment, currency, onSaved }: { assignment: Assignme
       {months.length > 1 && (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={splitting} onChange={(e) => setSplitting(e.target.checked)} />
-          Различни суми по месеци вместо равни (с причина)
+          Разпредели по месеци вместо целия хонорар в последния месец (с причина)
         </label>
       )}
       {splitting && (

@@ -1,0 +1,96 @@
+"""D1 / D6 for the accountant (UC-B9, decided 2026-11-05): the official NAP forms filled in as Excel."""
+import datetime
+
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core.rbac import Perm
+from documents.services.downloads import export_download_record
+from documents.services.spreadsheet import XLSX_MIME
+from shared.api.permissions import Requires
+from shared.api.serializers import ErrorResponseSerializer
+from trainers.selectors.compliance_export import compliance_export_file, compliance_export_preview
+
+REPORT_TYPES = ['D1', 'D6']
+MONTH_PATTERN = r'^\d{4}-(0[1-9]|1[0-2])$'
+
+
+class ComplianceExportPreviewApi(APIView):
+    """The fees a month's D1 / D6 will include (same selection as the export), without personal numbers."""
+
+    permission_classes = [Requires(Perm.COMPLIANCE_READ)]
+
+    class FilterSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'ComplianceExportPreviewFilter'
+
+        month = serializers.RegexField(MONTH_PATTERN, help_text='YYYY-MM')
+
+    class OutputSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'ComplianceExportPreview'
+
+        class RowSerializer(serializers.Serializer):
+            class Meta:
+                ref_name = 'ComplianceExportPreviewRow'
+
+            assignment_code = serializers.CharField()
+            course_name = serializers.CharField()
+            trainer_name = serializers.CharField()
+            service_months = serializers.ListField(child=serializers.DateField(),
+                                                   help_text='First day of each service month with income; '
+                                                             'one D1 form each.')
+            payment_date = serializers.DateField()
+            contract_signed = serializers.BooleanField()
+            calculation_version = serializers.IntegerField()
+
+        rows = RowSerializer(many=True)
+        d1_form_count = serializers.IntegerField()
+        d6_column_count = serializers.IntegerField()
+
+    @extend_schema(operation_id='compliance_export_preview', tags=['compliance'], parameters=[FilterSerializer],
+                   responses={200: OutputSerializer, 401: ErrorResponseSerializer, 403: ErrorResponseSerializer,
+                              422: ErrorResponseSerializer})
+    def get(self, request):
+        filters = self.FilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        month = datetime.date.fromisoformat(f'{filters.validated_data["month"]}-01')
+
+        preview = compliance_export_preview(user=request.user, month=month)
+        return Response(self.OutputSerializer(preview).data)
+
+
+class ComplianceExportApi(APIView):
+    """D1 or D6 for one month (by planned payment date) on the official form, as .xlsx, with a „Данни“
+    sheet of the source rows. D1 has the full ЕГН / ЛНЧ; every download is audited."""
+
+    permission_classes = [Requires(Perm.COMPLIANCE_READ)]
+
+    class FilterSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'ComplianceExportFilter'
+
+        report_type = serializers.ChoiceField(choices=REPORT_TYPES)
+        month = serializers.RegexField(MONTH_PATTERN, help_text='YYYY-MM')
+
+    @extend_schema(operation_id='compliance_export', tags=['compliance'], parameters=[FilterSerializer],
+                   responses={(200, XLSX_MIME): OpenApiTypes.BINARY, 401: ErrorResponseSerializer,
+                              403: ErrorResponseSerializer, 409: ErrorResponseSerializer,
+                              422: ErrorResponseSerializer})
+    def get(self, request):
+        filters = self.FilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        report_type = filters.validated_data['report_type']
+        month_text = filters.validated_data['month']
+        month = datetime.date.fromisoformat(f'{month_text}-01')
+
+        file = compliance_export_file(user=request.user, report_type=report_type, month=month)
+        export_download_record(user=request.user, export_type=f'COMPLIANCE_{report_type}',
+                               filters=['month', 'report_type'], row_count=file.form_count)
+        response = HttpResponse(file.content, content_type=XLSX_MIME)
+        response['Content-Disposition'] = f'attachment; filename="{report_type}_{month_text}.xlsx"'
+        return response

@@ -33,7 +33,7 @@ class FeeCalculation(models.Model):
     override_reason = models.TextField(null=True, blank=True)             # required when gross ≠ suggested
     # The net part (spec 07 §6.8, ADR-0003). Null on calculations made before it existed (gross only).
     planned_payment_date = models.DateField(null=True, blank=True)        # decides the tax quarter
-    allocation_policy = models.CharField(max_length=32, null=True, blank=True)   # EQUAL_MONTH / ACCOUNTANT_MANUAL
+    allocation_policy = models.CharField(max_length=32, null=True, blank=True)   # LAST_MONTH / ACCOUNTANT_MANUAL (EQUAL_MONTH before 2026-11-05)
     allocation_reason = models.TextField(null=True, blank=True)           # required for ACCOUNTANT_MANUAL
     recognized_expenses = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     insurable_base = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)

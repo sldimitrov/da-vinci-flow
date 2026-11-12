@@ -208,6 +208,7 @@ Allocation is legally sensitive because insurance is monthly. The engine therefo
 
 | **Policy code**                 | **Meaning**                                            | **Production rule**                                                                      |
 |---------------------------------|--------------------------------------------------------|------------------------------------------------------------------------------------------|
+| LAST_MONTH                      | The whole fee is income of the last service month      | MVP default, decided by the product owner 2026-11-05 (ADR-0003); accountant to confirm (#14). |
 | CONTRACT_EXPLICIT               | Contract/annex has explicit amount per month or period | Preferred when available; sums must equal post-expense allocatable amount.               |
 | ACCOUNTANT_APPROVED_EQUAL_MONTH | Equal allocation across intersected calendar months    | May be activated only when accountant/legal review confirms it for the contract pattern. |
 | ACCOUNTANT_MANUAL               | Accountant enters month amounts with reason            | Requires approval + audit; sums must reconcile.                                          |
