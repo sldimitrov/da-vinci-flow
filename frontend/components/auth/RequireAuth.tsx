@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { Loading } from "@/components/feedback/Loading";
+import { apiError } from "@/lib/api-client/errors";
 import { useMe } from "@/lib/auth/use-me";
 
 /**
@@ -15,7 +16,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data, error, isPending } = useMe();
-  const signedOut = !!error && "error" in error && error.error.code === "UNAUTHENTICATED";
+  // apiError: a 500 or a proxy failure gives a plain-text body, not the error envelope.
+  const signedOut = apiError(error)?.code === "UNAUTHENTICATED";
 
   useEffect(() => {
     if (signedOut) router.replace(`/login?next=${encodeURIComponent(pathname)}`);

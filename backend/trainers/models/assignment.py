@@ -29,6 +29,9 @@ class TrainerAssignment(models.Model):
     # course add up to 100 (ADR-0002).
     fee_share_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('100'))
     completed_at = models.DateTimeField(null=True, blank=True)
+    # Marked by hand (ADR-0004). The amount is the approved calculation's net, not stored again.
+    paid_on = models.DateField(null=True, blank=True)
+    reported_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey('core.User', on_delete=models.PROTECT, related_name='+')
@@ -49,8 +52,14 @@ class TrainerAssignment(models.Model):
                                    name='ck_trainer_assignments__status'),
             models.CheckConstraint(condition=Q(fee_share_percent__gt=0) & Q(fee_share_percent__lte=100),
                                    name='ck_trainer_assignments__share'),
+            models.CheckConstraint(
+                condition=~Q(status__in=[AssignmentStatus.PAID, AssignmentStatus.REPORTED]) | Q(paid_on__isnull=False),
+                name='ck_trainer_assignments__paid_on_set'),
+            models.CheckConstraint(condition=~Q(status=AssignmentStatus.REPORTED) | Q(reported_at__isnull=False),
+                                   name='ck_trainer_assignments__reported_at_set'),
         ]
         indexes = [
+            models.Index(fields=['paid_on'], name='ix_tr_assign__paid_on', condition=Q(paid_on__isnull=False)),
             # Shortened names: Django allows at most 30 characters.
             models.Index(fields=['trainer', 'status'], name='ix_tr_assign__trainer_status'),
             models.Index(fields=['course', 'status'], name='ix_tr_assign__course_status'),

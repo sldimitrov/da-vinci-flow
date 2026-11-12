@@ -1,8 +1,9 @@
 """TrainerAssignment state machine (spec 03 §3.2 as changed by ADR-0002). Pure: no ORM, no request.
 
-Order: DRAFT → ACTIVE → COMPLETED → ACCEPTED → CALCULATED → CONTRACT_READY → CONTRACTED.
+Order: DRAFT → ACTIVE → COMPLETED → ACCEPTED → CALCULATED → CONTRACT_READY → CONTRACTED → PAID → REPORTED.
 The fee is calculated, and the contract prepared, after the course ends. Cancelling is only
-possible before the course runs. Payout and reporting add their transitions later.
+possible before the course runs. Paid and reported are marked by hand (ADR-0004); READY_FOR_PAYMENT
+is not used.
 """
 import datetime
 from dataclasses import dataclass
@@ -41,6 +42,12 @@ TRANSITIONS = {
         Transition('prepare_contract', frozenset({S.CALCULATED, S.CONTRACT_READY}), S.CONTRACT_READY,
                    Perm.ASSIGNMENT_WRITE),
         Transition('sign_contract', frozenset({S.CONTRACT_READY}), S.CONTRACTED, Perm.CONTRACT_APPROVE),
+        # Paid outside the system, marked by hand (ADR-0004: no payout object, no bank reconciliation).
+        Transition('mark_paid', frozenset({S.CONTRACTED}), S.PAID, Perm.PAYOUT_CONFIRM),
+        # A wrongly marked payment is undone with a reason; the audit trail keeps both.
+        Transition('undo_payment', frozenset({S.PAID}), S.CONTRACTED, Perm.PAYOUT_CONFIRM),
+        # D1 / D6 filed outside the system (UC-B9).
+        Transition('mark_reported', frozenset({S.PAID}), S.REPORTED, Perm.COMPLIANCE_WRITE),
         # Only before the course runs (ADR-0002).
         Transition('cancel', frozenset({S.DRAFT}), S.CANCELLED, Perm.ASSIGNMENT_WRITE),
     ]

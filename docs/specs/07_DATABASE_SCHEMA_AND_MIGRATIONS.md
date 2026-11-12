@@ -700,6 +700,11 @@ Versioned calculation snapshot. APPROVED row is immutable.
 > `planned_payment_date`, `allocation_policy` (LAST_MONTH / ACCOUNTANT_MANUAL; EQUAL_MONTH on rows from before 2026-11-05), `allocation_reason` and
 > `tax_rule_set_id` (FK legal_rule_sets). Per-month rule pins and components: `details_snapshot.net`.
 > `trainers.birth_date` (nullable) is added for an ЛНЧ; an ЕГН holds the birth date.
+>
+> **2026-11-12 (migration trainers 0008, ADR-0004):** paid and reported are marked by hand, without the
+> `trainer_payouts` table for the MVP: `trainer_assignments.paid_on` (date) and `reported_at` (timestamptz),
+> nullable; `ck_trainer_assignments__paid_on_set` (PAID / REPORTED ⇒ paid_on), `ck_trainer_assignments__reported_at_set`
+> (REPORTED ⇒ reported_at), partial index `ix_tr_assign__paid_on`. READY_FOR_PAYMENT is not used.
 
 ## **6.9 app.trainer_payouts**
 

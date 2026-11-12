@@ -89,9 +89,9 @@ export const navigation: NavGroup[] = [
     label: "Система",
     hidden: false,
     items: [
-      { label: "Документи", href: "/documents", icon: FileText, ready: false },
+      { label: "Документи", href: "/documents", icon: FileText, ready: true },
       // { label: "Фонови задачи", href: "/jobs", icon: ListTodo, ready: false },
-      { label: "Одит", href: "/audit", icon: ScrollText, ready: false },
+      { label: "Одит", href: "/audit", icon: ScrollText, ready: true },
       { label: "Потребители и настройки", href: "/settings", icon: Settings, ready: true },
       { label: "Правни правила", href: "/legal-rules", icon: Landmark, ready: true },
     ],

@@ -5,6 +5,7 @@ import { LogOut, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { api } from "@/lib/api-client/client";
+import { apiError } from "@/lib/api-client/errors";
 import { useMe } from "@/lib/auth/use-me";
 
 /** Company and user in the top bar, with logout (spec 12 §4). */
@@ -22,12 +23,12 @@ export function UserMenu() {
     onSuccess: goToLogin,
     onError: (error) => {
       // Already signed out (e.g. the session expired): same result as success.
-      if (error && "error" in error && error.error.code === "UNAUTHENTICATED") goToLogin();
+      if (apiError(error)?.code === "UNAUTHENTICATED") goToLogin();
       // Anything else: the session is still active, so stay and show the error
       // instead of pretending the user was signed out.
     },
   });
-  const logoutFailed = logout.isError && !(logout.error && "error" in logout.error && logout.error.error.code === "UNAUTHENTICATED");
+  const logoutFailed = logout.isError && apiError(logout.error)?.code !== "UNAUTHENTICATED";
 
   if (!me) return null;
 

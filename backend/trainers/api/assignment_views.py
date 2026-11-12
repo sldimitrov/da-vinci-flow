@@ -54,6 +54,9 @@ from trainers.services.assignments import (
     assignment_contract_prepare,
     assignment_create,
     assignment_fee_share_update,
+    assignment_mark_paid,
+    assignment_mark_reported,
+    assignment_payment_undo,
     contract_sign,
 )
 
@@ -315,6 +318,9 @@ class TrainerAssignmentDetailApi(APIView):
         service_end_date = serializers.DateField()
         fee_share_percent = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=True)
         completed_at = serializers.DateTimeField(allow_null=True)
+        # Marked by hand (ADR-0004).
+        paid_on = serializers.DateField(allow_null=True)
+        reported_at = serializers.DateTimeField(allow_null=True)
         notes = serializers.CharField(allow_null=True)
         created_at = serializers.DateTimeField()
         lock_version = serializers.IntegerField()
@@ -468,6 +474,58 @@ class TrainerAssignmentCancelApi(APIView):
         return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
 
 
+class TrainerAssignmentMarkPaidApi(APIView):
+    """CONTRACTED → PAID: the net fee was paid outside the system (ADR-0004)."""
+
+    permission_classes = [Requires(Perm.PAYOUT_CONFIRM)]
+
+    class InputSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'TrainerAssignmentMarkPaid'
+
+        paid_on = serializers.DateField()
+
+    @extend_schema(operation_id='trainer_assignments_mark_paid', tags=TAGS, request=InputSerializer,
+                   responses={200: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
+    def post(self, request, assignment_id):
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        assignment_mark_paid(user=request.user, assignment_id=assignment_id, **serializer.validated_data)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
+
+
+class TrainerAssignmentPaymentUndoApi(APIView):
+    """PAID → CONTRACTED for a payment marked by mistake; a reason is required."""
+
+    permission_classes = [Requires(Perm.PAYOUT_CONFIRM)]
+
+    class InputSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'TrainerAssignmentPaymentUndo'
+
+        reason = serializers.CharField(max_length=1000)
+
+    @extend_schema(operation_id='trainer_assignments_undo_payment', tags=TAGS, request=InputSerializer,
+                   responses={200: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
+    def post(self, request, assignment_id):
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        assignment_payment_undo(user=request.user, assignment_id=assignment_id, **serializer.validated_data)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
+
+
+class TrainerAssignmentMarkReportedApi(APIView):
+    """PAID → REPORTED: D1 / D6 filed outside the system."""
+
+    permission_classes = [Requires(Perm.COMPLIANCE_WRITE)]
+
+    @extend_schema(operation_id='trainer_assignments_mark_reported', tags=TAGS, request=None,
+                   responses={200: TrainerAssignmentDetailApi.OutputSerializer, **COMMAND_ERRORS})
+    def post(self, request, assignment_id):
+        assignment_mark_reported(user=request.user, assignment_id=assignment_id)
+        return assignment_workspace_response(request, assignment_id, status.HTTP_200_OK)
+
+
 class ContractDocumentApi(APIView):
     """The contract filled in from the data, as DOCX (proof of concept: generated on request, not stored).
 
@@ -500,7 +558,8 @@ def assignment_detail_data(assignment, *, user) -> dict:
     return TrainerAssignmentDetailApi.OutputSerializer({
         **{field: getattr(assignment, field) for field in (
             'id', 'code', 'status', 'trainer', 'course', 'assignment_label', 'service_start_date',
-            'service_end_date', 'fee_share_percent', 'completed_at', 'notes', 'created_at', 'lock_version')},
+            'service_end_date', 'fee_share_percent', 'completed_at', 'paid_on', 'reported_at', 'notes',
+            'created_at', 'lock_version')},
         'contract': assignment_contract_current(assignment=assignment),
         'acceptance': acceptance_current(assignment=assignment),
         'calculation': calculation_current(assignment=assignment),

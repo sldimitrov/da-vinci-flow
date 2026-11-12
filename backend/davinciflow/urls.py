@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/v1/', include('trainers.api.urls')),
     path('api/v1/', include('legal.api.urls')),
     path('api/v1/', include('dashboard.api.urls')),
+    path('api/v1/', include('audit.api.urls')),
 ]
 
 # Local development only (ADR-0001 decision 9).

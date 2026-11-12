@@ -31,10 +31,10 @@ export const ASSIGNMENT_STATUS_TONES: Record<AssignmentStatus, string> = {
   CANCELLED: "border-danger/30 bg-danger/5 text-danger",
 };
 
-/** The Process B steps in the ADR-0002 order (fee and contract after the course), for the progress bar. */
+/** The Process B steps in the ADR-0002 order (fee and contract after the course), for the progress bar.
+ * Paid and reported are marked by hand (ADR-0004); READY_FOR_PAYMENT is not used. */
 export const ASSIGNMENT_STEPS: AssignmentStatus[] = [
-  "DRAFT", "ACTIVE", "COMPLETED", "ACCEPTED", "CALCULATED", "CONTRACT_READY", "CONTRACTED",
-  "READY_FOR_PAYMENT", "PAID", "REPORTED",
+  "DRAFT", "ACTIVE", "COMPLETED", "ACCEPTED", "CALCULATED", "CONTRACT_READY", "CONTRACTED", "PAID", "REPORTED",
 ];
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {

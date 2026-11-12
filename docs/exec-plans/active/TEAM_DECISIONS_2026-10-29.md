@@ -11,6 +11,7 @@
 | 2b | Net amount from a versioned legal rule set (spec 11): "Правни правила" screen (admin drafts, accountant activates), whole fee in the last service month (was an equal monthly split until 2026-11-05), planned payment date, "where each euro goes" table | done (ADR-0003; migrations legal 0001–0002, trainers 0007); values to be confirmed by the accountant (#14) |
 | 3 | Student certificates: CRT-YYYY-NNNN, completed course + fully paid, ZIP of DOCX per course | waiting for the certificate design |
 | 4 | Excel (.xlsx) export of Курсисти and Обучители: filtered rows, masked ЕГН/IBAN, audited | done (openpyxl; list read permission) |
+| 2c | Paid and reported marked by hand (no payout object, no bank reconciliation): Договорено → Платено (payment date) → Отчетено (per assignment or per month on „Отчетност“); D1/D6 month by the actual payment date once paid; „Одит“ list and „Документи“ download history from the audit trail | done (ADR-0004; migration trainers 0008) |
 | — | Trainer role: read-only, own courses and participants | after the core flow works |
 
 ## Rules kept

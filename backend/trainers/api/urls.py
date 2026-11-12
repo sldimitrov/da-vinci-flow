@@ -27,6 +27,12 @@ assignment_patterns = [
          name='trainer-assignment-complete'),
     path('trainer-assignments/<uuid:assignment_id>/cancel', assignment_views.TrainerAssignmentCancelApi.as_view(),
          name='trainer-assignment-cancel'),
+    path('trainer-assignments/<uuid:assignment_id>/mark-paid', assignment_views.TrainerAssignmentMarkPaidApi.as_view(),
+         name='trainer-assignment-mark-paid'),
+    path('trainer-assignments/<uuid:assignment_id>/undo-payment',
+         assignment_views.TrainerAssignmentPaymentUndoApi.as_view(), name='trainer-assignment-undo-payment'),
+    path('trainer-assignments/<uuid:assignment_id>/mark-reported',
+         assignment_views.TrainerAssignmentMarkReportedApi.as_view(), name='trainer-assignment-mark-reported'),
     path('trainer-assignments/<uuid:assignment_id>/insurance-declarations',
          declaration_views.DeclarationCreateApi.as_view(), name='trainer-assignment-declarations'),
     path('trainer-assignments/<uuid:assignment_id>/acceptances', acceptance_views.AcceptanceCreateApi.as_view(),
@@ -66,6 +72,8 @@ compliance_patterns = [
     path('compliance/export', compliance_views.ComplianceExportApi.as_view(), name='compliance-export'),
     path('compliance/export/preview', compliance_views.ComplianceExportPreviewApi.as_view(),
          name='compliance-export-preview'),
+    path('compliance/mark-reported', compliance_views.ComplianceMarkReportedApi.as_view(),
+         name='compliance-mark-reported'),
 ]
 
 urlpatterns = [
