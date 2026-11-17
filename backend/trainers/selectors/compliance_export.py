@@ -6,10 +6,13 @@ Reads the full personal number (spec 09: RESTRICTED); the export view audits eve
 """
 import datetime
 from dataclasses import dataclass
+from uuid import UUID
+
+from django.db.models import Q, QuerySet
 
 from core.models import User
 from documents.services.nap_forms import nap_d1_render, nap_d6_render
-from trainers.domain.choices import CalculationStatus, ContractStatus
+from trainers.domain.choices import AssignmentStatus, CalculationStatus, ContractStatus
 from trainers.domain.compliance_reports import (
     PreviewRow,
     ReportSource,
@@ -19,6 +22,9 @@ from trainers.domain.compliance_reports import (
     source_table,
 )
 from trainers.models import FeeCalculation
+
+# Marked paid by hand (ADR-0004): these go by the actual payment date.
+PAID_STATUSES = (AssignmentStatus.PAID, AssignmentStatus.REPORTED)
 
 
 @dataclass(frozen=True)
@@ -55,12 +61,28 @@ def compliance_export_file(*, user: User, report_type: str, month: datetime.date
     return ComplianceFile(content, len(columns))
 
 
-def compliance_report_sources(*, user: User, month: datetime.date) -> list[ReportSource]:
-    """Every approved calculation of the company with a planned payment in `month` (any day of it)."""
-    calculations = (
+def compliance_report_calculations(*, user: User, month: datetime.date) -> QuerySet[FeeCalculation]:
+    """Every approved calculation of the company whose payment falls in `month` (any day of it): the actual
+    payment date once the fee is marked paid (ADR-0004), the planned one until then."""
+    paid = Q(assignment__status__in=PAID_STATUSES)
+    return (
         FeeCalculation.objects
-        .filter(assignment__company=user.company, status=CalculationStatus.APPROVED,
-                planned_payment_date__year=month.year, planned_payment_date__month=month.month)
+        .filter(assignment__company=user.company, status=CalculationStatus.APPROVED)
+        .filter((paid & Q(assignment__paid_on__year=month.year, assignment__paid_on__month=month.month))
+                | (~paid & Q(planned_payment_date__year=month.year, planned_payment_date__month=month.month)))
+    )
+
+
+def compliance_report_assignment_ids(*, user: User, month: datetime.date, statuses: set[str]) -> list[UUID]:
+    """The assignments in the month's D1 / D6 (with a net breakdown) that are in one of `statuses`."""
+    calculations = compliance_report_calculations(user=user, month=month).filter(assignment__status__in=statuses)
+    return [c.assignment_id for c in calculations.order_by('assignment__code') if c.details_snapshot.get('net')]
+
+
+def compliance_report_sources(*, user: User, month: datetime.date) -> list[ReportSource]:
+    """The month's approved calculations as report rows; gross-only calculations (no net part) are left out."""
+    calculations = (
+        compliance_report_calculations(user=user, month=month)
         .select_related('assignment__trainer', 'assignment__course')
         .prefetch_related('assignment__contracts')
         .order_by('assignment__code')
@@ -82,7 +104,8 @@ def compliance_report_sources(*, user: User, month: datetime.date) -> list[Repor
             personal_id=trainer.personal_id,
             contract_signed=any(c.status == ContractStatus.SIGNED for c in assignment.contracts.all()),
             calculation_version=calculation.version_no,
-            payment_date=calculation.planned_payment_date,
+            payment_date=assignment.paid_on if assignment.status in PAID_STATUSES else calculation.planned_payment_date,
             net_snapshot=net,
+            assignment_status=assignment.status,
         ))
     return sources

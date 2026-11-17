@@ -241,7 +241,7 @@
 | GET        | /jobs                       | Scoped                   | —               | 200         | List jobs.                                        |
 | GET        | /jobs/{id}                  | Scoped                   | —               | 200         | Job status/result.                                |
 | POST       | /jobs/{id}/retry            | SYSTEM/area permission   | Required        | 202         | Retry eligible failed job.                        |
-| GET        | /audit-events               | AUDIT_READ               | —               | 200         | Read-only filtered audit trail.                   |
+| GET        | /audit-events               | AUDIT_READ               | —               | 200         | Read-only filtered audit trail. Built 2026-11-12: filters `action` (comma list), `resource_type`, `resource_id`, `actor_id`, `date_from`, `date_to`; paginated; each row has `actor_name`. |
 | GET        | /health/live                | Internal/VPN             | —               | 200         | Liveness.                                         |
 | GET        | /health/ready               | Internal/VPN             | —               | 200/503     | Readiness.                                        |
 
@@ -295,10 +295,14 @@
 | PATCH      | /legal-rule-sets/{id}                            | SETTINGS_WRITE      | No         | 200         | Edit a DRAFT (dates, parameters, source notes) |
 | POST       | /legal-rule-sets/{id}/new-version                | SETTINGS_WRITE      | No         | 201         | DRAFT copy of the latest version of the code |
 | POST       | /legal-rule-sets/{id}/activate                   | CALCULATION_APPROVE | No         | 200         | DRAFT→ACTIVE; previous ACTIVE of the code→RETIRED |
-| POST       | /trainer-assignments/{id}/payout                 | CALCULATION_APPROVE | Req.       | 201         | Create PLANNED payout                        |
-| POST       | /payouts/{id}/approve                            | PAYOUT_CONFIRM      | Req.       | 200         | Approve payout; assignment→READY_FOR_PAYMENT |
-| POST       | /payouts/{id}/reconcile                          | PAYOUT_CONFIRM      | Req.       | 200         | Link OUT bank tx; payout PAID                |
-| GET        | /compliance/export?report_type=D1\|D6&month=YYYY-MM | COMPLIANCE_READ  | No         | 200         | MVP (UC-B9, added 2026-11-05): D1 / D6 of the approved calculations with a planned payment in the month, filled in on the official NAP forms (образец 1 / 6) as .xlsx with a „Данни“ sheet; D1 has the full ЕГН / ЛНЧ; 409 COMPLIANCE_COMPONENT_UNMAPPED when a contribution has no box on the form; audited (EXPORT_DOWNLOADED) |
+| POST       | /trainer-assignments/{id}/mark-paid              | PAYOUT_CONFIRM      | No         | 200         | MVP (ADR-0004, 2026-11-12): CONTRACTED→PAID with `paid_on` (not in the future, 422 PAID_ON_IN_FUTURE) |
+| POST       | /trainer-assignments/{id}/undo-payment           | PAYOUT_CONFIRM      | No         | 200         | MVP (ADR-0004): PAID→CONTRACTED; `reason` required |
+| POST       | /trainer-assignments/{id}/mark-reported          | COMPLIANCE_WRITE    | No         | 200         | MVP (ADR-0004): PAID→REPORTED |
+| POST       | /compliance/mark-reported                        | COMPLIANCE_WRITE    | No         | 200         | MVP (ADR-0004): `{month}` → every PAID fee of the month's D1 / D6 becomes REPORTED; `{marked_count}`; repeating marks 0 |
+| POST       | /trainer-assignments/{id}/payout                 | CALCULATION_APPROVE | Req.       | 201         | Later (not in the MVP, ADR-0004): Create PLANNED payout |
+| POST       | /payouts/{id}/approve                            | PAYOUT_CONFIRM      | Req.       | 200         | Later (ADR-0004): Approve payout; assignment→READY_FOR_PAYMENT |
+| POST       | /payouts/{id}/reconcile                          | PAYOUT_CONFIRM      | Req.       | 200         | Later (ADR-0004): Link OUT bank tx; payout PAID |
+| GET        | /compliance/export?report_type=D1\|D6&month=YYYY-MM | COMPLIANCE_READ  | No         | 200         | MVP (UC-B9, added 2026-11-05): D1 / D6 of the approved calculations with a payment in the month (actual `paid_on` once marked paid, planned until then — ADR-0004), filled in on the official NAP forms (образец 1 / 6) as .xlsx with a „Данни“ sheet; D1 has the full ЕГН / ЛНЧ; 409 COMPLIANCE_COMPONENT_UNMAPPED when a contribution has no box on the form; audited (EXPORT_DOWNLOADED) |
 | GET        | /compliance/export/preview?month=YYYY-MM         | COMPLIANCE_READ     | No         | 200         | MVP (UC-B9, added 2026-11-12): the fees the month's D1 / D6 export includes (same selection), with the service months (one D1 form each), payment date, contract signed and the D1 / D6 counts; no personal number, not audited |
 | POST       | /compliance/build                                | COMPLIANCE_WRITE    | Req.       | 200/201     | Idempotent batch builder                     |
 | POST       | /compliance/{id}/ready                           | COMPLIANCE_WRITE    | Req.       | 200         | Validate/lock payload                        |

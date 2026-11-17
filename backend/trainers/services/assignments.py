@@ -224,6 +224,37 @@ def assignment_cancel(*, user: User, assignment_id: UUID, reason: str) -> Traine
     return assignment
 
 
+@transaction.atomic
+def assignment_mark_paid(*, user: User, assignment_id: UUID, paid_on: datetime.date) -> TrainerAssignment:
+    """CONTRACTED → PAID: the net fee was paid outside the system (ADR-0004). paid_on decides the D1/D6 month."""
+    if paid_on > business_today():
+        raise DomainError('PAID_ON_IN_FUTURE', 'The payment date cannot be in the future.',
+                          details={'field': 'paid_on'}, http_status=422)
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='mark_paid')
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.PAID, paid_on=paid_on)
+    return assignment
+
+
+@transaction.atomic
+def assignment_payment_undo(*, user: User, assignment_id: UUID, reason: str) -> TrainerAssignment:
+    """PAID → CONTRACTED for a payment marked by mistake. The audit trail keeps the original mark."""
+    reason = (reason or '').strip()
+    if not reason:
+        raise DomainError('REASON_REQUIRED', 'A reason is required.', details={'field': 'reason'}, http_status=422)
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='undo_payment')
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.CONTRACTED, reason=reason,
+                             paid_on=None)
+    return assignment
+
+
+@transaction.atomic
+def assignment_mark_reported(*, user: User, assignment_id: UUID) -> TrainerAssignment:
+    """PAID → REPORTED: D1 / D6 filed outside the system (UC-B9)."""
+    assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='mark_reported')
+    assignment_status_change(assignment, user=user, to_status=AssignmentStatus.REPORTED, reported_at=timezone.now())
+    return assignment
+
+
 # ---------------------------------------------------------------- shared by the Process B commands
 
 def assignment_lock_for_action(*, user: User, assignment_id: UUID, action: str) -> TrainerAssignment:

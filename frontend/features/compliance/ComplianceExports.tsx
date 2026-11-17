@@ -1,10 +1,14 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
 
 import { Loading } from "@/components/feedback/Loading";
+import { FormError } from "@/components/forms/Field";
+import { AssignmentStatusBadge } from "@/features/assignments/AssignmentStatusBadge";
 import { api } from "@/lib/api-client/client";
+import { apiError } from "@/lib/api-client/errors";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/formatting";
 
@@ -51,7 +55,8 @@ export function ComplianceExports() {
     <div className="max-w-4xl space-y-4">
       <p className="text-sm text-muted">
         D1 и D6 от одобрените изчисления на хонорари, за да ги подадете към НАП с вашия софтуер. Не избирате
-        обучител: файлът съдържа <strong>всички хонорари с планирана дата на плащане в избрания месец</strong>.
+        обучител: файлът съдържа <strong>всички хонорари, платени в избрания месец</strong> (още неплатените — по
+        планираната дата на плащане).
         Кодовете на НАП (корекция, вид осигурен, вид плащане), дните и часовете остават за попълване. Листът
         „Данни“ показва откъде идва всяка сума. D1 съдържа пълния ЕГН / ЛНЧ; всяко изтегляне се записва в одита.
       </p>
@@ -68,13 +73,31 @@ export function ComplianceExports() {
 }
 
 function MonthPreview({ month }: { month: string }) {
-  const { data, error, isPending } = api.useQuery("get", "/api/v1/compliance/export/preview", {
-    params: { query: { month } },
-  });
+  const queryClient = useQueryClient();
+  const canMark = useHasPermission("COMPLIANCE_WRITE");
+  const [confirming, setConfirming] = useState(false);
+  const [marked, setMarked] = useState<number | null>(null);
+  const previewKey = { params: { query: { month } } };
+  const { data, error, isPending } = api.useQuery("get", "/api/v1/compliance/export/preview", previewKey);
+  const markReported = api.useMutation("post", "/api/v1/compliance/mark-reported");
 
   if (isPending) return <Loading />;
   if (error || !data) {
     return <p className="text-danger" role="alert">Данните за месеца не можаха да се заредят.</p>;
+  }
+
+  const paidCount = data.rows.filter((row) => row.assignment_status === "PAID").length;
+  const unpaidCount = data.rows.filter((row) => row.assignment_status !== "PAID" && row.assignment_status !== "REPORTED").length;
+
+  function markMonth() {
+    markReported.mutate({ body: { month } }, {
+      onSuccess: (result) => {
+        setMarked(result.marked_count);
+        setConfirming(false);
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/compliance/export/preview", previewKey] });
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/trainer-assignments"] });
+      },
+    });
   }
 
   const counts = { D1: `${data.d1_form_count} ${data.d1_form_count === 1 ? "лист" : "листа"}`,
@@ -84,7 +107,7 @@ function MonthPreview({ month }: { month: string }) {
     <div className="space-y-4">
       {data.rows.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-          Няма одобрени хонорари с планирано плащане през {formatMonth(`${month}-01`)}. Файловете ще бъдат празни
+          Няма одобрени хонорари с плащане през {formatMonth(`${month}-01`)}. Файловете ще бъдат празни
           образци.
         </p>
       ) : (
@@ -99,8 +122,9 @@ function MonthPreview({ month }: { month: string }) {
               <th scope="col" className="px-3 py-2">Възлагане</th>
               <th scope="col" className="px-3 py-2">Курс</th>
               <th scope="col" className="px-3 py-2">Месец на услугата (D1)</th>
-              <th scope="col" className="px-3 py-2">Планирано плащане</th>
+              <th scope="col" className="px-3 py-2">Дата на плащане</th>
               <th scope="col" className="px-3 py-2">Договор подписан</th>
+              <th scope="col" className="px-3 py-2">Статус</th>
             </tr>
           </thead>
           <tbody className="animate-fade-in">
@@ -115,6 +139,7 @@ function MonthPreview({ month }: { month: string }) {
                 <td className="px-3 py-2">
                   {row.contract_signed ? "Да" : <span className="text-warning">Не</span>}
                 </td>
+                <td className="px-3 py-2"><AssignmentStatusBadge status={row.assignment_status} /></td>
               </tr>
             ))}
           </tbody>
@@ -136,6 +161,37 @@ function MonthPreview({ month }: { month: string }) {
           </div>
         ))}
       </div>
+
+      {canMark && (paidCount > 0 || marked !== null) && (
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+          <h2 className="font-semibold">След подаване към НАП</h2>
+          {marked !== null && <p role="status" className="text-success">Отбелязани като отчетени: {marked}.</p>}
+          {paidCount > 0 && !confirming && (
+            <button type="button" onClick={() => { setMarked(null); setConfirming(true); }}
+              className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover">
+              Отбележи платените като отчетени ({paidCount})
+            </button>
+          )}
+          {confirming && (
+            <div className="space-y-3">
+              <p>
+                {paidCount} {paidCount === 1 ? "платен хонорар става" : "платени хонорара стават"} „Отчетено“.
+                {unpaidCount > 0 && ` ${unpaidCount} още неплатени остават, докато не се платят.`} Подадохте ли D1 и D6?
+              </p>
+              <div className="flex gap-3">
+                <button type="button" disabled={markReported.isPending} onClick={markMonth}
+                  className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+                  {markReported.isPending ? "Записване…" : "Да, отбележи"}
+                </button>
+                <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-border px-4 py-2">
+                  Отказ
+                </button>
+              </div>
+            </div>
+          )}
+          <FormError message={markReported.error ? apiError(markReported.error)?.message ?? "Не можа да се запише." : null} />
+        </div>
+      )}
     </div>
   );
 }

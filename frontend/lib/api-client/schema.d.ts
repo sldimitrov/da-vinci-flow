@@ -37,6 +37,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audit_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -148,6 +164,23 @@ export interface paths {
         get: operations["compliance_export_preview"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/mark-reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description After D1 / D6 are filed: every PAID fee of the month becomes REPORTED (ADR-0004). Repeating it marks 0. */
+        post: operations["compliance_mark_reported"];
         delete?: never;
         options?: never;
         head?: never;
@@ -852,6 +885,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trainer-assignments/{assignment_id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CONTRACTED → PAID: the net fee was paid outside the system (ADR-0004). */
+        post: operations["trainer_assignments_mark_paid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/mark-reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PAID → REPORTED: D1 / D6 filed outside the system. */
+        post: operations["trainer_assignments_mark_reported"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainer-assignments/{assignment_id}/undo-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PAID → CONTRACTED for a payment marked by mistake; a reason is required. */
+        post: operations["trainer_assignments_undo_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trainers": {
         parameters: {
             query?: never;
@@ -953,6 +1037,24 @@ export interface components {
             full_name: string;
             status: components["schemas"]["TrainerStatusEnum"];
         };
+        AuditEventListItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            actor_type: string;
+            /** Format: uuid */
+            actor_id: string | null;
+            actor_name: string | null;
+            action: string;
+            resource_type: string;
+            /** Format: uuid */
+            resource_id: string;
+            request_id: string | null;
+            before_json: unknown;
+            after_json: unknown;
+            metadata_json: unknown;
+        };
         /**
          * @description * `ANY` - ANY
          *     * `AFTER_1959` - AFTER_1959
@@ -987,10 +1089,21 @@ export interface components {
             trainer_name: string;
             /** @description First day of each service month with income; one D1 form each. */
             service_months: string[];
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Actual once marked paid, else planned.
+             */
             payment_date: string;
             contract_signed: boolean;
             calculation_version: number;
+            assignment_status: components["schemas"]["TrainerAssignmentStatusEnum"];
+        };
+        ComplianceMarkReportedRequest: {
+            /** @description YYYY-MM */
+            month: string;
+        };
+        ComplianceMarkReportedResult: {
+            marked_count: number;
         };
         ConfirmPaymentsRequest: {
             installments: number[];
@@ -1538,6 +1651,13 @@ export interface components {
          * @enum {string}
          */
         OptionEnum: "ONE_TIME" | "INSTALLMENTS";
+        PaginatedAuditEventListItemList: {
+            items: components["schemas"]["AuditEventListItem"][];
+            page: number;
+            page_size: number;
+            total: number;
+            has_next: boolean;
+        };
         PaginatedCourseList: {
             items: components["schemas"]["Course"][];
             page: number;
@@ -1771,6 +1891,10 @@ export interface components {
             fee_share_percent: string;
             /** Format: date-time */
             completed_at: string | null;
+            /** Format: date */
+            paid_on: string | null;
+            /** Format: date-time */
+            reported_at: string | null;
             notes: string | null;
             /** Format: date-time */
             created_at: string;
@@ -1792,13 +1916,16 @@ export interface components {
          *     * `cancel` - cancel
          *     * `complete` - complete
          *     * `finalize_acceptance` - finalize_acceptance
+         *     * `mark_paid` - mark_paid
+         *     * `mark_reported` - mark_reported
          *     * `prepare_contract` - prepare_contract
          *     * `sign_contract` - sign_contract
          *     * `start_acceptance` - start_acceptance
+         *     * `undo_payment` - undo_payment
          *     * `update_fee_share` - update_fee_share
          * @enum {string}
          */
-        TrainerAssignmentDetailAllowedActionsEnum: "activate" | "approve_calculation" | "calculate" | "cancel" | "complete" | "finalize_acceptance" | "prepare_contract" | "sign_contract" | "start_acceptance" | "update_fee_share";
+        TrainerAssignmentDetailAllowedActionsEnum: "activate" | "approve_calculation" | "calculate" | "cancel" | "complete" | "finalize_acceptance" | "mark_paid" | "mark_reported" | "prepare_contract" | "sign_contract" | "start_acceptance" | "undo_payment" | "update_fee_share";
         TrainerAssignmentListItem: {
             /** Format: uuid */
             id: string;
@@ -1813,6 +1940,13 @@ export interface components {
             /** Format: decimal */
             gross_fee: string | null;
             fee_currency: string | null;
+        };
+        TrainerAssignmentMarkPaidRequest: {
+            /** Format: date */
+            paid_on: string;
+        };
+        TrainerAssignmentPaymentUndoRequest: {
+            reason: string;
         };
         /**
          * @description * `DRAFT` - Draft
@@ -2035,6 +2169,59 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_events_list: {
+        parameters: {
+            query?: {
+                /** @description One action code, or several separated by commas. */
+                action?: string;
+                actor_id?: string;
+                date_from?: string;
+                date_to?: string;
+                page?: number;
+                page_size?: number;
+                resource_id?: string;
+                resource_type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAuditEventListItemList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2360,6 +2547,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComplianceExportPreview"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compliance_mark_reported: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplianceMarkReportedRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ComplianceMarkReportedRequest"];
+                "multipart/form-data": components["schemas"]["ComplianceMarkReportedRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplianceMarkReportedResult"];
                 };
             };
             401: {
@@ -4995,6 +5231,201 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_mark_paid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainerAssignmentMarkPaidRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerAssignmentMarkPaidRequest"];
+                "multipart/form-data": components["schemas"]["TrainerAssignmentMarkPaidRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_mark_reported: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerAssignmentDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trainer_assignments_undo_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainerAssignmentPaymentUndoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainerAssignmentPaymentUndoRequest"];
+                "multipart/form-data": components["schemas"]["TrainerAssignmentPaymentUndoRequest"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

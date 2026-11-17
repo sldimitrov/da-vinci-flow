@@ -17,7 +17,7 @@ def facts(status, today=START, **extra):
 
 class AllowedActionsTests(SimpleTestCase):
     def test_each_status_offers_its_next_steps(self):
-        """ADR-0002: run the course, accept, calculate, then the contract."""
+        """ADR-0002: run the course, accept, calculate, then the contract; ADR-0004: paid, then reported."""
         expected = {
             'DRAFT': ['activate', 'update_fee_share', 'cancel'],
             'ACTIVE': ['complete', 'update_fee_share'],
@@ -25,7 +25,9 @@ class AllowedActionsTests(SimpleTestCase):
             'ACCEPTED': ['update_fee_share'],
             'CALCULATED': ['prepare_contract'],
             'CONTRACT_READY': ['prepare_contract', 'sign_contract'],
-            'CONTRACTED': [],
+            'CONTRACTED': ['mark_paid'],
+            'PAID': ['undo_payment', 'mark_reported'],
+            'REPORTED': [],
             'CANCELLED': [],
         }
         for status, actions in expected.items():

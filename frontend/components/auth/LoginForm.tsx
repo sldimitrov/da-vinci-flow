@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "@/lib/api-client/client";
+import { apiError } from "@/lib/api-client/errors";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { ME_QUERY_KEY, useMe } from "@/lib/auth/use-me";
 
@@ -36,7 +37,8 @@ export function LoginForm() {
     );
   }
 
-  const errorCode = login.error && "error" in login.error ? login.error.error.code : login.error ? "NETWORK" : null;
+  // A 500 or a proxy failure has a plain-text body: treat it like a network error.
+  const errorCode = login.error ? apiError(login.error)?.code ?? "NETWORK" : null;
   const errorMessage =
     errorCode === "INVALID_CREDENTIALS"
       ? "Невалиден имейл или парола."

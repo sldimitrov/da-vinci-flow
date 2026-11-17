@@ -127,7 +127,7 @@ class ComplianceExportPreviewApiTests(TestCase):
             'assignment_code': self.assignment.code, 'course_name': self.assignment.course.name,
             'trainer_name': self.assignment.trainer.full_name, 'service_months': [last],
             'payment_date': PAYMENT_DATE.isoformat(), 'contract_signed': False,
-            'calculation_version': self.calculation.version_no,
+            'calculation_version': self.calculation.version_no, 'assignment_status': 'CALCULATED',
         }])
         self.assertEqual((body['d1_form_count'], body['d6_column_count']), (1, 1))
         self.assertNotIn(self.assignment.trainer.personal_id, response.content.decode())

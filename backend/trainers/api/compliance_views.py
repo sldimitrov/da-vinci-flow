@@ -13,7 +13,9 @@ from documents.services.downloads import export_download_record
 from documents.services.spreadsheet import XLSX_MIME
 from shared.api.permissions import Requires
 from shared.api.serializers import ErrorResponseSerializer
+from trainers.domain.choices import AssignmentStatus
 from trainers.selectors.compliance_export import compliance_export_file, compliance_export_preview
+from trainers.services.compliance import compliance_month_mark_reported
 
 REPORT_TYPES = ['D1', 'D6']
 MONTH_PATTERN = r'^\d{4}-(0[1-9]|1[0-2])$'
@@ -44,9 +46,10 @@ class ComplianceExportPreviewApi(APIView):
             service_months = serializers.ListField(child=serializers.DateField(),
                                                    help_text='First day of each service month with income; '
                                                              'one D1 form each.')
-            payment_date = serializers.DateField()
+            payment_date = serializers.DateField(help_text='Actual once marked paid, else planned.')
             contract_signed = serializers.BooleanField()
             calculation_version = serializers.IntegerField()
+            assignment_status = serializers.ChoiceField(choices=AssignmentStatus.choices)
 
         rows = RowSerializer(many=True)
         d1_form_count = serializers.IntegerField()
@@ -62,6 +65,34 @@ class ComplianceExportPreviewApi(APIView):
 
         preview = compliance_export_preview(user=request.user, month=month)
         return Response(self.OutputSerializer(preview).data)
+
+
+class ComplianceMarkReportedApi(APIView):
+    """After D1 / D6 are filed: every PAID fee of the month becomes REPORTED (ADR-0004). Repeating it marks 0."""
+
+    permission_classes = [Requires(Perm.COMPLIANCE_WRITE)]
+
+    class InputSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'ComplianceMarkReported'
+
+        month = serializers.RegexField(MONTH_PATTERN, help_text='YYYY-MM')
+
+    class OutputSerializer(serializers.Serializer):
+        class Meta:
+            ref_name = 'ComplianceMarkReportedResult'
+
+        marked_count = serializers.IntegerField()
+
+    @extend_schema(operation_id='compliance_mark_reported', tags=['compliance'], request=InputSerializer,
+                   responses={200: OutputSerializer, 401: ErrorResponseSerializer, 403: ErrorResponseSerializer,
+                              422: ErrorResponseSerializer})
+    def post(self, request):
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        month = datetime.date.fromisoformat(f'{serializer.validated_data["month"]}-01')
+        marked = compliance_month_mark_reported(user=request.user, month=month)
+        return Response(self.OutputSerializer({'marked_count': marked}).data)
 
 
 class ComplianceExportApi(APIView):

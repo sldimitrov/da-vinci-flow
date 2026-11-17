@@ -15,8 +15,10 @@ import { formatDate, formatMoney } from "@/lib/formatting";
 
 import { AcceptanceSection } from "./AcceptanceSection";
 import { AssignmentStatusBadge } from "./AssignmentStatusBadge";
+import { localToday } from "./dates";
 import { DeclarationSection } from "./DeclarationSection";
 import { FeeSection } from "./FeeSection";
+import { PaymentSection } from "./PaymentSection";
 import {
   ASSIGNMENT_BLOCKER_LABELS,
   ASSIGNMENT_STATUS_LABELS,
@@ -146,6 +148,7 @@ function Workspace({ assignment, queryParams }: { assignment: Assignment; queryP
         <AcceptanceSection assignment={assignment} onSaved={saved} />
         <FeeSection assignment={assignment} onSaved={saved} />
         <ContractSection assignment={assignment} onSaved={saved} />
+        <PaymentSection assignment={assignment} onSaved={saved} />
       </div>
     </>
   );
@@ -272,10 +275,4 @@ function ContractSection({ assignment, onSaved }: { assignment: Assignment; onSa
       )}
     </section>
   );
-}
-
-/** Today as "YYYY-MM-DD" in the browser's time zone (the backend rejects future dates). */
-function localToday(): string {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }

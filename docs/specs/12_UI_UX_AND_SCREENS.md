@@ -223,7 +223,7 @@ Workspace screens calculate presentation from allowed_actions + blockers. The UI
 | UI-020 | /users                | Users & Roles   | Restricted user administration.                                            |
 | UI-021 | /audit                | Audit Explorer  | Append-only event search/read.                                             |
 | UI-022 | /jobs                 | Background Jobs | Job status, retry eligibility, failure diagnostics.                        |
-| UI-023 | /documents            | Documents       | GeneratedDocument search/version/download.                                 |
+| UI-023 | /documents            | Documents       | GeneratedDocument search/version/download. MVP (2026-11-12): documents are rendered on download, not stored, so the page is the download history (DOCUMENT_DOWNLOADED / EXPORT_DOWNLOADED audit events). |
 | UI-024 | /settings/legal-rules | Legal Rules     | Restricted rule lifecycle/admin, separated from operations.                |
 
 ## **7.1 Home Dashboard**

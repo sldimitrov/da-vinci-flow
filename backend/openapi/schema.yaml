@@ -108,6 +108,78 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/audit-events:
+    get:
+      operationId: audit_events_list
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+          minLength: 1
+        description: One action code, or several separated by commas.
+      - in: query
+        name: actor_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: resource_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: resource_type
+        schema:
+          type: string
+          minLength: 1
+      tags:
+      - audit
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditEventListItemList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/login:
     post:
       operationId: auth_login
@@ -380,6 +452,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ComplianceExportPreview'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/compliance/mark-reported:
+    post:
+      operationId: compliance_mark_reported
+      description: 'After D1 / D6 are filed: every PAID fee of the month becomes REPORTED
+        (ADR-0004). Repeating it marks 0.'
+      tags:
+      - compliance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplianceMarkReportedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ComplianceMarkReportedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ComplianceMarkReportedRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplianceMarkReportedResult'
           description: ''
         '401':
           content:
@@ -2873,6 +2991,187 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/trainer-assignments/{assignment_id}/mark-paid:
+    post:
+      operationId: trainer_assignments_mark_paid
+      description: 'CONTRACTED → PAID: the net fee was paid outside the system (ADR-0004).'
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentMarkPaidRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentMarkPaidRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentMarkPaidRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/mark-reported:
+    post:
+      operationId: trainer_assignments_mark_reported
+      description: 'PAID → REPORTED: D1 / D6 filed outside the system.'
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trainer-assignments/{assignment_id}/undo-payment:
+    post:
+      operationId: trainer_assignments_undo_payment
+      description: PAID → CONTRACTED for a payment marked by mistake; a reason is
+        required.
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainer-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentPaymentUndoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentPaymentUndoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrainerAssignmentPaymentUndoRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainerAssignmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/trainers:
     get:
       operationId: trainers_list
@@ -3276,6 +3575,52 @@ components:
       - full_name
       - id
       - status
+    AuditEventListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        actor_type:
+          type: string
+        actor_id:
+          type: string
+          format: uuid
+          nullable: true
+        actor_name:
+          type: string
+          nullable: true
+        action:
+          type: string
+        resource_type:
+          type: string
+        resource_id:
+          type: string
+          format: uuid
+        request_id:
+          type: string
+          nullable: true
+        before_json:
+          nullable: true
+        after_json:
+          nullable: true
+        metadata_json: {}
+      required:
+      - action
+      - actor_id
+      - actor_name
+      - actor_type
+      - after_json
+      - before_json
+      - id
+      - metadata_json
+      - occurred_at
+      - request_id
+      - resource_id
+      - resource_type
     CohortEnum:
       enum:
       - ANY
@@ -3365,18 +3710,39 @@ components:
         payment_date:
           type: string
           format: date
+          description: Actual once marked paid, else planned.
         contract_signed:
           type: boolean
         calculation_version:
           type: integer
+        assignment_status:
+          $ref: '#/components/schemas/TrainerAssignmentStatusEnum'
       required:
       - assignment_code
+      - assignment_status
       - calculation_version
       - contract_signed
       - course_name
       - payment_date
       - service_months
       - trainer_name
+    ComplianceMarkReportedRequest:
+      type: object
+      properties:
+        month:
+          type: string
+          minLength: 1
+          description: YYYY-MM
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      required:
+      - month
+    ComplianceMarkReportedResult:
+      type: object
+      properties:
+        marked_count:
+          type: integer
+      required:
+      - marked_count
     ConfirmPaymentsRequest:
       type: object
       properties:
@@ -4717,6 +5083,27 @@ components:
       description: |-
         * `ONE_TIME` - One-time payment
         * `INSTALLMENTS` - Monthly installments
+    PaginatedAuditEventListItemList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - has_next
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEventListItem'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        has_next:
+          type: boolean
     PaginatedCourseList:
       type: object
       required:
@@ -5283,6 +5670,14 @@ components:
           type: string
           format: date-time
           nullable: true
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        reported_at:
+          type: string
+          format: date-time
+          nullable: true
         notes:
           type: string
           nullable: true
@@ -5346,6 +5741,8 @@ components:
       - id
       - lock_version
       - notes
+      - paid_on
+      - reported_at
       - service_end_date
       - service_start_date
       - status
@@ -5358,9 +5755,12 @@ components:
       - cancel
       - complete
       - finalize_acceptance
+      - mark_paid
+      - mark_reported
       - prepare_contract
       - sign_contract
       - start_acceptance
+      - undo_payment
       - update_fee_share
       type: string
       description: |-
@@ -5370,9 +5770,12 @@ components:
         * `cancel` - cancel
         * `complete` - complete
         * `finalize_acceptance` - finalize_acceptance
+        * `mark_paid` - mark_paid
+        * `mark_reported` - mark_reported
         * `prepare_contract` - prepare_contract
         * `sign_contract` - sign_contract
         * `start_acceptance` - start_acceptance
+        * `undo_payment` - undo_payment
         * `update_fee_share` - update_fee_share
     TrainerAssignmentListItem:
       type: object
@@ -5412,6 +5815,23 @@ components:
       - service_start_date
       - status
       - trainer
+    TrainerAssignmentMarkPaidRequest:
+      type: object
+      properties:
+        paid_on:
+          type: string
+          format: date
+      required:
+      - paid_on
+    TrainerAssignmentPaymentUndoRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
     TrainerAssignmentStatusEnum:
       enum:
       - DRAFT

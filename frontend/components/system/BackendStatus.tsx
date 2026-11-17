@@ -1,6 +1,7 @@
 "use client";
 
 import { api } from "@/lib/api-client/client";
+import { apiError } from "@/lib/api-client/errors";
 
 /** Shows whether the frontend can reach the backend and the backend is ready. */
 export function BackendStatus() {
@@ -14,8 +15,10 @@ export function BackendStatus() {
     return <Status tone="success" label="Бекенд: свързан" />;
   }
   // 503 from the backend: reachable but not ready (e.g. migrations missing).
-  if (error && "error" in error) {
-    const checks = error.error.details?.checks as Record<string, string> | undefined;
+  // apiError: a proxy failure gives a plain-text body, which means "no connection" below.
+  const failure = apiError(error);
+  if (failure) {
+    const checks = failure.details?.checks as Record<string, string> | undefined;
     const failing = checks ? Object.entries(checks).filter(([, value]) => value !== "ok") : [];
     return (
       <Status

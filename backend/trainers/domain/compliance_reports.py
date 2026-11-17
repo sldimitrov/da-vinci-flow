@@ -49,8 +49,9 @@ class ReportSource:
     personal_id: str | None
     contract_signed: bool
     calculation_version: int
-    payment_date: datetime.date
+    payment_date: datetime.date          # actual once marked paid (ADR-0004), else planned
     net_snapshot: dict
+    assignment_status: str = ''
 
     @property
     def trainer_name(self) -> str:
@@ -116,6 +117,7 @@ class PreviewRow:
     payment_date: datetime.date
     contract_signed: bool
     calculation_version: int
+    assignment_status: str
 
 
 def preview_rows(sources: list[ReportSource]) -> list[PreviewRow]:
@@ -125,7 +127,7 @@ def preview_rows(sources: list[ReportSource]) -> list[PreviewRow]:
             assignment_code=source.assignment_code, course_name=source.course_name, trainer_name=source.trainer_name,
             service_months=[datetime.date.fromisoformat(m['month']) for m in _months_with_income(source)],
             payment_date=source.payment_date, contract_signed=source.contract_signed,
-            calculation_version=source.calculation_version,
+            calculation_version=source.calculation_version, assignment_status=source.assignment_status,
         )
         for source in _sorted(sources)
     ]
