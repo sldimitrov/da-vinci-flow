@@ -369,8 +369,8 @@ paths:
     get:
       operationId: compliance_export
       description: |-
-        D1 or D6 for one month (by planned payment date) on the official form, as .xlsx, with a „Данни“
-        sheet of the source rows. D1 has the full ЕГН / ЛНЧ; every download is audited.
+        D1 or D6 for the fees paid in one month on the official form, as .xlsx, with a „Данни“ sheet of the
+        source rows. D1 has the full ЕГН / ЛНЧ; every download is audited.
       parameters:
       - in: query
         name: month
@@ -3686,8 +3686,10 @@ components:
             $ref: '#/components/schemas/ComplianceExportPreviewRow'
         d1_form_count:
           type: integer
+          description: 'D1 forms in the file: paid fees, per person and month.'
         d6_column_count:
           type: integer
+          description: 'D6 columns in the file: service months.'
       required:
       - d1_form_count
       - d6_column_count
@@ -3706,7 +3708,7 @@ components:
           items:
             type: string
             format: date
-          description: First day of each service month with income; one D1 form each.
+          description: First day of each service month with income.
         payment_date:
           type: string
           format: date
@@ -3717,12 +3719,21 @@ components:
           type: integer
         assignment_status:
           $ref: '#/components/schemas/TrainerAssignmentStatusEnum'
+        is_forecast:
+          type: boolean
+          description: 'Approved but not paid yet: not in the D1 / D6 files.'
+        in_d1:
+          type: boolean
+          description: Has contributions, so it has a D1 and a share of D6; false
+            when no contributions are due (e.g. below the minimum wage, self-insured).
       required:
       - assignment_code
       - assignment_status
       - calculation_version
       - contract_signed
       - course_name
+      - in_d1
+      - is_forecast
       - payment_date
       - service_months
       - trainer_name

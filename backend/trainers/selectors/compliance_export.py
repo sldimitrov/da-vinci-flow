@@ -1,6 +1,8 @@
-"""The approved calculations a D1 / D6 export covers (UC-B9, decided 2026-11-05).
+"""The approved calculations a D1 / D6 export covers (UC-B9, decided 2026-11-05, revised 2026-11-17).
 
-A calculation belongs to the month of its planned payment date (no actual payments yet, UC-B8).
+The files contain only fees marked paid (ADR-0004), by the month of the actual payment: an approved but
+unpaid fee is a forecast, never a filed obligation (accountant's guide, 2026-11-17). The preview also
+lists the unpaid fees whose planned payment falls in the month, marked as a forecast.
 Calculations from before the net part (gross only) have no month breakdown and are left out.
 Reads the full personal number (spec 09: RESTRICTED); the export view audits every download.
 """
@@ -18,6 +20,7 @@ from trainers.domain.compliance_reports import (
     ReportSource,
     d1_forms,
     d6_columns,
+    d6_matches_d1_check,
     preview_rows,
     source_table,
 )
@@ -41,10 +44,12 @@ class ComplianceExportPreview:
 
 
 def compliance_export_preview(*, user: User, month: datetime.date) -> ComplianceExportPreview:
-    """Who the month's D1 / D6 will include, before downloading. No personal number, so not audited."""
-    sources = compliance_report_sources(user=user, month=month)
-    return ComplianceExportPreview(rows=preview_rows(sources), d1_form_count=len(d1_forms(sources)),
-                                   d6_column_count=len(d6_columns(sources)))
+    """Who the month's D1 / D6 will include, before downloading, plus the unpaid fees planned for the month
+    (a forecast). The counts are of the files. No personal number, so not audited."""
+    sources = compliance_report_sources(user=user, month=month, include_planned=True)
+    paid = [s for s in sources if s.paid]
+    return ComplianceExportPreview(rows=preview_rows(sources), d1_form_count=len(d1_forms(paid)),
+                                   d6_column_count=len(d6_columns(paid, payment_month=month)))
 
 
 def compliance_export_file(*, user: User, report_type: str, month: datetime.date) -> ComplianceFile:
@@ -52,24 +57,28 @@ def compliance_export_file(*, user: User, report_type: str, month: datetime.date
     company = user.company
     sources = compliance_report_sources(user=user, month=month)
     table = source_table(sources)
+    forms = d1_forms(sources)
+    columns = d6_columns(sources, payment_month=month)
+    d6_matches_d1_check(forms, columns)
     if report_type == 'D1':
-        forms = d1_forms(sources)
         return ComplianceFile(nap_d1_render(company_code=company.eik, forms=forms, source=table), len(forms))
-    columns = d6_columns(sources)
     content = nap_d6_render(company_code=company.eik, company_name=company.legal_name,
                             email=company.notification_email, columns=columns, source=table)
     return ComplianceFile(content, len(columns))
 
 
-def compliance_report_calculations(*, user: User, month: datetime.date) -> QuerySet[FeeCalculation]:
-    """Every approved calculation of the company whose payment falls in `month` (any day of it): the actual
-    payment date once the fee is marked paid (ADR-0004), the planned one until then."""
+def compliance_report_calculations(*, user: User, month: datetime.date,
+                                   include_planned: bool = False) -> QuerySet[FeeCalculation]:
+    """Every approved calculation of the company marked paid in `month` (any day of it, ADR-0004). With
+    `include_planned`, also the unpaid ones whose planned payment date is in `month` (preview only)."""
     paid = Q(assignment__status__in=PAID_STATUSES)
+    in_month = paid & Q(assignment__paid_on__year=month.year, assignment__paid_on__month=month.month)
+    if include_planned:
+        in_month |= ~paid & Q(planned_payment_date__year=month.year, planned_payment_date__month=month.month)
     return (
         FeeCalculation.objects
         .filter(assignment__company=user.company, status=CalculationStatus.APPROVED)
-        .filter((paid & Q(assignment__paid_on__year=month.year, assignment__paid_on__month=month.month))
-                | (~paid & Q(planned_payment_date__year=month.year, planned_payment_date__month=month.month)))
+        .filter(in_month)
     )
 
 
@@ -79,10 +88,11 @@ def compliance_report_assignment_ids(*, user: User, month: datetime.date, status
     return [c.assignment_id for c in calculations.order_by('assignment__code') if c.details_snapshot.get('net')]
 
 
-def compliance_report_sources(*, user: User, month: datetime.date) -> list[ReportSource]:
+def compliance_report_sources(*, user: User, month: datetime.date,
+                              include_planned: bool = False) -> list[ReportSource]:
     """The month's approved calculations as report rows; gross-only calculations (no net part) are left out."""
     calculations = (
-        compliance_report_calculations(user=user, month=month)
+        compliance_report_calculations(user=user, month=month, include_planned=include_planned)
         .select_related('assignment__trainer', 'assignment__course')
         .prefetch_related('assignment__contracts')
         .order_by('assignment__code')
@@ -94,7 +104,9 @@ def compliance_report_sources(*, user: User, month: datetime.date) -> list[Repor
             continue
         assignment = calculation.assignment
         trainer = assignment.trainer
+        paid = assignment.status in PAID_STATUSES
         sources.append(ReportSource(
+            trainer_id=str(trainer.id),
             assignment_code=assignment.code,
             course_name=assignment.course.name,
             trainer_first_name=trainer.first_name,
@@ -104,8 +116,9 @@ def compliance_report_sources(*, user: User, month: datetime.date) -> list[Repor
             personal_id=trainer.personal_id,
             contract_signed=any(c.status == ContractStatus.SIGNED for c in assignment.contracts.all()),
             calculation_version=calculation.version_no,
-            payment_date=assignment.paid_on if assignment.status in PAID_STATUSES else calculation.planned_payment_date,
+            payment_date=assignment.paid_on if paid else calculation.planned_payment_date,
             net_snapshot=net,
             assignment_status=assignment.status,
+            paid=paid,
         ))
     return sources

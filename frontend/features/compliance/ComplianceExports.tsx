@@ -17,14 +17,15 @@ const REPORTS = [
     type: "D1",
     title: "Декларация обр. 1 (D1) — по обучител",
     description:
-      "Един файл за всички обучители от таблицата: отделен лист-образец за всеки обучител и месец на услугата. " +
-      "ЕГН, фамилия, осигурителен доход и вноските за сметка на лицето и на възложителя.",
+      "Един лист-образец за всеки осигурен обучител и месец на услугата (всичките му хонорари за месеца " +
+      "заедно). ЕГН, фамилия, вид осигурен 14, осигурителен доход и вноските за сметка на лицето и на възложителя.",
   },
   {
     type: "D6",
     title: "Декларация обр. 6 (D6) — за фирмата",
     description:
-      "Един образец за цялата фирма: вноските по фондове, събрани от всички обучители в таблицата.",
+      "Един образец за цялата фирма: вноските по фондове (лице + възложител), събрани по месец на услугата, " +
+      "вид плащане 4, дата — последният ден на месеца на плащане.",
   },
 ] as const;
 
@@ -55,10 +56,11 @@ export function ComplianceExports() {
     <div className="max-w-4xl space-y-4">
       <p className="text-sm text-muted">
         D1 и D6 от одобрените изчисления на хонорари, за да ги подадете към НАП с вашия софтуер. Не избирате
-        обучител: файлът съдържа <strong>всички хонорари, платени в избрания месец</strong> (още неплатените — по
-        планираната дата на плащане).
-        Кодовете на НАП (корекция, вид осигурен, вид плащане), дните и часовете остават за попълване. Листът
-        „Данни“ показва откъде идва всяка сума. D1 съдържа пълния ЕГН / ЛНЧ; всяко изтегляне се записва в одита.
+        обучител: файловете съдържат <strong>всички хонорари, платени в избрания месец, по които има
+        осигуровки</strong>. Още неплатените са показани като прогноза и не влизат. Хонорар без осигуровки (под
+        минималната заплата, самоосигуряващо се лице) няма D1 и не добавя нищо към D6.
+        Кодът за корекция, дните и часовете остават за попълване. Листът „Данни“ показва откъде идва всяка
+        сума. D1 съдържа пълния ЕГН / ЛНЧ; всяко изтегляне се записва в одита.
       </p>
 
       <label className="flex items-center gap-3 text-sm">
@@ -100,7 +102,7 @@ function MonthPreview({ month }: { month: string }) {
     });
   }
 
-  const counts = { D1: `${data.d1_form_count} ${data.d1_form_count === 1 ? "лист" : "листа"}`,
+  const counts = { D1: `${data.d1_form_count} ${data.d1_form_count === 1 ? "образец" : "образеца"}`,
     D6: `${data.d6_column_count} ${data.d6_column_count === 1 ? "месец" : "месеца"} на услугата` };
 
   return (
@@ -114,17 +116,18 @@ function MonthPreview({ month }: { month: string }) {
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-medium">
-            Включени във файловете ({data.rows.length})
+            Хонорари за месеца ({data.rows.length})
           </caption>
           <thead className="border-b border-border bg-canvas text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th scope="col" className="px-3 py-2">Обучител</th>
               <th scope="col" className="px-3 py-2">Възлагане</th>
               <th scope="col" className="px-3 py-2">Курс</th>
-              <th scope="col" className="px-3 py-2">Месец на услугата (D1)</th>
+              <th scope="col" className="px-3 py-2">Месец на услугата</th>
               <th scope="col" className="px-3 py-2">Дата на плащане</th>
               <th scope="col" className="px-3 py-2">Договор подписан</th>
               <th scope="col" className="px-3 py-2">Статус</th>
+              <th scope="col" className="px-3 py-2">В D1 / D6</th>
             </tr>
           </thead>
           <tbody className="animate-fade-in">
@@ -140,6 +143,15 @@ function MonthPreview({ month }: { month: string }) {
                   {row.contract_signed ? "Да" : <span className="text-warning">Не</span>}
                 </td>
                 <td className="px-3 py-2"><AssignmentStatusBadge status={row.assignment_status} /></td>
+                <td className="px-3 py-2">
+                  {row.is_forecast ? (
+                    <span className="text-warning">Не — прогноза, неплатен</span>
+                  ) : row.in_d1 ? (
+                    "Да"
+                  ) : (
+                    <span className="text-muted">Не — без осигуровки</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
