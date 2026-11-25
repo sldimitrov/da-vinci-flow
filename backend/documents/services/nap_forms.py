@@ -4,9 +4,11 @@ The templates are the official 2024 forms (docs/documents/05_D1_…, 05_D6_…),
 and versioned there (spec 10 §4). The cell addresses below were read from the forms' boxes (borders);
 a new version of a form is a new template file and a new cell map, never an edit of this one.
 
-Only what the system knows is filled in. NAP codes (correction, type of insured person, payment type,
-economic activity, …), days and hours stay blank for the accountant. Every workbook also gets a „Данни“
-sheet with the source rows, so each number on the forms can be traced to an assignment and calculation.
+Only what the system knows is filled in. Since 2026-11-17 that includes the codes for a civil contract
+(D1 т. 12 вид осигурен 14, D6 т. 8 вид плащане 4) and D6 т. 18 (last day of the payment month). The other
+NAP codes (correction, economic activity, …), days and hours stay blank for the accountant. Every workbook
+also gets a „Данни“ sheet with the source rows, so each number on the forms can be traced to an assignment
+and calculation.
 """
 from __future__ import annotations
 
@@ -46,6 +48,7 @@ class D1Cells:
     PERSONAL_ID = ('U', 8, 10)     # 5. ЕГН / ЛНЧ
     LAST_NAME = 'AP8'              # 6. Фамилия
     INITIALS = ('D', 12, 2)        # 7. Инициали
+    INSURED_TYPE = ('H', 12, 2)    # 12. Вид осигурен
     INSURABLE_BASE = (22, 'Y', 'AB')     # 21. Осигурителен доход
     PENSION_PAYER = (22, 'AH', 'AK')     # 22. ДОО без ТЗПБ — за сметка на осигурителя
     PENSION_PERSON = (22, 'AM', 'AP')    #                  — за сметка на осигуреното лице
@@ -62,6 +65,7 @@ class D6Cells:
     NAME = 'K8'                    # 2. Наименование
     EMAIL = 'G10'                  # 4. E-mail
     COLUMN_STARTS = ('N', 'W', 'AF', 'AO')
+    PAYMENT_TYPE = (7, 13, 2)      # 8. Вид плащане: 2 cells (offset from the column start, row, width)
     PERIOD_ROW = 14                # 9. Месец (2 boxes) и година (4 boxes)
     PENSION_ROW = 16               # 10. Дължими вноски за ДОО
     UPF_ROW = 20                   # 12. ДЗПО в УПФ
@@ -84,6 +88,7 @@ def nap_d1_render(*, company_code: str, forms: list[D1Form], source: SourceTable
         _boxes(sheet, D1Cells.PERSONAL_ID, form.personal_id or '')
         _put(sheet, D1Cells.LAST_NAME, form.last_name.upper(), LEFT)
         _boxes(sheet, D1Cells.INITIALS, form.initials)
+        _boxes(sheet, D1Cells.INSURED_TYPE, form.insured_type)
         _amount(sheet, D1Cells.INSURABLE_BASE, form.insurable_base)
         _amount(sheet, D1Cells.PENSION_PAYER, form.pension.payer)
         _amount(sheet, D1Cells.PENSION_PERSON, form.pension.person)
@@ -121,6 +126,10 @@ def nap_d6_render(*, company_code: str, company_name: str, email: str | None, co
 def _d6_column(sheet: Worksheet, start: str, column: D6Column) -> None:
     first = _column_index(start)
     letter = get_column_letter
+    offset, row, width = D6Cells.PAYMENT_TYPE
+    payment_type = f'{letter(first + offset)}{row}'
+    _merge(sheet, f'{payment_type}:{letter(first + offset + width - 1)}{row}')
+    _put(sheet, payment_type, column.payment_type, CENTER, font=SMALL_VALUE_FONT)
     _boxes(sheet, (start, D6Cells.PERIOD_ROW, 2), f'{column.month:%m}', font=SMALL_VALUE_FONT)
     _boxes(sheet, (letter(first + 2), D6Cells.PERIOD_ROW, 4), f'{column.month:%Y}', font=SMALL_VALUE_FONT)
     for row, value in ((D6Cells.PENSION_ROW, column.pension), (D6Cells.UPF_ROW, column.upf),
@@ -129,8 +138,7 @@ def _d6_column(sheet: Worksheet, start: str, column: D6Column) -> None:
         box = f'{start}{row}:{letter(first + D6Cells.WIDTH - 1)}{row + 1}'
         _merge(sheet, box)
         _put(sheet, f'{start}{row}', _money(value), RIGHT, font=SMALL_VALUE_FONT)
-    if column.payment_date:
-        _boxes(sheet, (start, D6Cells.PAYMENT_DATE_ROW, 8), f'{column.payment_date:%d%m%Y}', font=SMALL_VALUE_FONT)
+    _boxes(sheet, (start, D6Cells.PAYMENT_DATE_ROW, 8), f'{column.payment_date:%d%m%Y}', font=SMALL_VALUE_FONT)
 
 
 def _with_source(workbook: Workbook, source: SourceTable) -> bytes:

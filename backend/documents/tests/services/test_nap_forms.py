@@ -41,6 +41,7 @@ class NapD1RenderTests(SimpleTestCase):
         self.assertEqual(boxes(sheet, 4, 'AR', 13), '999000777')                 # 4. Код на задълженото лице
         self.assertEqual(boxes(sheet, 8, 'U', 10), '8105155003')                 # 5. ЕГН
         self.assertEqual((sheet['AP8'].value, boxes(sheet, 12, 'D', 2)), ('БЕЛЧЕВА', 'АМ'))   # 6, 7
+        self.assertEqual(boxes(sheet, 12, 'H', 2), '14')                         # 12. Вид осигурен
         self.assertEqual((sheet['Y22'].value, sheet['AB22'].value), ('1125', '00'))           # 21
         self.assertEqual((sheet['AH22'].value, sheet['AK22'].value), ('92', '48'))            # 22 осигурител
         self.assertEqual((sheet['AM22'].value, sheet['AP22'].value), ('74', '03'))            # 22 лице
@@ -59,7 +60,7 @@ class NapD1RenderTests(SimpleTestCase):
 class NapD6RenderTests(SimpleTestCase):
     def test_a_column_per_month_and_a_new_sheet_after_four(self):
         months = [D6Column(month=datetime.date(2026, m, 1), pension=Decimal('166.51'), upf=Decimal('56.25'),
-                           health=Decimal('90.00'), payment_date=datetime.date(2027, 3, 16) if m == 8 else None)
+                           health=Decimal('90.00'), payment_date=datetime.date(2027, 3, 31))
                   for m in range(8, 13)]
 
         book = load_workbook(BytesIO(nap_d6_render(company_code='999000777', company_name='Демо ЕООД',
@@ -73,8 +74,10 @@ class NapD6RenderTests(SimpleTestCase):
         self.assertEqual(boxes(sheet, 14, 'AO', 6), '112026')           # fourth column: November
         self.assertEqual([sheet[f'N{r}'].value for r in (16, 20, 24)], ['166.51', '56.25', '90.00'])  # 10, 12, 14
         self.assertIn('N16:V17', [str(r) for r in sheet.merged_cells.ranges])   # one box for the amount
-        self.assertEqual(boxes(sheet, 33, 'N', 8), '16032027')          # 18. Дата на изплащане
-        self.assertEqual(boxes(sheet, 33, 'W', 8), '')                  # different days → blank
+        self.assertEqual((sheet['U13'].value, sheet['AD13'].value), ('4', '4'))   # 8. Вид плащане
+        self.assertIn('U13:V13', [str(r) for r in sheet.merged_cells.ranges])
+        self.assertEqual(boxes(sheet, 33, 'N', 8), '31032027')          # 18. Дата: end of the payment month
+        self.assertEqual(boxes(sheet, 33, 'W', 8), '31032027')
         self.assertEqual(boxes(book['D6 (2)'], 14, 'N', 6), '122026')
 
     def test_no_months_gives_one_blank_form_with_the_company(self):

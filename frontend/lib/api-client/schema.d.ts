@@ -141,8 +141,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description D1 or D6 for one month (by planned payment date) on the official form, as .xlsx, with a „Данни“
-         *     sheet of the source rows. D1 has the full ЕГН / ЛНЧ; every download is audited.
+         * @description D1 or D6 for the fees paid in one month on the official form, as .xlsx, with a „Данни“ sheet of the
+         *     source rows. D1 has the full ЕГН / ЛНЧ; every download is audited.
          */
         get: operations["compliance_export"];
         put?: never;
@@ -1080,14 +1080,16 @@ export interface components {
         };
         ComplianceExportPreview: {
             rows: components["schemas"]["ComplianceExportPreviewRow"][];
+            /** @description D1 forms in the file: paid fees, per person and month. */
             d1_form_count: number;
+            /** @description D6 columns in the file: service months. */
             d6_column_count: number;
         };
         ComplianceExportPreviewRow: {
             assignment_code: string;
             course_name: string;
             trainer_name: string;
-            /** @description First day of each service month with income; one D1 form each. */
+            /** @description First day of each service month with income. */
             service_months: string[];
             /**
              * Format: date
@@ -1097,6 +1099,10 @@ export interface components {
             contract_signed: boolean;
             calculation_version: number;
             assignment_status: components["schemas"]["TrainerAssignmentStatusEnum"];
+            /** @description Approved but not paid yet: not in the D1 / D6 files. */
+            is_forecast: boolean;
+            /** @description Has contributions, so it has a D1 and a share of D6; false when no contributions are due (e.g. below the minimum wage, self-insured). */
+            in_d1: boolean;
         };
         ComplianceMarkReportedRequest: {
             /** @description YYYY-MM */

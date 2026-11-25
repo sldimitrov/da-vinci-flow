@@ -44,16 +44,19 @@ class ComplianceExportPreviewApi(APIView):
             course_name = serializers.CharField()
             trainer_name = serializers.CharField()
             service_months = serializers.ListField(child=serializers.DateField(),
-                                                   help_text='First day of each service month with income; '
-                                                             'one D1 form each.')
+                                                   help_text='First day of each service month with income.')
             payment_date = serializers.DateField(help_text='Actual once marked paid, else planned.')
             contract_signed = serializers.BooleanField()
             calculation_version = serializers.IntegerField()
             assignment_status = serializers.ChoiceField(choices=AssignmentStatus.choices)
+            is_forecast = serializers.BooleanField(help_text='Approved but not paid yet: not in the D1 / D6 files.')
+            in_d1 = serializers.BooleanField(help_text='Has contributions, so it has a D1 and a share of D6; '
+                                                       'false when no contributions are due (e.g. below the '
+                                                       'minimum wage, self-insured).')
 
         rows = RowSerializer(many=True)
-        d1_form_count = serializers.IntegerField()
-        d6_column_count = serializers.IntegerField()
+        d1_form_count = serializers.IntegerField(help_text='D1 forms in the file: paid fees, per person and month.')
+        d6_column_count = serializers.IntegerField(help_text='D6 columns in the file: service months.')
 
     @extend_schema(operation_id='compliance_export_preview', tags=['compliance'], parameters=[FilterSerializer],
                    responses={200: OutputSerializer, 401: ErrorResponseSerializer, 403: ErrorResponseSerializer,
@@ -96,8 +99,8 @@ class ComplianceMarkReportedApi(APIView):
 
 
 class ComplianceExportApi(APIView):
-    """D1 or D6 for one month (by planned payment date) on the official form, as .xlsx, with a „Данни“
-    sheet of the source rows. D1 has the full ЕГН / ЛНЧ; every download is audited."""
+    """D1 or D6 for the fees paid in one month on the official form, as .xlsx, with a „Данни“ sheet of the
+    source rows. D1 has the full ЕГН / ЛНЧ; every download is audited."""
 
     permission_classes = [Requires(Perm.COMPLIANCE_READ)]
 
