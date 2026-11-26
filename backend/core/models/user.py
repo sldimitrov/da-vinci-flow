@@ -94,12 +94,20 @@ class User(AbstractBaseUser):
         # Django's login refuses inactive users; only ACTIVE users may sign in.
         return self.status == UserStatus.ACTIVE
 
-    # Django admin needs these three. Admin is routed only in local
-    # development (ADR-0001 decision 9); everywhere else they are False, so
-    # even a mistakenly routed admin would refuse everyone.
+    # Django admin needs these three. Admin is routed only when ADMIN_ENABLED
+    # (local development, or a server that opted in: ADR-0005); otherwise they
+    # are False, so even a mistakenly routed admin would refuse everyone.
+    # Even then only users with USER_ADMIN (the ADMIN role) get in: the admin
+    # bypasses service commands and audit, so ordinary users must not reach it.
     @property
     def is_staff(self):
-        return settings.ADMIN_ENABLED and self.is_active
+        if not (settings.ADMIN_ENABLED and self.is_active):
+            return False
+        # Imported here: core.selectors imports core.models.
+        from core.rbac import Perm
+        from core.selectors.rbac import get_permission_codes
+
+        return Perm.USER_ADMIN in get_permission_codes(self)
 
     def has_perm(self, perm, obj=None):
         return self.is_staff

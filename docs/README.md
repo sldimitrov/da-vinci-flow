@@ -24,6 +24,7 @@ For repository-wide working rules, read the root `AGENTS.md` first.
 | `docs/adr/` | Architecture decision records | New ADRs are added; accepted ones are not rewritten |
 | `docs/exec-plans/` | Milestone execution plans (`active/`, `completed/`) | Yes |
 | `docs/guides/` | How we write code: conventions and style guides | Yes |
+| `docs/deployment/` | How to install and run the application on a server (`SERVER_SETUP.md`) | Yes |
 | `docs/meetings/` | Decisions from team meetings, with links to the ADRs/specs they changed | Yes (new file per meeting) |
 | `docs/use-cases/` | Use cases (Bulgarian) with Mermaid diagrams, open questions and validation checklists, following the user flow | Yes |
 | `docs/documents/` | Blank document forms the system must produce (contract, declarations, НАП forms), mapped to process steps in its README | **No** for the forms (reference copies); README yes |
@@ -120,6 +121,8 @@ Decisions that change a specification baseline are recorded under `docs/adr/`. W
 | ADR-0001 | `docs/adr/0001-django-backend-stack.md` | Django + DRF replaces FastAPI + SQLAlchemy + Alembic; `backend/` and `frontend/` replace `apps/api` and `apps/web` |
 | ADR-0002 | `docs/adr/0002-trainer-fee-and-contract-after-course.md` | The trainer's fee (50% of the money received) and the civil contract come after the course; new assignment order |
 | ADR-0003 | `docs/adr/0003-legal-rule-sets-and-net-fee.md` | Versioned legal rule sets (edited on "Правни правила", activated by the accountant) and the net fee calculation — MVP of spec 11 |
+| ADR-0004 | `docs/adr/0004-manual-payout-and-reporting.md` | Paid and reported are marked by hand; no payout objects or bank reconciliation (MVP of spec 03 §10–11) |
+| ADR-0005 | `docs/adr/0005-production-admin-access.md` | Django admin can be switched on for the server (`DJANGO_ADMIN_ENABLED`), reachable only through an SSH tunnel (proposed) |
 
 ---
 

@@ -1,0 +1,24 @@
+# Development overlay (spec 16 §23). Selected by COMPOSE_FILE in the root .env.
+#
+#   docker compose up -d                        only the database (as before)
+#   docker compose --profile stack up -d --build  the whole stack, production-like,
+#                                               at https://localhost
+services:
+  db:
+    ports:
+      # Localhost only. Must match POSTGRES_PORT in backend/.env (Django on the
+      # host connects here).
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+  caddy:
+    profiles: [stack]
+  web:
+    profiles: [stack]
+  api:
+    profiles: [stack]
+
+networks:
+  # Docker can't publish a port of a container that sits only on an internal
+  # network, so locally app_net is a normal network.
+  app_net:
+    internal: false

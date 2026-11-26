@@ -1,9 +1,104 @@
-# Local development services. Start with:  docker compose up -d
+# Da Vinci Flow: the canonical service topology (spec 16 §5, §6, §10).
 #
-# Every value (database name, user, password, port) comes from backend/.env,
-# the same file Django reads, so there is only one place to configure.
+# Always used together with one overlay, chosen by COMPOSE_FILE in the root .env
+# (copy .env.example):
+#   compose.local.yaml       development: publishes the database port; the rest of
+#                            the stack only starts with --profile stack
+#   compose.production.yaml  the server: restarts, limits, log rotation and the
+#                            admin port for the SSH tunnel
+#
+# Two kinds of settings:
+#   - root .env               Compose-level values (overlay, address, ports, image tag)
+#   - APP_ENV_FILE            the application's settings (Django, PostgreSQL);
+#                             default backend/.env, the same file Django reads locally
+#
+# Not here yet: the worker and scheduler containers (no background jobs exist).
 name: da-vinci-flow
 
-include:
-  - path: infra/docker/postgres.yaml
-    env_file: backend/.env
+services:
+  # The only entry point: HTTPS, routing, security headers (spec 16 §12).
+  caddy:
+    # Pinned exactly; upgrade deliberately (spec 16 §22).
+    image: caddy:2.11.8-alpine
+    networks: [edge_net]
+    ports:
+      # Defaults to localhost, so nothing is reachable from the network until
+      # CADDY_BIND_ADDRESS is set on purpose (spec 16 §4).
+      - "${CADDY_BIND_ADDRESS:-127.0.0.1}:${CADDY_HTTPS_PORT:-443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds Caddy's internal certificate authority (private key): keep it.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  # Next.js user interface (frontend/Dockerfile).
+  web:
+    build:
+      context: frontend
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        BUILD_TIMESTAMP: ${BUILD_TIMESTAMP:-unknown}
+    image: da-vinci-flow-web:${APP_IMAGE_TAG:-current}
+    networks: [edge_net]
+
+  # Django API under gunicorn (backend/Dockerfile). Migrations are not run on
+  # start: run them as a one-off command (spec 16 §14):
+  #   docker compose run --rm api python manage.py migrate
+  api:
+    build:
+      context: backend
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        BUILD_TIMESTAMP: ${BUILD_TIMESTAMP:-unknown}
+    image: da-vinci-flow-api:${APP_IMAGE_TAG:-current}
+    env_file: ${APP_ENV_FILE:-backend/.env}
+    environment:
+      # Inside Docker the database is the `db` service, whatever the env file
+      # says for running Django directly on the host.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    networks: [edge_net, app_net]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # PostgreSQL. Reads POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD from the
+  # same env file as Django, so the two always match. The password only takes
+  # effect when the data volume is first created.
+  db:
+    # Pinned to an exact minor release; minor updates after a backup, major
+    # updates are a separate migration (spec 16 §22).
+    image: postgres:17.11
+    env_file: ${APP_ENV_FILE:-backend/.env}
+    networks: [app_net]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # SQL files here run once, when the data volume is first created
+      # (creates the `app` schema, spec 07 §2.1).
+      - ./infra/docker/postgres-initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  # Caddy → web / api. No database here.
+  edge_net: {}
+  # api → db. Internal: no route to the outside world.
+  app_net:
+    internal: true
+
+volumes:
+  # A volume is storage, not a backup (spec 17). `docker compose down -v`
+  # deletes it.
+  postgres-data: {}
+  caddy-data: {}
+  caddy-config: {}

@@ -105,6 +105,26 @@ jobs:
         if: failure()
         run: cat runserver.log || true
 
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # The Dockerfiles must keep building (dependencies, collectstatic, next build).
+      - name: Build the backend image
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t da-vinci-flow-api:ci backend
+
+      - name: Build the frontend image
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t da-vinci-flow-web:ci frontend
+
+      # Server images must not run as root (spec 16 §8).
+      - name: Images run as a non-root user
+        run: |
+          test "$(docker run --rm da-vinci-flow-api:ci id -u)" != "0"
+          test "$(docker run --rm da-vinci-flow-web:ci id -u)" != "0"
+
   compose:
     name: Compose
     runs-on: ubuntu-latest
@@ -112,13 +132,28 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # compose.yaml reads backend/.env, which is git-ignored. The example
-      # file has safe placeholder values and is enough to validate the config.
+      # The api and db services read backend/.env, which is git-ignored. The
+      # example file has safe placeholder values and is enough to validate.
       - name: Create backend/.env from the example
         run: cp backend/.env.example backend/.env
 
-      - name: Validate Docker Compose configuration
-        run: docker compose config --quiet
+      # compose.yaml is always used with an overlay (spec 16 §9).
+      - name: Validate Docker Compose configuration (local and production)
+        run: |
+          docker compose -f compose.yaml -f compose.local.yaml config --quiet
+          docker compose -f compose.yaml -f compose.production.yaml config --quiet
+
+      # Deploy/backup/restore scripts run on the server; ShellCheck is
+      # preinstalled on GitHub's Ubuntu runners.
+      - name: ShellCheck the server scripts
+        run: shellcheck -x -P scripts scripts/*.sh
+
+      - name: Validate the Caddyfile
+        run: |
+          image=$(docker compose -f compose.yaml config --images | grep '^caddy:')
+          docker run --rm -e SITE_ADDRESS=localhost \
+            -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
   frontend:
     name: Frontend

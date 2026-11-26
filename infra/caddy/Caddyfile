@@ -1,0 +1,37 @@
+# Caddy: the only HTTP entry point (spec 16 §12).
+#
+# SITE_ADDRESS is the host name or IP address people type in the browser
+# (root .env). Django's DJANGO_ALLOWED_HOSTS must contain it too.
+
+{$SITE_ADDRESS} {
+	# Certificate from Caddy's own certificate authority. Browsers warn until
+	# its root certificate is installed on the device (see
+	# docs/deployment/SERVER_SETUP.md).
+	tls internal
+
+	# The Django admin and its static files are never routed here; the admin
+	# is reached only through an SSH tunnel (ADR-0005).
+	@admin path /admin /admin/* /static/*
+	handle @admin {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	# Matches Django's own headers (spec 09). No HSTS yet: see
+	# SECURE_HSTS_SECONDS in the guide.
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	encode zstd gzip
+}

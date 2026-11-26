@@ -1,0 +1,36 @@
+# Keeps secrets, local state and caches out of the backend image (spec 16 §8).
+# The build context is backend/, so paths are relative to it.
+
+# Secrets and local configuration: the server passes its own environment.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Local Python environment and caches
+venv/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated at build time inside the image
+staticfiles/
+media/
+
+# Database files and dumps
+*.sqlite3
+*.dump
+*.backup
+*.sql.gz
+
+# Agent/editor notes, not needed at runtime
+AGENTS.md
+CLAUDE.md
+.vscode/
+.idea/
