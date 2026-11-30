@@ -3,6 +3,8 @@ from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, override_settings
 
 from core.models import User
+from core.rbac import RoleCode
+from core.services.rbac import assign_roles
 from core.tests.helpers import make_company, make_user
 
 PASSWORD = 'Test-password-42'
@@ -71,22 +73,39 @@ class LoginTests(TestCase):
 
 
 class AdminAccessTests(TestCase):
-    """Admin is for local development only (ADR-0001 decision 9)."""
+    """Admin only when ADMIN_ENABLED, and only for the ADMIN role (ADR-0001 decision 9, ADR-0005)."""
+
+    def _admin_user(self, **kwargs):
+        user = make_user(**kwargs)
+        assign_roles(user, [RoleCode.ADMIN])
+        return user
 
     @override_settings(ADMIN_ENABLED=True)
-    def test_active_users_can_use_admin_when_enabled(self):
-        user = make_user()
+    def test_admin_role_can_use_admin_when_enabled(self):
+        user = self._admin_user()
 
         self.assertTrue(user.is_staff)
         self.assertTrue(user.has_perm('core.change_company'))
+        self.assertTrue(user.has_module_perms('core'))
+
+    @override_settings(ADMIN_ENABLED=True)
+    def test_users_without_admin_role_cannot_use_admin(self):
+        accountant = make_user(email='accountant@example.test')
+        assign_roles(accountant, [RoleCode.ACCOUNTANT])
+
+        for user in (make_user(email='no-roles@example.test'), accountant):
+            with self.subTest(email=user.email):
+                self.assertFalse(user.is_staff)
+                self.assertFalse(user.has_perm('core.change_company'))
+                self.assertFalse(user.has_module_perms('core'))
 
     @override_settings(ADMIN_ENABLED=True)
     def test_inactive_users_cannot_use_admin(self):
-        self.assertFalse(make_user(status=User.Status.DISABLED).is_staff)
+        self.assertFalse(self._admin_user(status=User.Status.DISABLED).is_staff)
 
     @override_settings(ADMIN_ENABLED=False)
     def test_nobody_can_use_admin_when_disabled(self):
-        user = make_user()
+        user = self._admin_user()
 
         self.assertFalse(user.is_staff)
         self.assertFalse(user.has_perm('core.change_company'))

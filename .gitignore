@@ -68,6 +68,9 @@ frontend/test-results/
 # Django user-uploaded files
 backend/media/
 
+# Django collected static files (python manage.py collectstatic)
+backend/staticfiles/
+
 # Word/Excel lock files
 ~$*
 

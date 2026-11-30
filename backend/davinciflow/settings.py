@@ -10,12 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-import os
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
+from davinciflow.env import env, env_bool, validate_secret_key
 from shared.observability.config import build_logging_config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -26,30 +25,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 
-def env(name, default=None):
-    value = os.environ.get(name, default)
-    if value is None:
-        raise ImproperlyConfigured(
-            f'Missing required environment variable {name}. '
-            'Copy backend/.env.example to backend/.env and fill it in.'
-        )
-    return value
+# Deployment checklist: https://docs.djangoproject.com/en/stable/howto/deployment/checklist/
+# Check a server configuration with: python manage.py check --deploy
 
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = env_bool('DJANGO_DEBUG', False)
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = env('DJANGO_SECRET_KEY')
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
+# Without DEBUG, a placeholder or short key stops startup instead of signing
+# real session cookies with a guessable key.
+validate_secret_key(SECRET_KEY, debug=DEBUG)
 
 ALLOWED_HOSTS = [h.strip() for h in env('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 
-# Django admin is for local development only (ADR-0001 decision 9; spec 09:
-# never routed in staging/production).
-ADMIN_ENABLED = DEBUG
+# Django admin: on in local development, off on servers unless switched on
+# explicitly. On the server it is reachable only through an SSH tunnel, never
+# through the reverse proxy (ADR-0005, deviating from ADR-0001 decision 9).
+ADMIN_ENABLED = env_bool('DJANGO_ADMIN_ENABLED', DEBUG)
 
 
 # Application definition
@@ -79,6 +72,8 @@ MIDDLEWARE = [
     # First, so the request ID covers everything else and every request is logged.
     'shared.observability.middleware.RequestLoggingMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # Serves collected static files (the admin's CSS/JS) when DEBUG is off.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -218,6 +213,23 @@ CSRF_FAILURE_VIEW = 'shared.api.csrf.csrf_failure'
 # Next.js dev server.
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in env('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
+# HTTPS and security headers (spec 09, spec 16 §12).
+# On a server Django runs behind the Caddy reverse proxy, which terminates HTTPS
+# and sets X-Forwarded-Proto. Trusting it lets Django see requests as secure, so
+# the Secure session/CSRF cookies work. Only safe because Django's port is
+# never published to the network, so every request has gone through Caddy (or
+# an administrator's SSH tunnel).
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Caddy redirects HTTP to HTTPS, so Django doesn't.
+SECURE_SSL_REDIRECT = False
+# HSTS tells browsers to refuse plain HTTP for this host for N seconds. Off by
+# default: switch it on only once the server's HTTPS certificate is final, or a
+# certificate mistake locks every browser out for that long.
+SECURE_HSTS_SECONDS = int(env('SECURE_HSTS_SECONDS', '0'))
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+
 LOGGING = build_logging_config(
     level=env('LOG_LEVEL', 'INFO').upper(),
     log_format=env('LOG_FORMAT', 'console' if DEBUG else 'json').lower(),
@@ -264,6 +276,21 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+# `python manage.py collectstatic` copies the static files here (done when the
+# server image is built); WhiteNoise serves them from here.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    # Gzip/Brotli copies of the static files. Not the "Manifest" variant: that
+    # one fails every page with a static file until collectstatic has run, which
+    # would break the tests and local runs with DEBUG off.
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

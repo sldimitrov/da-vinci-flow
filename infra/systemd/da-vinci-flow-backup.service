@@ -1,0 +1,14 @@
+# Nightly database backup (spec 17 §8: run by the host, not by the app).
+# Install: see docs/deployment/SERVER_SETUP.md §7. Adjust User= and the paths
+# if the repository is not checked out in /srv/da-vinci-flow/deploy.
+[Unit]
+Description=Da Vinci Flow database backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# A user in the `docker` group that owns /srv/da-vinci-flow.
+User=dvf
+WorkingDirectory=/srv/da-vinci-flow/deploy
+ExecStart=/srv/da-vinci-flow/deploy/scripts/backup_db.sh

@@ -8,6 +8,7 @@ djangorestframework==3.18.1
 docxtpl==0.20.2
 drf-spectacular==0.30.0
 et_xmlfile==2.0.0
+gunicorn==27.0.1
 inflection==0.5.1
 Jinja2==3.1.6
 jsonschema==4.26.0
@@ -27,3 +28,4 @@ sqlparse==0.6.0
 typing_extensions==4.16.0
 tzdata==2026.4
 uritemplate==4.2.0
+whitenoise==6.12.0

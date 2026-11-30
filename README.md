@@ -40,8 +40,14 @@ da-vinci-flow/
 │   └── requirements.txt
 ├── frontend/           Next.js app (App Router)
 ├── docs/               project documentation and specifications
-├── infra/docker/       Docker Compose service definitions
-├── compose.yaml        local services (PostgreSQL): docker compose up -d
+├── infra/caddy/        Caddyfile (HTTPS reverse proxy on the server)
+├── infra/docker/       PostgreSQL first-start scripts
+├── infra/systemd/      nightly backup timer for the server
+├── scripts/            server scripts: deploy, rollback, backup, restore, checks
+├── compose.yaml        all services (Caddy, Next.js, Django, PostgreSQL)
+├── compose.local.yaml  development overlay: database port, optional full stack
+├── compose.production.yaml  server overlay (docs/deployment/SERVER_SETUP.md)
+├── .env.example        Compose settings: copy to .env
 ├── .githooks/          shared git hooks (pre-commit)
 ├── .github/            PR template
 └── .gitmessage         commit message template
@@ -118,14 +124,24 @@ Open `backend/.env` and fill in:
 
 ### 3. Start the database
 
-**Option A: Docker (recommended).** From the repository root:
+**Option A: Docker (recommended).** From the repository root, copy the Compose
+settings once:
+
+```bash
+cp .env.example .env
+```
+
+If you changed `POSTGRES_PORT` in `backend/.env`, set the same value in this
+`.env` (it decides which local port the database container listens on). Then:
 
 ```bash
 docker compose up -d
 ```
 
-This starts PostgreSQL 17 using the `POSTGRES_*` values from `backend/.env`,
-so there's nothing else to configure. On first start it also creates the `app`
+This starts PostgreSQL 17 using the `POSTGRES_*` values from `backend/.env`.
+The root `.env` selects the development overlay (`compose.local.yaml`), so only
+the database starts; the full stack (Caddy, Next.js, Django in containers) is
+described in [the practice guide](docs/deployment/LOCAL_PRACTICE.md). On first start it also creates the `app`
 schema that holds all application tables (see
 [The `app` schema](#the-app-schema)). Data is kept in a Docker volume between
 restarts.
@@ -136,7 +152,12 @@ restarts.
 | Check it's healthy | `docker compose ps` |
 | Stop it (data is kept) | `docker compose down` |
 | Delete all data and start fresh | `docker compose down -v` |
-| Open a SQL shell | `docker compose exec postgres psql -U postgres -d da_vinci_flow`, then `SET search_path TO app;` so `\dt` lists the tables |
+| Open a SQL shell | `docker compose exec db psql -U postgres -d da_vinci_flow`, then `SET search_path TO app;` so `\dt` lists the tables |
+
+> **Set up before November 2026?** The database service was renamed from
+> `postgres` to `db`. Create the root `.env` (above), then run
+> `docker compose up -d --remove-orphans` once: it replaces the old container
+> and keeps your data (same volume).
 
 **Option B: local PostgreSQL install.** Make sure PostgreSQL is running, then
 create an empty database and the `app` schema (from the repository root):
@@ -208,8 +229,9 @@ The `audit_events` table is append-only: a database trigger refuses `UPDATE`
 and `DELETE`. Never put passwords, ЕГН, IBANs or tokens in audit data; the
 helper refuses them. Browse events in the admin under *Audit events*.
 
-Backend: <http://localhost:8000>. Admin panel (local development only, when
-`DJANGO_DEBUG=True`): <http://localhost:8000/admin>, sign in with the email.
+Backend: <http://localhost:8000>. Admin panel (on when `DJANGO_DEBUG=True`, or
+with `DJANGO_ADMIN_ENABLED=True`): <http://localhost:8000/admin>, sign in with the email.
+Only users with the **ADMIN** role can sign in there.
 Users can't be added there yet (that comes with user management).
 
 Health checks (no login needed):
@@ -274,9 +296,14 @@ All backend configuration is read from `backend/.env` (see
 
 | Variable               | Required | Default         | Description                       |
 |------------------------|----------|-----------------|-----------------------------------|
-| `DJANGO_SECRET_KEY`    | yes      | —               | Django cryptographic signing key  |
-| `DJANGO_DEBUG`         | no       | `False`         | `True` for local development      |
+| `DJANGO_SECRET_KEY`    | yes      | —               | Django cryptographic signing key. With `DJANGO_DEBUG=False` it must be at least 50 characters and not a placeholder, or the backend refuses to start |
+| `DJANGO_DEBUG`         | no       | `False`         | `True` for local development. Only `true/false`, `1/0`, `yes/no`, `on/off` are accepted |
 | `DJANGO_ALLOWED_HOSTS` | no       | *(empty)*       | Comma-separated host names        |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | no | *(empty)*     | Comma-separated origins allowed to send changes, e.g. `http://localhost:3000` locally, `https://<host>` on a server |
+| `DJANGO_ADMIN_ENABLED` | no       | same as `DJANGO_DEBUG` | Routes the Django admin at `/admin`. On a server only via SSH tunnel ([ADR-0005](docs/adr/0005-production-admin-access.md)) |
+| `SECURE_HSTS_SECONDS`  | no       | `0`             | HSTS max-age. Keep `0` until the server's HTTPS certificate is final |
+| `GUNICORN_WORKERS`     | no       | `3`             | gunicorn worker processes (Docker image only) |
+| `GUNICORN_TIMEOUT`     | no       | `60`            | Seconds before gunicorn restarts a worker stuck on one request (Docker image only) |
 | `POSTGRES_DB`          | no       | `da_vinci_flow` | Database name                     |
 | `POSTGRES_USER`        | no       | `postgres`      | Database user                     |
 | `POSTGRES_PASSWORD`    | yes      | —               | Database password                 |
@@ -333,10 +360,15 @@ in the required values.
 **`docker compose up` fails with "port is already allocated" / "address already in use"**
 Another PostgreSQL (usually a local install) is using port 5432. Either stop it
 (on Windows: the `postgresql-x64-*` service in *Services*), or set
-`POSTGRES_PORT=5433` in `backend/.env` and run `docker compose up -d` again.
+`POSTGRES_PORT=5433` in both `backend/.env` and the root `.env`, and run
+`docker compose up -d` again.
 
 **`docker compose` says it can't find `backend/.env`**
 Create it first: see [step 2](#2-set-up-the-backend).
+
+**`docker compose up -d` builds images or starts Caddy/Next.js/Django**
+The root `.env` is missing, so Compose uses `compose.yaml` without the
+development overlay. Create it: see [step 3](#3-start-the-database).
 
 **`(shared.E001) PostgreSQL schema "app" does not exist`**
 The database has no `app` schema. With Docker, reset it (`docker compose down -v`,
@@ -365,6 +397,11 @@ Run `git config core.hooksPath .githooks` inside the repository.
 - [`docs/README.md`](docs/README.md): documentation index. Start here to find
   which of specifications 01–19 (architecture, domain model, processes, API,
   security, testing, deployment and more) covers your task
+- [`docs/deployment/SERVER_SETUP.md`](docs/deployment/SERVER_SETUP.md):
+  installing and running the application on a server (production settings,
+  admin access, backups)
+- [`docs/deployment/LOCAL_PRACTICE.md`](docs/deployment/LOCAL_PRACTICE.md):
+  running the full stack locally and rehearsing the server scripts
 - [`AGENTS.md`](AGENTS.md): implementation rules for developers and AI coding
   assistants (`CLAUDE.md` points to it)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): branching, commits, pull requests and

@@ -7,7 +7,8 @@ import davinciflow.urls
 
 
 class AdminRoutingTests(SimpleTestCase):
-    """/admin exists only in local development (ADR-0001 decision 9, spec 09)."""
+    """/admin exists only when ADMIN_ENABLED: local development, or a server that
+    switched it on with DJANGO_ADMIN_ENABLED (ADR-0001 decision 9, ADR-0005)."""
 
     def _routes(self):
         clear_url_caches()

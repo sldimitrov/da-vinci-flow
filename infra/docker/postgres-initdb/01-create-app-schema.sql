@@ -4,7 +4,7 @@
 --
 -- Run as a database superuser, connected to the application database:
 --   * Docker: runs automatically the first time the data volume is created
---     (mounted into /docker-entrypoint-initdb.d by infra/docker/postgres.yaml).
+--     (mounted into /docker-entrypoint-initdb.d by the db service in compose.yaml).
 --   * CI: .github/workflows/ci.yml runs it before `migrate`.
 --   * Local PostgreSQL install:
 --       psql -U postgres -d da_vinci_flow -f infra/docker/postgres-initdb/01-create-app-schema.sql

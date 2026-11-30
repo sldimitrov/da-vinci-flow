@@ -1,0 +1,44 @@
+# Server overlay (spec 16 §9, §19, §20). Selected by COMPOSE_FILE in the root
+# .env on the server. Check the result before applying it:
+#   docker compose config
+
+# Bounded Docker logs (spec 16 §20): at most 5 × 10 MB per container.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  web:
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  api:
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      # The server's localhost only, never the network: the Django admin is
+      # reached through an SSH tunnel to this port (ADR-0005).
+      - "127.0.0.1:${ADMIN_TUNNEL_PORT:-8000}:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  db:
+    restart: unless-stopped
+    logging: *logging
+    # No memory limit: PostgreSQL gets the largest share (spec 16 §20).
