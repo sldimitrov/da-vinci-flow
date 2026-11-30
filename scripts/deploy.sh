@@ -32,16 +32,24 @@ APP_IMAGE_TAG="$tag" GIT_SHA="$sha" \
 log "starting the database"
 docker compose up -d --wait db
 
+# The password in the env file only takes effect when the database volume is
+# first created. Check it over the network, as Django connects (connections
+# from 127.0.0.1 inside the container are trusted without a password).
+db_sh 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$(hostname -i)" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -qtAc "SELECT 1"' >/dev/null 2>&1 \
+  || die "the database rejects the POSTGRES_PASSWORD from the env file: the database volume was created with another password. Put the original password back; or, ONLY if this database holds nothing you need (e.g. a rehearsal), delete it with 'docker compose down -v' and deploy again."
+
 has_data="$(db_sh 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT to_regclass('"'"'app.django_migrations'"'"') IS NOT NULL"')"
 if [ "$has_data" = "t" ]; then
   scripts/backup_db.sh
+  after_failure="The previous version is still running. Do not retry blindly: read the error, then fix forward or restore the backup made above (guide §7)."
 else
   log "empty database (first deploy): no backup needed"
+  after_failure="This was the first deploy, so nothing else is running yet. Read the error above and fix it, then deploy again."
 fi
 
 log "applying migrations with the new image"
 if ! APP_IMAGE_TAG="$tag" docker compose run --rm --no-deps api python manage.py migrate --noinput; then
-  die "migration failed. The previous version is still running. Do not retry blindly: read the error, then fix forward or restore the backup made above (guide §7)."
+  die "migration failed. $after_failure"
 fi
 
 log "switching to $tag"

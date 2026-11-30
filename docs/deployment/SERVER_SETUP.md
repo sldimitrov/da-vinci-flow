@@ -4,7 +4,8 @@ This guide is for installing the application on a separate machine (the shared t
 people in other locations can use it through a browser. It grows with each step of the deployment work
 ([execution plan](../exec-plans/active/SERVER_DEPLOYMENT.md)). What to ask the server's administrators
 for is in [SERVER_HANDOVER.md](SERVER_HANDOVER.md). To practise all of this on your own machine first,
-see [LOCAL_PRACTICE.md](LOCAL_PRACTICE.md).
+see [LOCAL_PRACTICE.md](LOCAL_PRACTICE.md). The software a server needs is listed in
+[SOFTWARE_REQUIREMENTS.md](SOFTWARE_REQUIREMENTS.md).
 
 > **The server holds real data, so it is production.** `DJANGO_DEBUG` is always `False` there, secrets
 > never go into Git, and the database, Django and Next.js ports are never published to the network
@@ -417,6 +418,12 @@ line endings are fixed by `.gitattributes`, so re-clone if they are wrong.
 `docker compose ps` (which service is unhealthy?) and `docker compose logs --tail 100 api web caddy`.
 `/api/v1/health/ready` failing usually means a database or settings problem; `DisallowedHost` in the
 api log means `SITE_ADDRESS` is missing from `DJANGO_ALLOWED_HOSTS`.
+
+**`password authentication failed for user "postgres"` (deploy stops before or at the migrations)**
+PostgreSQL sets its password only once, when the database volume is first created. Changing
+`POSTGRES_PASSWORD` in `backend/.env` afterwards doesn't change the database's password. Put the
+original value back. On a server with real data, never delete the volume. Only on a throwaway copy
+(the rehearsal) is `docker compose down -v` an option: it deletes the database.
 
 **The browser says "connection is not private"**
 Caddy's root certificate isn't installed on that device (§4).

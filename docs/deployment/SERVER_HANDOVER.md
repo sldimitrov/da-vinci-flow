@@ -25,6 +25,7 @@ the server is treated as production.
 | Install / update script with automatic backup before every update, health checks and rollback | ready |
 | Nightly database backup (verified, checksummed, 14 days kept) as a systemd timer, plus a restore script | ready |
 | Step-by-step installation guide: [`docs/deployment/SERVER_SETUP.md`](SERVER_SETUP.md) | ready |
+| List of required software: [`docs/deployment/SOFTWARE_REQUIREMENTS.md`](SOFTWARE_REQUIREMENTS.md) | ready |
 
 **How it looks on the server:**
 
