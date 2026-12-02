@@ -3,6 +3,13 @@
 # SITE_ADDRESS is the host name or IP address people type in the browser
 # (root .env). Django's DJANGO_ALLOWED_HOSTS must contain it too.
 
+{
+	# Browsers don't say which site they want (no SNI) when the address is an
+	# IP, and behind Docker Caddy can't tell from the connection either. This
+	# makes Caddy use SITE_ADDRESS's certificate in that case.
+	default_sni {$SITE_ADDRESS}
+}
+
 {$SITE_ADDRESS} {
 	# Certificate from Caddy's own certificate authority. Browsers warn until
 	# its root certificate is installed on the device (see
