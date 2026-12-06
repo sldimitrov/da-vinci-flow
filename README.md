@@ -300,7 +300,7 @@ All backend configuration is read from `backend/.env` (see
 | `DJANGO_DEBUG`         | no       | `False`         | `True` for local development. Only `true/false`, `1/0`, `yes/no`, `on/off` are accepted |
 | `DJANGO_ALLOWED_HOSTS` | no       | *(empty)*       | Comma-separated host names        |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | no | *(empty)*     | Comma-separated origins allowed to send changes, e.g. `http://localhost:3000` locally, `https://<host>` on a server |
-| `DJANGO_ADMIN_ENABLED` | no       | same as `DJANGO_DEBUG` | Routes the Django admin at `/admin`. On a server only via SSH tunnel ([ADR-0005](docs/adr/0005-production-admin-access.md)) |
+| `DJANGO_ADMIN_ENABLED` | no       | same as `DJANGO_DEBUG` | Routes the Django admin at `/admin`. On the server it is reachable over the VPN, ADMIN role only ([ADR-0005](docs/adr/0005-production-admin-access.md)) |
 | `SECURE_HSTS_SECONDS`  | no       | `0`             | HSTS max-age. Keep `0` until the server's HTTPS certificate is final |
 | `GUNICORN_WORKERS`     | no       | `3`             | gunicorn worker processes (Docker image only) |
 | `GUNICORN_TIMEOUT`     | no       | `60`            | Seconds before gunicorn restarts a worker stuck on one request (Docker image only) |

@@ -16,14 +16,10 @@
 	# docs/deployment/SERVER_SETUP.md).
 	tls internal
 
-	# The Django admin and its static files are never routed here; the admin
-	# is reached only through an SSH tunnel (ADR-0005).
-	@admin path /admin /admin/* /static/*
-	handle @admin {
-		respond 404
-	}
-
-	handle /api/* {
+	# The Django admin and its static files (served by WhiteNoise) go to Django
+	# too, so ADMIN-role users can reach the admin over the VPN (ADR-0005).
+	@django path /api/* /admin /admin/* /static/*
+	handle @django {
 		reverse_proxy api:8000
 	}
 

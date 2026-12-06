@@ -16,9 +16,9 @@ see [LOCAL_PRACTICE.md](LOCAL_PRACTICE.md). The software a server needs is liste
 ## 1. How it fits together
 
 ```
-Browser ──HTTPS──▶ Caddy ──/api/*──▶ Django (gunicorn) ──▶ PostgreSQL
-                         └──other───▶ Next.js
-Developer ──SSH tunnel──▶ Django /admin (127.0.0.1:8000 on the server only)
+Browser ──HTTPS──▶ Caddy ──/api/*, /admin──▶ Django (gunicorn) ──▶ PostgreSQL
+                         └──other──────────▶ Next.js
+Developer ──SSH tunnel──▶ Django /admin (also on 127.0.0.1:8000 on the server)
 ```
 
 | Part | Runs as | Status |
@@ -175,7 +175,7 @@ Developer ─SSH tunnel─▶ 127.0.0.1:8000 (api, server only)
 | Path | Goes to |
 |---|---|
 | `/api/*` | Django |
-| `/admin`, `/admin/*`, `/static/*` | **404**, never routed (ADR-0005) |
+| `/admin`, `/admin/*`, `/static/*` | Django: the admin, if `DJANGO_ADMIN_ENABLED` is on, otherwise 404 (ADR-0005) |
 | everything else | Next.js |
 
 It uses `tls internal`: Caddy creates its own certificate authority and certificate. Browsers warn
@@ -262,7 +262,7 @@ certificate (§4).
 | Script | Does |
 |---|---|
 | `scripts/preflight.sh` | production overlay selected; `backend/.env` is `chmod 600` and has debug off; Compose config renders (lists the published ports); 2 GB free for backups |
-| `scripts/smoke.sh` | through Caddy, with its certificate verified: `/api/v1/health/ready` ok, `/api/v1/auth/me` 401, `/` 200, `/admin/` 404 |
+| `scripts/smoke.sh` | through Caddy, with its certificate verified: `/api/v1/health/ready` ok, `/api/v1/auth/me` 401, `/` 200, `/admin/` 302 (admin on) or 404 (admin off) |
 
 Both run inside `deploy.sh` and can be run on their own.
 
@@ -279,15 +279,17 @@ python manage.py assign_roles <email> ADMIN                           # locally
 docker compose exec api python manage.py assign_roles <email> ADMIN   # on the server
 ```
 
-**How it is reached on the server:** never through the public URL. Caddy does not route `/admin`; Django
-listens on the server's `127.0.0.1:8000` only, so you need SSH access to the server and a tunnel:
+**How it is reached on the server:** at `https://<SITE_ADDRESS>/admin/` for anyone on the VPN; only
+ADMIN-role users can sign in. The admin sign-in has no lockout, so give ADMIN users strong passwords
+(ADR-0005). The SSH tunnel still works as a fallback (Django also listens on the server's
+`127.0.0.1:8000`):
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 <user>@<server>
+ssh -L 8001:127.0.0.1:8000 <user>@<server>   # run on your own machine, not on the server
 ```
 
-then open <http://localhost:8000/admin> on your own machine (port set by `ADMIN_TUNNEL_PORT` in the root
-`.env`, published by `compose.production.yaml`; `localhost` must be in `DJANGO_ALLOWED_HOSTS`).
+then open <http://localhost:8001/admin> (server port set by `ADMIN_TUNNEL_PORT` in the root `.env`,
+published by `compose.production.yaml`; `localhost` must be in `DJANGO_ALLOWED_HOSTS`).
 
 **Shell and SQL on the server** (after `cd /srv/da-vinci-flow/deploy`):
 
@@ -352,9 +354,10 @@ backup is older than the code, deploy the matching version (§8) or run them del
 
 > **Limits of this first setup (spec 17 asks for more).** One backup a night means up to a day of
 > changes can be lost (spec 17 wants ≤ 15 minutes, with WAL archiving). The backups are on the same
-> server: if the server's disk is lost, so are they. Until an encrypted off-site copy exists, copy the
-> newest dump off the server regularly, e.g. `scp dvf@<server>:/srv/da-vinci-flow/backups/db-….dump .`,
-> and keep it encrypted: it contains personal data.
+> server: if the server's disk is lost, so are they. An encrypted copy in another place is needed:
+> either the administrators' own server backup includes `BACKUP_DIR`, or a script copies each dump,
+> encrypted, to storage they provide. Don't copy dumps to personal laptops: they contain personal
+> data, and spec 17 §4.1 rules that out as a backup strategy.
 
 Try a restore now and then (spec 17 §16): a backup only counts once it has been restored.
 
