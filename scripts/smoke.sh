@@ -40,7 +40,15 @@ done
 expect 200 /api/v1/health/ready '"status": *"ok"'
 expect 401 /api/v1/auth/me          # API reachable, sign-in enforced
 expect 200 /                        # Next.js renders
-expect 404 /admin/                  # admin never routed publicly (ADR-0005)
+
+# The admin is routed through Caddy; Django serves it only when DJANGO_ADMIN_ENABLED is on (ADR-0005).
+admin_on="$(docker compose exec -T api python manage.py shell -c \
+  'from django.conf import settings; print(settings.ADMIN_ENABLED)' 2>/dev/null | tail -n 1 || true)"
+if [ "$admin_on" = "True" ]; then
+  expect 302 /admin/                # redirects to the admin sign-in page
+else
+  expect 404 /admin/
+fi
 
 [ "$failed" = 0 ] || die "smoke test failed"
 log "smoke test passed for $base"

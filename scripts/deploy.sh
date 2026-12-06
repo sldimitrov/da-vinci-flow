@@ -57,6 +57,9 @@ for image in da-vinci-flow-api da-vinci-flow-web; do
   docker tag "$image:$tag" "$image:current"
 done
 docker compose up -d --no-build --wait --remove-orphans
+# Caddy reads the Caddyfile through a bind mount, and `git pull` replaces the
+# file, which a running container doesn't see. Recreate it (a second or two).
+docker compose up -d --no-build --wait --force-recreate caddy
 
 scripts/smoke.sh
 

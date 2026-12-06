@@ -32,7 +32,8 @@ the server is treated as production.
 ```
 Users' browsers ──HTTPS :443──▶ Caddy ──▶ Next.js (web)
                                      └──▶ Django (api) ──▶ PostgreSQL (db)
-Developer ──SSH──▶ server ──▶ Django admin on 127.0.0.1:8000 (never public)
+Developer ──SSH──▶ server ──▶ shell, backups, updates
+Django admin at /admin over the VPN (ADMIN-role users only)
 ```
 
 - Four Docker containers; **only Caddy listens on the network**, on one port (443) and one address that
@@ -91,7 +92,7 @@ Please fill in the right-hand column (or tell me if something isn't possible).
 The full procedure is in [`docs/deployment/SERVER_SETUP.md`](SERVER_SETUP.md), §5. You are welcome to
 run it yourselves; I'm happy to do it over SSH.
 
-**What I will not do:** expose the database or admin page to the network, store secrets in Git, or
+**What I will not do:** expose the database to the network, store secrets in Git, or
 copy production data to laptops.
 
 ## 5. Ongoing work on the server

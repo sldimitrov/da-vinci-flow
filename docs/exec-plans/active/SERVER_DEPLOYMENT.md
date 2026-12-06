@@ -11,7 +11,7 @@ through a browser, while the developer can still inspect and fix data (admin, sh
 | Date | Decision | Where |
 |---|---|---|
 | 2026-11-25 | The server holds real data, so it is production: `DJANGO_DEBUG=False`, backups required | this plan |
-| 2026-11-25 | Django admin may be switched on there (`DJANGO_ADMIN_ENABLED`), reachable only through an SSH tunnel, ADMIN role only | [ADR-0005](../../adr/0005-production-admin-access.md) (proposed) |
+| 2026-11-25 | Django admin may be switched on there (`DJANGO_ADMIN_ENABLED`), reachable only through an SSH tunnel, ADMIN role only; amended 2026-12-06: routed through Caddy, so reachable over the VPN | [ADR-0005](../../adr/0005-production-admin-access.md) (proposed) |
 | 2026-11-25 | Work in small iterations, each reviewed before the next | this plan |
 
 ## Iterations

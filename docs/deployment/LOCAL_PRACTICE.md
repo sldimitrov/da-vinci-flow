@@ -107,8 +107,8 @@ with your development user.
 | Stop everything (data kept) | `docker compose --profile stack down` |
 
 Things to try:
-- <https://localhost/admin/> gives **404**: Caddy never shows the admin. (In B the admin isn't reachable
-  at all; in C it is, through the "tunnel" port.)
+- <https://localhost/admin/> gives **404** here: Caddy passes `/admin` to Django, but in B
+  `DJANGO_ADMIN_ENABLED` is off. (In C it is on, so the admin opens through Caddy and the "tunnel" port.)
 - `docker compose --profile stack ps` shows that only Caddy has a published port.
 
 Differences from the server: B uses `backend/.env` with debug on, and nothing restarts by itself.
@@ -236,7 +236,8 @@ sign in. Create a course or two so there's data to back up.
 
 **5. The admin, as through the SSH tunnel.** Open <http://localhost:8010/admin/> and sign in with the
 same user (it has the ADMIN role). On the server you'd first run `ssh -L 8000:127.0.0.1:8000 …`; here
-port 8010 is already on your machine. Also check that <https://localhost:8443/admin/> gives 404.
+port 8010 is already on your machine. <https://localhost:8443/admin/> opens the same admin through Caddy,
+the way people on the VPN reach it on the server.
 
 **6. Back up**
 
