@@ -352,9 +352,10 @@ backup is older than the code, deploy the matching version (§8) or run them del
 
 > **Limits of this first setup (spec 17 asks for more).** One backup a night means up to a day of
 > changes can be lost (spec 17 wants ≤ 15 minutes, with WAL archiving). The backups are on the same
-> server: if the server's disk is lost, so are they. Until an encrypted off-site copy exists, copy the
-> newest dump off the server regularly, e.g. `scp dvf@<server>:/srv/da-vinci-flow/backups/db-….dump .`,
-> and keep it encrypted: it contains personal data.
+> server: if the server's disk is lost, so are they. An encrypted copy in another place is needed:
+> either the administrators' own server backup includes `BACKUP_DIR`, or a script copies each dump,
+> encrypted, to storage they provide. Don't copy dumps to personal laptops: they contain personal
+> data, and spec 17 §4.1 rules that out as a backup strategy.
 
 Try a restore now and then (spec 17 §16): a backup only counts once it has been restored.
 

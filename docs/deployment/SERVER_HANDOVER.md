@@ -100,7 +100,7 @@ copy production data to laptops.
 |---|---|---|---|
 | Deploy a new version | when needed | developer | `git pull && scripts/deploy.sh` |
 | Database backup | nightly 02:00, and before each deploy | automatic | `scripts/backup_db.sh` |
-| Copy backups off the server | until #12 is set up: weekly | developer | `scp` the newest dump |
+| Copy backups off the server | nightly, once #12/#13 is decided | your server backup, or an encrypted copy script | (not to personal laptops: personal data) |
 | Restore test | every few months | developer | `scripts/restore_db.sh <file>` |
 | OS and Docker security updates | your normal schedule | administrators | (tell me before rebooting during working hours) |
 

@@ -8,6 +8,8 @@ ok() { log "ok: $*"; }
 
 command -v docker >/dev/null || die "docker is not installed"
 docker compose version >/dev/null 2>&1 || die "the docker compose plugin is missing"
+docker info >/dev/null 2>&1 \
+  || die "cannot use Docker as user '$(id -un)': add it to the docker group (sudo usermod -aG docker $(id -un)), then log out and back in"
 ok "docker $(docker version --format '{{.Server.Version}}'), $(docker compose version --short)"
 
 [ -f .env ] || die "root .env missing: cp .env.example .env and edit it"
