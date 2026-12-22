@@ -254,6 +254,9 @@ docker compose exec api python manage.py bootstrap_admin --legal-name "<name>" -
   --address "<address>" --currency EUR --email <email> --full-name "<name>"
 ```
 
+For the academy itself use `scripts/reset_db.sh` instead: it also creates the courses, lecturers and
+testers (see "Start fresh" in §7).
+
 **6. Turn on nightly backups** (§7), then hand testers the URL `https://<SITE_ADDRESS>` and Caddy's root
 certificate (§4).
 
@@ -301,9 +304,11 @@ docker compose exec db psql -U postgres -d da_vinci_flow   # SQL; then SET searc
 **Rules for data fixes:**
 
 1. Take a database backup first: `scripts/backup_db.sh` (§7). If the fix goes wrong, restore it.
-2. Prefer the application screens; use the admin or `manage.py shell` only for what the app can't do yet.
-3. The admin and the shell bypass the service commands, so **no audit event is written**; Django's
-   admin log (`django_admin_log`) is the only trace. Note what you changed and why.
+2. Prefer the application screens; use the admin to correct mistakes the app has no screen for (company,
+   users, courses, participants, payers, enrollments, trainers, assignments). Those edits are in the
+   audit trail.
+3. `manage.py shell` and SQL bypass the service commands, so **no audit event is written**: last resort.
+   Note what you changed and why.
 4. Never edit approved calculations, payments, finalized documents or audit events directly: they are
    meant to change only through revisions/reversals (AGENTS.md rule 4).
 
@@ -351,6 +356,21 @@ only if that worked stops the application for a few seconds, swaps the databases
 The replaced database is kept as `da_vinci_flow_before_<time>`; once you're sure, drop it:
 `docker compose exec db dropdb -U postgres da_vinci_flow_before_<time>`. Migrations are not run: if the
 backup is older than the code, deploy the matching version (§8) or run them deliberately.
+
+**Start fresh** (a new database with only the academy's company, testers, 17 courses, lecturers and
+their assignments):
+
+```bash
+scripts/reset_db.sh ~/dvf/data/private/academy.json
+```
+
+Deploy the code first. The script checks the file, asks for confirmation and for the testers' first
+password, makes a backup, builds the **new** database and only then swaps it in. The old one is kept as
+`da_vinci_flow_before_<time>`. **Everything entered so far, accounts included, is only in that old copy.**
+
+The setup file holds real people's data: it is never in Git, and on the server only you may read it
+(`chmod 600`). Its format is described in `backend/academy_setup/domain/setup_file.py`. ЕГН and IBAN can
+be left out and filled in later in the app; until then no contract can be prepared for that lecturer.
 
 > **Limits of this first setup (spec 17 asks for more).** One backup a night means up to a day of
 > changes can be lost (spec 17 wants ≤ 15 minutes, with WAL archiving). The backups are on the same

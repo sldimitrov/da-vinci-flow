@@ -77,6 +77,7 @@ export function CourseList() {
           <thead className="border-b border-border bg-canvas text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th scope="col" className="px-3 py-2">Код</th>
+              <th scope="col" className="px-3 py-2">ID на курса</th>
               <th scope="col" className="px-3 py-2">Наименование</th>
               <th scope="col" className="px-3 py-2">Начало</th>
               <th scope="col" className="px-3 py-2">Край</th>
@@ -90,6 +91,7 @@ export function CourseList() {
                 <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                   <Link href={`/courses/${course.id}`} className="text-primary hover:underline">{course.code}</Link>
                 </td>
+                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{course.catalog_code ?? "—"}</td>
                 <td className="px-3 py-2">
                   <Link href={`/courses/${course.id}`} className="hover:underline">{course.name}</Link>
                 </td>

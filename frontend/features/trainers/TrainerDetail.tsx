@@ -15,6 +15,8 @@ import { formatDate } from "@/lib/formatting";
 import { TrainerForm, toTrainerUpdateBody } from "./TrainerForm";
 import { TrainerStatusBadge } from "./TrainerStatusBadge";
 
+const MISSING_LABELS = { personal_id: "ЕГН / ЛНЧ", payout_iban: "IBAN", address: "адрес" } as const;
+
 export function TrainerDetail({ trainerId }: { trainerId: string }) {
   const queryClient = useQueryClient();
   const params = { params: { path: { trainer_id: trainerId } } };
@@ -47,7 +49,7 @@ export function TrainerDetail({ trainerId }: { trainerId: string }) {
 
       {trainer.missing_identity.length > 0 && (
         <p role="alert" className="mb-4 max-w-3xl rounded-md border border-warning/30 bg-warning/5 px-4 py-3 text-sm text-warning">
-          Липсва {trainer.missing_identity.map((f) => (f === "personal_id" ? "ЕГН / ЛНЧ" : "IBAN")).join(" и ")}.
+          Липсва {trainer.missing_identity.map((f) => MISSING_LABELS[f]).join(", ")}.
           Попълнете {trainer.missing_identity.length > 1 ? "ги" : "го"} с „Редактирай“ — без тях не може да се подготви договор.
         </p>
       )}

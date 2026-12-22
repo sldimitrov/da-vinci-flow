@@ -134,6 +134,8 @@ export function CourseDetail({ courseId }: { courseId: string }) {
       <dl className="grid max-w-3xl grid-cols-[12rem_1fr] gap-x-6 gap-y-3 rounded-lg border border-border bg-surface p-6 text-sm">
         <dt className="text-muted">Код</dt>
         <dd className="font-mono">{course.code}</dd>
+        <dt className="text-muted">ID на курса</dt>
+        <dd className="font-mono">{course.catalog_code ?? "—"}</dd>
         <dt className="text-muted">Статус</dt>
         <dd><CourseStatusBadge status={course.status} /></dd>
         <dt className="text-muted">Период</dt>

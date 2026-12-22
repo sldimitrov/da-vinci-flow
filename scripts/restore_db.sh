@@ -50,21 +50,9 @@ if ! db_sh "pg_restore -U \"\$POSTGRES_USER\" -d \"$staging\" --no-owner --exit-
   die "restore failed; the live database was not touched"
 fi
 
-# 2. Swap. Nothing may be connected to a database while it is renamed.
-log "stopping api and web"
-docker compose stop api web
-log "swapping databases ($db_name -> $previous, $staging -> $db_name)"
-db_sh "psql -U \"\$POSTGRES_USER\" -d postgres -v ON_ERROR_STOP=1 -q" <<SQL
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity
- WHERE datname IN ('$db_name', '$staging') AND pid <> pg_backend_pid();
-ALTER DATABASE "$db_name" RENAME TO "$previous";
-ALTER DATABASE "$staging" RENAME TO "$db_name";
-SQL
-
-# 3. Start again. Migrations are NOT run: an older backup belongs with the
-#    matching application release (spec 17 §17); see the migration list.
-log "starting api and web"
-docker compose up -d --no-build --wait api web
+# 2. Swap and start again. Migrations are NOT run: an older backup belongs with
+#    the matching application release (spec 17 §17); see the migration list.
+swap_database "$staging" "$previous"
 log "migrations not applied in the restored database (empty = none):"
 docker compose exec -T api python manage.py showmigrations --plan | grep -F '[ ]' || true
 log "restore done. Previous database kept as \"$previous\"."
