@@ -32,6 +32,26 @@ STATE_DIR="${STATE_DIR:-/srv/da-vinci-flow}"
 # POSTGRES_DB are set (so no password or user name is handled out here).
 db_sh() { docker compose exec -T db sh -c "$1"; }
 
+# swap_database <new database> <name to keep the current one under>
+# Puts the new database in place of the live one; the application is down for
+# a few seconds. Nothing may be connected to a database while it is renamed.
+swap_database() {
+  local staging="$1" previous="$2" db_name
+  # shellcheck disable=SC2016  # expands inside the db container
+  db_name="$(db_sh 'printf %s "$POSTGRES_DB"')"
+  log "stopping api and web"
+  docker compose stop api web
+  log "swapping databases ($db_name -> $previous, $staging -> $db_name)"
+  db_sh "psql -U \"\$POSTGRES_USER\" -d postgres -v ON_ERROR_STOP=1 -q" <<SQL
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+ WHERE datname IN ('$db_name', '$staging') AND pid <> pg_backend_pid();
+ALTER DATABASE "$db_name" RENAME TO "$previous";
+ALTER DATABASE "$staging" RENAME TO "$db_name";
+SQL
+  log "starting api and web"
+  docker compose up -d --no-build --wait api web
+}
+
 db_is_running() {
   [ -n "$(docker compose ps --status running --quiet db 2>/dev/null)" ]
 }

@@ -333,6 +333,7 @@ query strings are never logged.
 | Run backend tests            | `python manage.py test`                        |
 | System check                 | `python manage.py check`                       |
 | Give a user roles            | `python manage.py assign_roles <email> ADMIN ACCOUNTANT` |
+| Set up the academy's real courses and lecturers on an empty DB (`--check` only checks the file; `--fresh` **deletes all local data** first, DEBUG only) | `python manage.py bootstrap_academy --file ../private/academy.json` ([format](backend/academy_setup/domain/setup_file.py)) |
 | Load the demo data (DEBUG only, once per DB) | `python manage.py seed_demo` (then sign in as `demo@example.test`) |
 | Run frontend                 | `npm --prefix frontend run dev`                |
 | Lint frontend                | `npm --prefix frontend run lint`               |

@@ -1,7 +1,8 @@
 # ADR-0005 — Django admin on the server, reachable over the VPN
 
 **Status:** Proposed
-**Date:** 2026-11-25 (amended 2026-12-06: routed through Caddy instead of SSH tunnel only)
+**Date:** 2026-11-25 (amended 2026-12-06: routed through Caddy instead of SSH tunnel only; 2026-12-22: audited
+edits of master data)
 **Deviates from:** [ADR-0001](0001-django-backend-stack.md) decision 9, spec 09 (Django admin is not
 routed in staging/production).
 
@@ -28,9 +29,19 @@ ADMIN role) can sign in (`core.User.is_staff`); everyone else is refused, also i
   the admin sign-in has **no lockout** (unlike `/api/v1/auth/login`), so ADMIN-role users need strong
   passwords; only ADMIN-role users can sign in.
 - Before any data fix through the admin or `manage.py shell`, take a database backup.
-- The admin remains forbidden for routine business changes: it bypasses service commands, audit events
-  and idempotency. Fixes made there leave only Django's admin log (`django_admin_log`), not an
-  `audit_events` record.
+- **Amended 2026-12-22:** the admin may be used to **correct mistakes in master data**: company, users,
+  courses, participants, payers, enrollments, trainers and assignments (developer's decision, because
+  the application has no edit screens for most of them). Every add and edit there writes an
+  `audit_events` record in the same transaction, with the changed field names and `via: django_admin`;
+  values are recorded only for fields that are not personal data.
+- Still never editable in the admin: statuses, codes, enrollment prices, payment plans and payments,
+  declarations, acceptances, fee calculations, contracts, payment and D1/D6 marks, audit events. An
+  assignment's period and fee share lock once its fee is approved. These change only through the
+  application (AGENTS.md rule 4).
+- Moving a course's dates in the admin also moves its DRAFT assignments that start or end with the course
+  (unless they already have a declaration). A change that would leave an assignment outside the course is
+  refused.
+- `manage.py shell` and SQL still bypass commands and audit: last resort only.
 
 ## 3. Consequences
 

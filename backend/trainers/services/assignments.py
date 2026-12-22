@@ -17,13 +17,14 @@ from audit.services.record import record_audit, snapshot
 from core.models import User
 from core.services.codes import next_code
 from courses.domain.status_flow import CourseStatus
+from courses.models import Course
 from courses.selectors.courses import get_course
 from shared.domain.dates import business_today
 from shared.domain.errors import DomainError
 from shared.services.model_update import model_update
 from trainers.domain.assignment_flow import LIVE_STATUSES, TRANSITIONS, action_blockers, period_errors
 from trainers.domain.choices import AssignmentStatus, ContractStatus, TrainerStatus
-from trainers.models import TrainerAssignment, TrainerContract
+from trainers.models import InsuranceDeclaration, TrainerAssignment, TrainerContract
 from trainers.selectors.assignments import assignment_facts
 from trainers.selectors.calculations import calculation_approved
 from trainers.selectors.trainers import trainer_get, trainer_missing_identity
@@ -113,6 +114,57 @@ def assignment_fee_share_update(*, user: User, assignment_id: UUID, fee_share_pe
     return assignment
 
 
+def assignment_course_dates_conflicts(*, course: Course, old: tuple[datetime.date, datetime.date],
+                                      new: tuple[datetime.date, datetime.date]) -> list[str]:
+    """Codes of the assignments that would fall outside the course if its dates changed from old to new."""
+    movable = _movable_assignment_ids(course)
+    live = TrainerAssignment.objects.filter(course=course, status__in=LIVE_STATUSES).order_by('code')
+    conflicts = []
+    for assignment in live:
+        start, end = assignment.service_start_date, assignment.service_end_date
+        if assignment.pk in movable:
+            start, end = _moved_period(assignment, old, new)
+        if period_errors(course_start=new[0], course_end=new[1], start=start, end=end):
+            conflicts.append(assignment.code)
+    return conflicts
+
+
+@transaction.atomic
+def assignments_follow_course_dates(*, user: User, course: Course, old: tuple[datetime.date, datetime.date],
+                                    new: tuple[datetime.date, datetime.date]) -> list[TrainerAssignment]:
+    """Move the assignments that start or end with the course to its new dates.
+
+    Only DRAFT assignments without a declaration move: from there on the period is part of what was
+    declared, accepted and paid. Check `assignment_course_dates_conflicts` first.
+    """
+    moved = []
+    for assignment in TrainerAssignment.objects.select_for_update().filter(pk__in=_movable_assignment_ids(course)):
+        start, end = _moved_period(assignment, old, new)
+        before = snapshot(assignment, ['service_start_date', 'service_end_date'])
+        assignment, changed = model_update(
+            instance=assignment, fields=['service_start_date', 'service_end_date'],
+            data={'service_start_date': start, 'service_end_date': end},
+            extra={'updated_at': timezone.now(), 'updated_by': user, 'lock_version': assignment.lock_version + 1},
+        )
+        if changed:
+            record_audit(actor=user, action='ASSIGNMENT_UPDATED', resource=assignment, before=before,
+                         after=snapshot(assignment, ['service_start_date', 'service_end_date']),
+                         metadata={'reason': 'course dates changed'})
+            moved.append(assignment)
+    return moved
+
+
+def _movable_assignment_ids(course: Course) -> set[UUID]:
+    declared = InsuranceDeclaration.objects.filter(assignment__course=course).values('assignment_id')
+    return set(TrainerAssignment.objects.filter(course=course, status=AssignmentStatus.DRAFT)
+               .exclude(pk__in=declared).values_list('pk', flat=True))
+
+
+def _moved_period(assignment: TrainerAssignment, old: tuple, new: tuple) -> tuple[datetime.date, datetime.date]:
+    start, end = assignment.service_start_date, assignment.service_end_date
+    return (new[0] if start == old[0] else start), (new[1] if end == old[1] else end)
+
+
 @transaction.atomic
 def assignment_contract_prepare(*, user: User, assignment_id: UUID, payment_due_days: int) -> TrainerContract:
     """Create the draft contract (version 1) with the approved gross fee, or change it until it is signed.
@@ -122,8 +174,8 @@ def assignment_contract_prepare(*, user: User, assignment_id: UUID, payment_due_
     assignment = assignment_lock_for_action(user=user, assignment_id=assignment_id, action='prepare_contract')
     missing = trainer_missing_identity(trainer=assignment.trainer)
     if missing:
-        # The contract (form 01) needs the trainer's personal number and IBAN (spec 03 §5.1).
-        raise DomainError('CONTRACT_INPUT_INCOMPLETE', "Fill in the trainer's personal number and IBAN first.",
+        # The contract (form 01) needs the trainer's personal number, IBAN and address (spec 03 §5.1).
+        raise DomainError('CONTRACT_INPUT_INCOMPLETE', "Fill in the trainer's personal number, IBAN and address first.",
                           details={'missing': missing, 'trainer_id': str(assignment.trainer_id)}, http_status=422)
     calculation = calculation_approved(assignment=assignment)
     if calculation is None:  # the CALCULATED status guarantees one; this guards inconsistent data

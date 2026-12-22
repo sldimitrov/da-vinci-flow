@@ -40,8 +40,8 @@ validate_secret_key(SECRET_KEY, debug=DEBUG)
 ALLOWED_HOSTS = [h.strip() for h in env('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 # Django admin: on in local development, off on servers unless switched on
-# explicitly. On the server it is reachable only through an SSH tunnel, never
-# through the reverse proxy (ADR-0005, deviating from ADR-0001 decision 9).
+# explicitly. On the server anyone on the VPN can reach its sign-in page; only
+# ADMIN-role users can sign in (ADR-0005, deviating from ADR-0001 decision 9).
 ADMIN_ENABLED = env_bool('DJANGO_ADMIN_ENABLED', DEBUG)
 
 
@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'trainers',
     'dashboard',
     'demo_data',
+    'academy_setup',
     'documents',
     'django.contrib.admin',
     'django.contrib.auth',

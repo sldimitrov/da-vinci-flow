@@ -220,6 +220,7 @@
 | id             | UUID          | Да          | PK.                                                       |
 | company_id     | UUID FK       | Да          | Към Company.                                              |
 | code           | varchar(32)   | Да          | Уникален immutable human code, напр. CRS-2026-0001.       |
+| catalog_code   | varchar(32)   | Не          | ID на курса в школата, напр. 01-PYTHON; не е уникален.    |
 | name           | varchar(255)  | Да          | Наименование.                                             |
 | start_date     | date          | Да          | Планирано начало.                                         |
 | end_date       | date          | Да          | Планиран край; \>= start_date.                            |

@@ -1121,6 +1121,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             code: string;
+            catalog_code: string | null;
             name: string;
             /** Format: date */
             start_date: string;
@@ -1150,6 +1151,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             code: string;
+            catalog_code: string | null;
             name: string;
             /** Format: date */
             start_date: string;
@@ -1627,9 +1629,10 @@ export interface components {
         /**
          * @description * `personal_id` - personal_id
          *     * `payout_iban` - payout_iban
+         *     * `address` - address
          * @enum {string}
          */
-        MissingIdentityEnum: "personal_id" | "payout_iban";
+        MissingIdentityEnum: "personal_id" | "payout_iban" | "address";
         NetFeeBreakdown: {
             totals: components["schemas"]["NetFeeRow"][];
             months: components["schemas"]["NetFeeMonth"][];

@@ -303,6 +303,7 @@ Concurrency-safe human-readable numbering (Course, Trainer, Assignment, Enrollme
 | id             | uuid             | Не        | PK                                             |
 | company_id     | uuid             | Не        | FK companies                                   |
 | code           | varchar(32)      | Не        | Immutable human code                           |
+| catalog_code   | varchar(32)      | Да        | School's course ID, e.g. 01-PYTHON; not unique |
 | name           | varchar(255)     | Не        | Наименование                                   |
 | start_date     | date             | Не        | Начало                                         |
 | end_date       | date             | Не        | Край                                           |

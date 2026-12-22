@@ -246,7 +246,9 @@ def _assign(user, trainer, course, *, steps, share, today, label=None, period=No
                             activities='Проведени занятия по програмата; финален проект на курсистите.')
     if reached >= 4:
         # 50% of what the participants paid, times this trainer's share.
-        calculation = calculation_create(user=user, assignment_id=assignment.id)
+        # From the seed's own "today": the legal rules are looked up by this date.
+        calculation = calculation_create(user=user, assignment_id=assignment.id,
+                                         planned_payment_date=today + datetime.timedelta(days=14))
         calculation_approve(user=user, calculation_id=calculation.id)
         assignment_contract_prepare(user=user, assignment_id=assignment.id, payment_due_days=14)
     return assignment

@@ -1,4 +1,4 @@
-"""Django admin (local development only, ADR-0001 decision 9).
+"""Django admin (ADR-0005).
 
 Participants, payers and enrollments can be added and edited. An enrollment's price, payment
 plan and activation go through the app (participants.services.enrollments); payment plans and
@@ -8,7 +8,7 @@ from django.contrib import admin
 
 from participants.admin_forms import EnrollmentAdminForm
 from participants.models import Enrollment, Installment, Participant, Payer, PaymentAllocation, PaymentPlan
-from shared.admin_mixins import CompanyScopedAdmin, ReadOnlyAdmin, ReadOnlyInline
+from shared.admin_mixins import AuditedAdmin, CompanyScopedAdmin, ReadOnlyAdmin, ReadOnlyInline
 
 
 class EnrollmentOfParticipantInline(ReadOnlyInline):
@@ -21,6 +21,7 @@ class EnrollmentOfParticipantInline(ReadOnlyInline):
 @admin.register(Participant)
 class ParticipantAdmin(CompanyScopedAdmin):
     code_prefix = 'PRT'
+    audit_name = 'PARTICIPANT'
     list_display = ('code', 'first_name', 'last_name', 'email', 'phone', 'status')
     list_filter = ('status',)
     search_fields = ('code', 'first_name', 'last_name', 'email')
@@ -29,6 +30,7 @@ class ParticipantAdmin(CompanyScopedAdmin):
 
 @admin.register(Payer)
 class PayerAdmin(CompanyScopedAdmin):
+    audit_name = 'PAYER'
     list_display = ('display_name', 'type', 'company_identifier', 'email', 'status')
     list_filter = ('type', 'status')
     search_fields = ('display_name', 'company_identifier', 'email')
@@ -38,7 +40,7 @@ class PayerAdmin(CompanyScopedAdmin):
         if not change:
             obj.company = request.user.company
             obj.created_by = request.user
-            return admin.ModelAdmin.save_model(self, request, obj, form, change)
+            return AuditedAdmin.save_model(self, request, obj, form, change)
         return super().save_model(request, obj, form, change)
 
 
@@ -59,6 +61,8 @@ class AllocationInline(ReadOnlyInline):
 @admin.register(Enrollment)
 class EnrollmentAdmin(CompanyScopedAdmin):
     code_prefix = 'ENR'
+    audit_name = 'ENROLLMENT'
+    audit_values = ('payer_mode', 'invoice_requested')
     form = EnrollmentAdminForm
     exclude = None  # the form lists its fields
     list_display = ('code', 'participant', 'course', 'payer_mode', 'agreed_price', 'currency', 'status')

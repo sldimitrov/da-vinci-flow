@@ -13,11 +13,12 @@ from shared.domain.errors import DomainError
 CODE_PREFIX = 'CRS'
 
 # Fields copied into the audit trail (nothing secret on a course).
-AUDIT_FIELDS = ['code', 'name', 'start_date', 'end_date', 'standard_price', 'currency', 'status', 'notes']
+AUDIT_FIELDS = ['code', 'catalog_code', 'name', 'start_date', 'end_date', 'standard_price', 'currency', 'status', 'notes']
 
 
 @transaction.atomic
-def create_course(*, user, name, start_date, end_date, currency, standard_price=None, notes=None):
+def create_course(*, user, name, start_date, end_date, currency, standard_price=None, notes=None,
+                  catalog_code=None):
     """Create a DRAFT course in the user's company with the next CRS code."""
     if end_date < start_date:
         raise DomainError(
@@ -27,6 +28,7 @@ def create_course(*, user, name, start_date, end_date, currency, standard_price=
     course = Course.objects.create(
         company=user.company,
         code=next_code(user.company, CODE_PREFIX, year=start_date.year),
+        catalog_code=catalog_code or None,
         name=name,
         start_date=start_date,
         end_date=end_date,
