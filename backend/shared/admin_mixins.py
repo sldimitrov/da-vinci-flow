@@ -1,5 +1,7 @@
-"""Base classes for the Django admin pages. Admin is routed in local development only
-(ADR-0001 decision 9) and edits there bypass the services, so they are not audited.
+"""Base classes for the Django admin pages (routed only when ADMIN_ENABLED, ADR-0005).
+
+- Master data is editable, to fix mistakes. Every add and edit writes an audit event in the same
+  transaction (Django wraps the admin's add/change views in transaction.atomic).
 
 - Workflow fields (status, lock_version, codes, created/updated by) are never editable:
   status changes go through the service commands (AGENTS.md, spec 07).
@@ -8,12 +10,36 @@
 from django.contrib import admin
 from django.utils import timezone
 
+from audit.services.record import record_audit, snapshot
 from core.services.codes import next_code
 
 AUDIT_FIELDS = ('code', 'status', 'created_at', 'created_by', 'updated_at', 'updated_by', 'lock_version')
 
 
-class CompanyScopedAdmin(admin.ModelAdmin):
+class AuditedAdmin(admin.ModelAdmin):
+    """Writes <audit_name>_CREATED / <audit_name>_UPDATED for each add and edit.
+
+    The event always has the names of the changed fields. Old and new values are recorded only for
+    `audit_values`: never list personal data there (spec 06 §10, spec 09).
+    """
+
+    audit_name: str = ''
+    audit_values: tuple[str, ...] = ()
+
+    def save_model(self, request, obj, form, change):
+        values = [name for name in self.audit_values if not change or name in form.changed_data]
+        before = snapshot(self.model.objects.get(pk=obj.pk), values) if change and values else None
+        super().save_model(request, obj, form, change)
+        if change and not form.changed_data:
+            return
+        record_audit(
+            actor=request.user, action=f'{self.audit_name}_{"UPDATED" if change else "CREATED"}', resource=obj,
+            company=getattr(obj, 'company', None) or request.user.company,
+            before=before, after=snapshot(obj, values) if values else None,
+            metadata={'via': 'django_admin', **({'changed_fields': list(form.changed_data)} if change else {})})
+
+
+class CompanyScopedAdmin(AuditedAdmin):
     """Editable master data of the signed-in user's company.
 
     On add: company and created_by come from the signed-in user, the code from the

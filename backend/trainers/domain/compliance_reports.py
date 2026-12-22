@@ -45,6 +45,9 @@ FORM_FUNDS = {'DOO_PENSION': 'pension', 'DZPO_UPF': 'upf', 'HEALTH': 'health'}
 # version gets a new template and checks these again.
 NAP_INSURED_TYPE_CIVIL = '14'    # D1 т. 12 „Вид осигурен“: работещ без трудово правоотношение
 NAP_PAYMENT_TYPE_CIVIL = '4'     # D6 т. 8 „Вид плащане“: вноски за лица по договори без трудово правоотношение
+# D1 т. 1 „Код корекция“: 0 = original declaration (confirmed by the accountant's filled-in example,
+# 2026-12-06). The export has no corrections (UC-B9), so every D1 it makes is an original.
+NAP_CORRECTION_CODE_ORIGINAL = '0'
 
 
 @dataclass(frozen=True)
@@ -100,6 +103,7 @@ class D1Form:
     upf: Split
     health: Split
     insured_type: str = NAP_INSURED_TYPE_CIVIL
+    correction_code: str = NAP_CORRECTION_CODE_ORIGINAL
 
 
 @dataclass(frozen=True)

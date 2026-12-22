@@ -48,7 +48,7 @@ class NapD1RenderTests(SimpleTestCase):
         self.assertEqual((sheet['AU22'].value, sheet['AX22'].value), ('54', '00'))            # 22.1 осигуряващ
         self.assertEqual((sheet['AZ22'].value, sheet['BC22'].value), ('36', '00'))            # 22.1 лице
         self.assertEqual((sheet['AH34'].value, sheet['AM34'].value), ('31', '24'))            # 26
-        self.assertIsNone(sheet['U4'].value)   # 1. Код корекция: a NAP code, left for the accountant
+        self.assertEqual(sheet['U4'].value, '0')                                 # 1. Код корекция: original
         self.assertEqual(book['Данни']['A2'].value, 'TAS-2026-0001')
 
     def test_no_forms_gives_one_blank_form(self):

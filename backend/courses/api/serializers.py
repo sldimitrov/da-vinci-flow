@@ -27,6 +27,7 @@ class CourseSerializer(serializers.Serializer):
 
     id = serializers.UUIDField()
     code = serializers.CharField()
+    catalog_code = serializers.CharField(allow_null=True)
     name = serializers.CharField()
     start_date = serializers.DateField()
     end_date = serializers.DateField()

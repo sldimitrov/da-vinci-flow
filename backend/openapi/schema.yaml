@@ -3777,6 +3777,9 @@ components:
           format: uuid
         code:
           type: string
+        catalog_code:
+          type: string
+          nullable: true
         name:
           type: string
         start_date:
@@ -3795,6 +3798,7 @@ components:
         status:
           $ref: '#/components/schemas/CourseStatusEnum'
       required:
+      - catalog_code
       - code
       - currency
       - end_date
@@ -3850,6 +3854,9 @@ components:
           format: uuid
         code:
           type: string
+        catalog_code:
+          type: string
+          nullable: true
         name:
           type: string
         start_date:
@@ -3883,6 +3890,7 @@ components:
             $ref: '#/components/schemas/CourseDetailAllowedActionsEnum'
       required:
       - allowed_actions
+      - catalog_code
       - code
       - created_at
       - currency
@@ -5024,10 +5032,12 @@ components:
       enum:
       - personal_id
       - payout_iban
+      - address
       type: string
       description: |-
         * `personal_id` - personal_id
         * `payout_iban` - payout_iban
+        * `address` - address
     NetFeeBreakdown:
       type: object
       properties:

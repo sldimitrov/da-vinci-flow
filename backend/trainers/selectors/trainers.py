@@ -33,9 +33,10 @@ def trainer_get(*, user: User, trainer_id: UUID) -> Trainer | None:
     return Trainer.objects.filter(company=user.company, pk=trainer_id).first()
 
 
-IDENTITY_FIELDS = ['personal_id', 'payout_iban']
+IDENTITY_FIELDS = ['personal_id', 'payout_iban', 'address']
 
 
 def trainer_missing_identity(*, trainer: Trainer) -> list[str]:
-    """Which of the personal number and IBAN are still empty (trainers created before they were required)."""
+    """Which of the personal number, IBAN and address are still empty (trainers created before they were
+    required, or by `trainer_create_incomplete`)."""
     return [field for field in IDENTITY_FIELDS if not getattr(trainer, field)]

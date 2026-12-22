@@ -12,6 +12,7 @@ from shared.domain.errors import DomainError
 from shared.services.model_update import model_update
 from trainers.domain.identity import iban_error, normalize, personal_id_error
 from trainers.models import Trainer
+from trainers.selectors.trainers import trainer_missing_identity
 
 # Address, contacts, personal number and IBAN are personal data and stay out of the audit trail.
 TRAINER_AUDIT_FIELDS = ['code', 'first_name', 'middle_name', 'last_name', 'status']
@@ -64,6 +65,35 @@ def trainer_create(
     trainer.save()
     record_audit(actor=user, action='TRAINER_CREATED', resource=trainer,
                  after=snapshot(trainer, TRAINER_AUDIT_FIELDS))
+    return trainer
+
+
+@transaction.atomic
+def trainer_create_incomplete(
+    *,
+    user: User,
+    first_name: str,
+    last_name: str,
+    middle_name: str | None = None,
+    email: str | None = None,
+    phone: str | None = None,
+    address: str | None = None,
+) -> Trainer:
+    """A trainer whose personal number and IBAN are not known yet. Only for the initial setup
+    (`bootstrap_academy`, decided 2026-12-22); the app itself still requires them.
+
+    The trainer page shows what is missing, and no contract can be prepared until it is filled in.
+    """
+    trainer = Trainer(
+        company=user.company, code=next_code(user.company, 'TRN'), first_name=first_name.strip(),
+        middle_name=_clean(middle_name), last_name=last_name.strip(), address=(address or '').strip(),
+        email=_clean(email), phone=_clean(phone), created_by=user,
+    )
+    trainer.full_clean(exclude=[] if trainer.address else ['address'])
+    trainer.save()
+    record_audit(actor=user, action='TRAINER_CREATED', resource=trainer,
+                 after=snapshot(trainer, TRAINER_AUDIT_FIELDS),
+                 metadata={'missing_fields': trainer_missing_identity(trainer=trainer)})
     return trainer
 
 

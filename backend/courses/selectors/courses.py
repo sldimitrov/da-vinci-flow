@@ -13,7 +13,8 @@ def list_courses(user, *, status=None, search=None, sort=None):
     if status:
         courses = courses.filter(status=status)
     if search:
-        courses = courses.filter(Q(code__icontains=search) | Q(name__icontains=search))
+        courses = courses.filter(Q(code__icontains=search) | Q(catalog_code__icontains=search)
+                                 | Q(name__icontains=search))
     sort = sort if sort and sort.lstrip('-') in SORT_FIELDS else DEFAULT_SORT
     # code as tie-breaker: a stable order for pagination.
     return courses.order_by(sort, 'code')

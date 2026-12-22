@@ -5,8 +5,9 @@ and versioned there (spec 10 §4). The cell addresses below were read from the f
 a new version of a form is a new template file and a new cell map, never an edit of this one.
 
 Only what the system knows is filled in. Since 2026-11-17 that includes the codes for a civil contract
-(D1 т. 12 вид осигурен 14, D6 т. 8 вид плащане 4) and D6 т. 18 (last day of the payment month). The other
-NAP codes (correction, economic activity, …), days and hours stay blank for the accountant. Every workbook
+(D1 т. 12 вид осигурен 14, D6 т. 8 вид плащане 4) and D6 т. 18 (last day of the payment month); since
+2026-12-06 D1 т. 1 код корекция 0. The other NAP codes (economic activity, 5.1, …), days and hours stay
+blank for the accountant. Every workbook
 also gets a „Данни“ sheet with the source rows, so each number on the forms can be traced to an assignment
 and calculation.
 """
@@ -42,6 +43,7 @@ RIGHT = Alignment(horizontal='right', vertical='center')
 class D1Cells:
     """Образец 1. Character boxes are a start cell + count on one row; amounts are (row, whole, cents)."""
 
+    CORRECTION_CODE = ('U', 4, 1)  # 1. Код корекция
     MONTH = ('Z', 4, 2)            # 2. Месец
     YEAR = ('AG', 4, 4)            # 3. Година
     COMPANY_CODE = ('AR', 4, 13)   # 4. Код на задълженото лице (ЕИК)
@@ -82,6 +84,7 @@ def nap_d1_render(*, company_code: str, forms: list[D1Form], source: SourceTable
     for form in forms:
         sheet = workbook.copy_worksheet(template)
         sheet.title = _unique_title(f'D1 {form.sheet_title}', titles)
+        _boxes(sheet, D1Cells.CORRECTION_CODE, form.correction_code)
         _boxes(sheet, D1Cells.COMPANY_CODE, company_code)
         _boxes(sheet, D1Cells.MONTH, f'{form.month:%m}')
         _boxes(sheet, D1Cells.YEAR, f'{form.month:%Y}')

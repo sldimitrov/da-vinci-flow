@@ -1,6 +1,7 @@
-"""The admin pages (local development only): add/edit sets company, code and audit columns; workflow
+"""The admin pages: add/edit sets company, code and audit columns; workflow
 fields stay read-only; the trainer form runs the same identity checks as the service."""
 import datetime
+from types import SimpleNamespace
 
 from django.contrib.admin.sites import AdminSite
 from django.test import RequestFactory, TestCase
@@ -39,7 +40,7 @@ class AdminMixinTests(TestCase):
         course = make_course(self.user)
         course.name = 'New name'
 
-        model_admin.save_model(self.request, course, form=None, change=True)
+        model_admin.save_model(self.request, course, form=SimpleNamespace(changed_data=['name']), change=True)
 
         course.refresh_from_db()
         self.assertEqual((course.name, course.updated_by, course.lock_version), ('New name', self.user, 2))

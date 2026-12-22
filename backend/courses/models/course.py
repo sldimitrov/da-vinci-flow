@@ -19,6 +19,8 @@ class Course(models.Model):
     company = models.ForeignKey('core.Company', on_delete=models.PROTECT, related_name='courses')
     # Immutable human code, e.g. CRS-2026-0001 (core.services.codes).
     code = models.CharField(max_length=32, editable=False)
+    # The school's own course ID, e.g. 01-PYTHON. Not unique: the same course can run again next year.
+    catalog_code = models.CharField(max_length=32, null=True, blank=True)
     name = models.CharField(max_length=255)
     start_date = models.DateField()
     end_date = models.DateField()
